@@ -1,0 +1,43 @@
+{
+  "name": "floorscript",
+  "private": true,
+  "license": "Apache-2.0",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "A declarative language for house floor plans, with a live 2D/3D playground.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "api": "node --watch server/api.ts",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "render": "node cli/render.ts",
+    "docs": "node cli/docs.ts",
+    "check": "npm run typecheck && npm test && node cli/docs.ts --check"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.1",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lint": "6.9.7",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.15",
+    "@lezer/highlight": "1.2.5",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/instrument-serif": "5.3.0",
+    "@types/node": "24.19.4",
+    "@types/three": "0.186.0",
+    "marked": "18.1.2",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "4.1.12"
+  }
+}

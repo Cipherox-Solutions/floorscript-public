@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Floorscript: declare a house in text, see the floor plan in 2D and 3D.">
+  <title>Floorscript Playground</title>
+</head>
+<body data-mode="2d">
+  <header class="topbar">
+    <h1><a class="home" href="/">Floorscript</a></h1>
+    <span class="tagline">declare a house, see the plan</span>
+    <button type="button" class="text-btn" id="templates" title="Start a blank project or from a template">＋ New</button>
+    <span class="spacer"></span>
+    <button type="button" class="text-btn" id="code-toggle" aria-pressed="false" title="Show or hide the plan as code">‹/› Code</button>
+    <button type="button" class="icon-btn" id="open-file" title="Open a .pac file" aria-label="Open file">📂</button>
+    <input type="file" id="open-input" accept=".pac,.plan,.txt,text/plain" hidden>
+    <button type="button" class="icon-btn" id="save-file" title="Save as .pac (Ctrl+S)" aria-label="Save file">💾</button>
+    <button type="button" class="icon-btn" id="share" title="Copy a link to this plan" aria-label="Copy share link">🔗</button>
+    <button type="button" class="icon-btn" id="help" title="Language reference (?)" aria-label="Language reference">?</button>
+    <nav class="topbar-links" aria-label="Documentation"><a class="text-btn" href="/docs/">Docs</a><a class="text-btn" href="/examples/">Examples</a></nav>
+  </header>
+
+  <main class="workspace">
+    <section class="editor-pane" aria-label="Plan parts and source">
+      <div id="builder" class="builder">
+        <div id="guide" class="guide" hidden></div>
+        <nav class="builder-outline" aria-label="Parts of the plan"></nav>
+      </div>
+      <div class="editor-wrap"><div id="editor" class="editor"></div><button type="button" class="icon-btn beautify" id="beautify" title="Beautify: tidy spacing and indentation, comments stay (Shift+Alt+F)" aria-label="Beautify the code">✨</button></div>
+      <div id="signature" class="signature" aria-live="polite"></div>
+      <ul id="problems" class="problems" aria-label="Problems"></ul>
+    </section>
+
+    <div id="splitter" class="splitter" role="separator" aria-orientation="vertical" aria-label="Width of the left panel: arrow keys, double-click to reset" title="Drag to resize · double-click to reset" tabindex="0"></div>
+
+    <section class="view-pane" aria-label="Drawing">
+      <div class="viewbar">
+        <div class="segmented" role="group" aria-label="View">
+          <button type="button" data-mode="2d" aria-pressed="true">2D</button>
+          <button type="button" data-mode="elev" aria-pressed="false" title="Front, side and back elevations, drawn from the plan">Elevation</button>
+          <button type="button" data-mode="3d" aria-pressed="false">3D</button>
+        </div>
+        <button type="button" class="text-btn snap-toggle" id="snap-toggle" aria-pressed="true" title="Snap to other rooms' sizes and wall lines while resizing or drawing (hold Alt to skip it once)">🧲 Snap</button>
+        <span class="only-3d">
+          <label class="inline"><span class="visually-hidden">Floors shown</span><select id="floor-choice" aria-label="Floors shown"></select></label>
+          <label class="inline"><input type="checkbox" id="cutaway" checked> Cut walls</label>
+          <label class="inline" title="With full walls: show the roof and ceilings"><input type="checkbox" id="ceiling" checked> Ceiling</label>
+          <label class="inline"><input type="checkbox" id="evening"> Evening</label>
+          <label class="inline" title="Only the structure: columns, posts, beams, slabs and footings"><input type="checkbox" id="frame-only"> Frame</label>
+          <button type="button" class="text-btn" id="walk" title="Walk through the floor shown, at eye height">Walk</button>
+          <label class="inline" title="How fast the mouse turns your head while walking">Look <input type="range" id="look-speed" min="0.5" max="4" step="0.1" value="1.6"></label>
+          <button type="button" class="icon-btn hand-toggle" title="Hand: drag to pan (H, or hold Space)" aria-label="Hand tool: drag to pan" aria-pressed="false">✋</button>
+          <button type="button" class="icon-btn" id="scene-fit" title="Reset camera" aria-label="Reset camera">⤢</button>
+          <button type="button" class="text-btn" id="export-glb" title="Download the 3D model as GLB">GLB</button>
+        </span>
+        <button type="button" class="text-btn snap-toggle" id="add-toggle" aria-pressed="false" aria-controls="add-panel" title="Add rooms, furniture, outdoor things (A)">＋ Add</button>
+        <span class="only-2d">
+          <button type="button" class="text-btn" id="draw-room" aria-pressed="false" title="Drag on a floor to draw a room (Esc stops)">✏ Draw room</button>
+          <button type="button" class="text-btn" id="export-svg" title="Download this sheet as SVG">SVG</button>
+        </span>
+        <span class="only-elev">
+          <label class="inline" title="A presentation drawing: sky, lawn, shadows, lit glass"><input type="checkbox" id="elev-render" checked> Rendered</label>
+          <label class="inline"><input type="checkbox" id="elev-evening"> Evening</label>
+          <button type="button" class="text-btn" id="export-elevations" title="Download the elevations as SVG">SVG</button>
+        </span>
+        <span class="spacer"></span>
+        <button type="button" class="icon-btn" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" title="Sheets and layers">☰</button>
+      </div>
+      <div id="contextbar" class="contextbar only-2d" aria-live="polite"></div>
+      <div class="canvas-row">
+        <aside id="add-panel" class="add-panel" aria-label="Add to the plan" hidden>
+          <div class="inspector-head"><h2 class="inspector-title add-title"></h2><button type="button" class="icon-btn" data-act="close" title="Close (Esc)" aria-label="Close the add panel">✕</button></div>
+          <input type="search" placeholder="Find rooms, furniture, outdoor things…" aria-label="Find something to add">
+          <div class="add-list"></div>
+        </aside>
+        <div class="canvas">
+          <svg id="plan" class="plan only-2d" tabindex="0" role="img" aria-label="Floor plan. Drag walls, doors, windows and furniture; click a wall then press W or D to add a window or door." preserveAspectRatio="xMidYMid meet"></svg>
+          <svg id="elevation" class="plan only-elev" tabindex="0" role="img" aria-label="Elevations: south, east, north and west. Drag to pan, wheel to zoom, F to fit." preserveAspectRatio="xMidYMid meet"></svg>
+          <svg id="compass" class="compass" role="img"></svg>
+          <div id="scene" class="scene only-3d" aria-label="3D view. Click a wall, room, door or item to edit it. Drag to orbit, Space+drag or right-drag to pan, wheel to zoom."></div>
+          <div id="loading" class="loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span class="loading-text"></span></div>
+          <div id="walk-hint" class="walk-hint only-3d" aria-live="polite" hidden></div>
+          <div id="crosshair" class="crosshair only-3d" aria-hidden="true" hidden></div>
+          <div id="aim" class="aim only-3d" aria-live="polite" hidden></div>
+          <canvas id="minimap" class="minimap only-3d" aria-label="Map: where you are on this floor" hidden></canvas>
+          <div id="stair-prompt" class="stair-prompt only-3d" aria-live="polite" hidden></div>
+          <div class="zoom only-2d">
+            <button type="button" class="icon-btn" id="zoom-in" title="Zoom in (+)" aria-label="Zoom in">＋</button>
+            <button type="button" class="icon-btn" id="zoom-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+            <button type="button" class="icon-btn" id="zoom-fit" title="Fit (F)" aria-label="Fit to screen">⤢</button>
+            <button type="button" class="icon-btn hand-toggle" title="Hand: drag to pan (H, or hold Space)" aria-label="Hand tool: drag to pan" aria-pressed="false">✋</button>
+          </div>
+        </div>
+        <aside id="inspector" class="inspector" aria-label="Selection settings" hidden>
+          <div class="inspector-head"><h2 class="inspector-title"></h2><button type="button" class="icon-btn" data-act="close" title="Close (Esc)" aria-label="Close settings">✕</button></div>
+          <div class="inspector-body"></div>
+        </aside>
+        <aside id="sidebar" class="sidebar" aria-label="Sheets and layers">
+          <label class="field" for="sheet">Sheet</label>
+          <select id="sheet"></select>
+          <p class="field">Layers</p>
+          <ul id="layer-list" class="layer-list"></ul>
+          <p class="note">Hiding a layer only hides it: the source keeps everything.</p>
+        </aside>
+      </div>
+      <div id="status" class="status"></div>
+    </section>
+  </main>
+
+  <dialog id="templates-dialog" class="dialog wide" aria-labelledby="templates-title">
+    <div class="dialog-head"><h2 id="templates-title">Start a project</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <ul id="template-grid" class="template-grid"></ul>
+  </dialog>
+
+  <dialog id="help-dialog" class="dialog wide" aria-labelledby="help-title">
+    <div class="dialog-head"><h2 id="help-title">Floorscript language</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <div class="dialog-body">
+      <p>One statement per line: <code>keyword "label" values…</code>. Indentation nests. Any option can also go on its own indented line (<code>width 12ft</code>). <code>//</code> and <code>#</code> start comments (<kbd>Ctrl</kbd>+<kbd>/</kbd> toggles). Leading <code>*</code> / <code>-</code> bullets are allowed.</p>
+      <p>The <b>plot</b> is the top level; <b>floors</b>, <b>columns</b> and outdoor features (lawn, pool, porch…) go inside it. A floor is a list of <b>spaces</b>: each sized space goes to the first spot, top to bottom then left to right, where it fits; a <code>fill</code> side takes the whole first open area it fits in; <code>at X Y</code> pins one. What is left shows as <b>open area</b>. Neighbours share a wall. Furniture, fixtures and electrical points go in a <code>furniture</code> / <code>fixtures</code> / <code>electrical</code> group inside a space. <b>columns</b> belong to the building: defined once, drawn on every floor.</p>
+      <h3>Editing</h3>
+      <table>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>What fits here; suggestions also open as you type and after each space.</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd> <kbd>↓</kbd> on a number</td><td>Steps it in its own unit (1ft, 1in, 10cm, 5%); <kbd>Shift</kbd> for a big step, <kbd>Alt</kbd> for a fine one.</td></tr>
+        <tr><td>hover</td><td>Docs for a keyword, and the computed size of the line's room, door or item.</td></tr>
+        <tr><td>drag a wall</td><td>Resizes the rooms on both sides; the numbers in the source change.</td></tr>
+        <tr><td>drag a door/window</td><td>Slides it along its wall, or onto another wall.</td></tr>
+        <tr><td>drag furniture</td><td>Moves it (writes <code>at X Y</code>), into another room too. <kbd>R</kbd> rotates.</td></tr>
+        <tr><td>drag a room onto a room</td><td>Swaps their order, so they swap places. <kbd>Alt</kbd>+arrows move a room earlier or later in the list.</td></tr>
+        <tr><td>click an open area</td><td>Shows its size; <kbd>Enter</kbd> or “Make it a room” turns it into a space.</td></tr>
+        <tr><td>click a wall, <kbd>W</kbd> <kbd>D</kbd> <kbd>O</kbd></td><td>Adds a window, door or opening. <kbd>[</kbd> <kbd>]</kbd> go to the next wall.</td></tr>
+        <tr><td>click in 2D or 3D</td><td>Selects a room, wall, door, window, item or outdoor feature; its settings open on the right and every change is written into the code.</td></tr>
+        <tr><td><kbd>Space</kbd>+drag</td><td>Pans the plan or the 3D view (the hand tool). Wheel zooms.</td></tr>
+        <tr><td>arrows, <kbd>Del</kbd></td><td>Nudge (Shift: 1ft) or remove the selection. Every change is one undo step (<kbd>Ctrl</kbd>+<kbd>Z</kbd>).</td></tr>
+      </table>
+      <h3>Catalog</h3>
+      <p><span id="help-catalog-count"></span> items, each on a layer you can hide: furniture, fixtures, electrical. Place with <code>against SIDE</code> (back to that wall), <code>at X Y</code>, or <code>center</code>.</p>
+      <div id="help-reference"></div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/app/main.ts"></script>
+</body>
+</html>

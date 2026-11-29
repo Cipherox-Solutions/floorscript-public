@@ -1,0 +1,14 @@
+# Local dev: the source is mounted and Vite hot-reloads; no image build needed.
+services:
+  playground:
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npx vite --host 0.0.0.0 --port 5173"
+    environment:
+      VITE_POLL: "1"   # file events do not cross the Windows bind mount
+    ports: ["5173:5173"]
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+volumes:
+  node_modules:

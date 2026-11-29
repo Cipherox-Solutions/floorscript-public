@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.local/
+tools/templates/*.pac
+tools/templates/*_rules.ts
+.env
+.env-*
+!.env.sample
