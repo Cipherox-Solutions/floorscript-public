@@ -42,5 +42,5 @@ describe('beautify', () => {
       expect(beautify(tidy)).toBe(tidy);
       expect(problems(tidy)).toEqual(problems(source));
     }
-  });
+  }, 60_000); // compiles every template and example twice
 });

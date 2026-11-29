@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Floorscript",
+  "version": "0.2.0",
+  "identifier": "com.cipherox.floorscript",
+  "build": {
+    "frontendDist": "../../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Floorscript", "url": "play/", "width": 1400, "height": 900, "minWidth": 900, "minHeight": 600 }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi", "deb", "appimage", "dmg"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "category": "Productivity",
+    "shortDescription": "House plans as text",
+    "longDescription": "Write a house in the Floorscript language and see its floor plans, elevations and 3D model. Opens and saves .pac files.",
+    "copyright": "Copyright Cipherox Solutions. Apache-2.0.",
+    "license": "Apache-2.0",
+    "fileAssociations": [
+      { "ext": ["pac"], "name": "Floorscript plan", "description": "Floorscript house plan", "mimeType": "text/x-floorscript", "role": "Editor" }
+    ]
+  }
+}

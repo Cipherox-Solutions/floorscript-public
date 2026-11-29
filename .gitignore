@@ -6,3 +6,5 @@ tools/templates/*_rules.ts
 .env
 .env-*
 !.env.sample
+packages/floorscript/LICENSE
+packages/floorscript/NOTICE

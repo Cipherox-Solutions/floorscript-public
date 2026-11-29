@@ -26,6 +26,7 @@ import { keywordSpec } from '../engine/schema.ts';
 import { splitter } from './splitter.ts';
 import { AddPanel, ITEM_DRAG, SITE_DRAG } from './addPanel.ts';
 import { compass } from './compass.ts';
+import * as desktop from './desktop.ts';
 
 const FILE_EXTENSION = '.pac';
 const STORE = { source: 'floorscript.source.v2', layers: 'floorscript.layers.v1', mode: 'floorscript.mode.v1', sidebar: 'floorscript.sidebar.v1', code: 'floorscript.code.v1', look: 'floorscript.look.v1', snap: 'floorscript.snap.v1', codeWidth: 'floorscript.code-width.v1', builderWidth: 'floorscript.builder-width.v1', adding: 'floorscript.adding.v1' } as const;
@@ -467,28 +468,66 @@ element('zoom-fit').addEventListener('click', () => plan.fit());
 
 // ------------------------------------------------------------------ files, share, export
 
-function download(name: string, blob: Blob): void {
+/** Saves a file: a download in the browser, a Save dialog in the desktop app. False when the dialog was cancelled. */
+async function download(name: string, blob: Blob): Promise<boolean> {
+  if (desktop.isDesktop) {
+    const saved = await desktop.saveExport(name, blob);
+    if (saved) toast(`Saved ${saved}`);
+    return saved !== null;
+  }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+  return true;
 }
 const planName = (): string => (compiled.floors[0]?.floor.label ?? 'plan').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-element('export-svg').addEventListener('click', () => download(`${planName()}.svg`, new Blob([renderStandalone(compiled, layers)], { type: 'image/svg+xml' })));
-element('export-elevations').addEventListener('click', () => download(`${planName()}-elevations.svg`, new Blob([renderElevationsStandalone(compiled, undefined, undefined, elevationStyle())], { type: 'image/svg+xml' })));
+element('export-svg').addEventListener('click', () => download(`${planName()}.svg`, new Blob([renderStandalone(compiled, layers)], { type: 'image/svg+xml' })).catch(failed));
+element('export-elevations').addEventListener('click', () => download(`${planName()}-elevations.svg`, new Blob([renderElevationsStandalone(compiled, undefined, undefined, elevationStyle())], { type: 'image/svg+xml' })).catch(failed));
 const elevRender = element<HTMLInputElement>('elev-render'), elevEvening = element<HTMLInputElement>('elev-evening');
 function elevationStyle(): { render: boolean; evening: boolean } { return { render: elevRender.checked, evening: elevEvening.checked }; }
 for (const box of [elevRender, elevEvening]) box.addEventListener('change', () => elevations.render(compiled, elevationStyle()));
 element('export-glb').addEventListener('click', async () => {
   if (!scene) await updateScene();
   if (!scene) return;
-  download(`${planName()}.glb`, await scene.exportGlb());
-  toast('Downloaded the 3D model (.glb)');
+  if (await download(`${planName()}.glb`, await scene.exportGlb()) && !desktop.isDesktop) toast('Downloaded the 3D model (.glb)');
 });
-element('save-file').addEventListener('click', () => download(`${planName()}${FILE_EXTENSION}`, new Blob([editor.source], { type: 'text/plain' })));
+/** The desktop app's open file: Ctrl+S writes back to it. */
+let planPath: string | null = null;
+const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path;
+function openedPlan(opened: desktop.OpenedPlan): void {
+  planPath = opened.path;
+  editor.replaceAll(opened.text);
+  plan.fit();
+  document.title = `${fileName(opened.path)} · Floorscript`;
+  toast(`Opened ${opened.path} · Ctrl+Z goes back`);
+}
+async function savePlan(): Promise<void> {
+  if (!desktop.isDesktop) { void download(`${planName()}${FILE_EXTENSION}`, new Blob([editor.source], { type: 'text/plain' })); return; }
+  const saved = await desktop.savePlan(planPath, `${planName()}${FILE_EXTENSION}`, editor.source);
+  if (!saved) return;
+  planPath = saved;
+  document.title = `${fileName(saved)} · Floorscript`;
+  toast(`Saved ${saved}`);
+}
+const failed = (error: unknown): void => toast(error instanceof Error ? error.message : String(error));
+element('save-file').addEventListener('click', () => savePlan().catch(failed));
 const fileInput = element<HTMLInputElement>('open-input');
-element('open-file').addEventListener('click', () => fileInput.click());
+element('open-file').addEventListener('click', () => {
+  if (desktop.isDesktop) desktop.openPlan().then(opened => { if (opened) openedPlan(opened); }).catch(failed);
+  else fileInput.click();
+});
+if (desktop.isDesktop) {
+  desktop.launchPlan().then(opened => { if (opened) openedPlan(opened); }).catch(failed);
+  // Other sites open in the system browser; the app's own pages (docs, examples) stay in the window.
+  document.addEventListener('click', event => {
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+    if (!link || new URL(link.href).origin === location.origin) return;
+    event.preventDefault();
+    desktop.openExternal(link.href).catch(failed);
+  });
+}
 fileInput.addEventListener('change', async () => {
   const file = fileInput.files?.[0];
   if (!file) return;

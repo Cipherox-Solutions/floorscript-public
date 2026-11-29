@@ -8,7 +8,7 @@ Floorscript is a **language**, not a platform: a text format for buildings, a co
 - Checks: grammar, fit and overlap, openings, stair geometry, structure rules of thumb (spans, unsupported walls, overhangs).
 - Compiler: parse → model → layout → diagnostics, typed (TypeScript strict), pure (no DOM): runs in the browser, in Node and in a CLI.
 - Playground: editor with highlighting, grammar-aware autocomplete, hover docs with computed sizes, signature hint, lint; 2D plan where walls, doors, windows, furniture, rooms, pools and cars are dragged and the text follows; sheets and layers; 3D view (three.js) with textures, ceilings, evening lights, first-person walk and GLB export; 9 templates.
-- CLI: `node cli/render.ts plan.pac --sheet floor > plan.svg`.
+- CLI: `floorscript lint`, `fmt`, `export --to svg|pdf|png|json|dxf` (packages/floorscript).
 
 ## Next
 

@@ -122,7 +122,7 @@ lawn 20ft 10ft
 
 ## Elevations and the frame
 
-The Elevation view (and `node cli/render.ts plan.pac --sheet elevation`) draws, as a line drawing or **Rendered** (sky, lawn, soft shadows, glass; **Evening** lights the windows, wall lights and downlights), the south, east, north and west elevations from the model: each storey in its cladding, doors and windows (frames, mullions, grills, garage panels), hanging balconies, posts and the roof, with floor levels marked. In 3D, **Frame** shows only the structure: columns, posts, beams on every wall line, see-through slabs and footings.
+The Elevation view (and `floorscript export plan.pac --sheet elevation`) draws, as a line drawing or **Rendered** (sky, lawn, soft shadows, glass; **Evening** lights the windows, wall lights and downlights), the south, east, north and west elevations from the model: each storey in its cladding, doors and windows (frames, mullions, grills, garage panels), hanging balconies, posts and the roof, with floor levels marked. In 3D, **Frame** shows only the structure: columns, posts, beams on every wall line, see-through slabs and footings.
 
 ## Openings
 

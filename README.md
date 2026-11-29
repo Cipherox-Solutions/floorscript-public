@@ -35,13 +35,32 @@ npm run build      # static site in dist/: product pages, docs, examples, playgr
 
 Or in a container: `docker compose up` (source mounted, hot reload).
 
-CLI:
+## The pieces
+
+The language stands on its own; the tools around it are separate, and each can be used without the others.
+
+| piece | what it is | where |
+|---|---|---|
+| Language | `.pac` files: [docs/language.md](docs/language.md), [docs/reference.md](docs/reference.md) | `src/engine/schema.ts` is the grammar |
+| Library | `npm i floorscript`: `compile`, `lint`, `beautify`, `toSvg`, `toJson`, `toDxf`; `floorscript/node` adds PDF and PNG. No DOM: Node, Deno, workers, browsers | `src/lib/`, [packages/floorscript](packages/floorscript/README.md) |
+| CLI | `floorscript lint`, `fmt`, `export --to svg\|pdf\|png\|json\|dxf` | `cli/floorscript.ts` |
+| Web component | `<floor-plan src="house.pac">` on any page, one `<script>` | `src/lib/embed.ts` |
+| Playground | the editor on the web, `/play/` | `src/app/`, `src/editor/`, `src/view3d/` |
+| Desktop app | the playground as a Windows, macOS and Linux app that opens `.pac` files | `desktop/` (Tauri) |
+
+CLI from this checkout (the npm package installs it as `floorscript`):
 
 ```
-node cli/render.ts house.pac --sheet floor --out house.svg
+npm run floorscript -- lint examples                 # every problem; exit 1 on an error
+npm run floorscript -- fmt --check examples          # exit 1 when Beautify would change a file
+npm run floorscript -- export house.pac --to pdf --sheet furniture --paper a3
+npm run floorscript -- export house.pac --out house.dxf
+npm run build:package                                # packages/floorscript/dist, ready for npm pack/publish
 ```
 
-Exits 1 when the plan has errors; problems go to stderr as `file:line: severity: message`.
+Problems go to stderr as `file:line: severity: message`; `lint --format github` writes CI annotations and `--format json` a report.
+
+Desktop app: `npm run desktop` (window on the dev server) and `npm run build:desktop` (installers in `desktop/src-tauri/target/release/bundle/`) need Rust and, on Linux, WebKitGTK ([Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)). Build on each OS for its installers. On Windows and Linux a double-clicked `.pac` opens in the app; on macOS the app opens and the file is then opened with 📂 (Finder's open-file event is not handled yet).
 
 ## Site
 
@@ -76,7 +95,10 @@ src/render/    SVG sheets
 src/view3d/    three.js scene, item shapes (models.ts) and GLB export
 src/editor/    CodeMirror language, autocomplete, hover, lint
 src/app/       playground shell and the interactive plan
-cli/           render (SVG) and docs (reference generator)
+src/lib/       the library: lint, exports (SVG, JSON, DXF; PDF and PNG in node.ts), the <floor-plan> element
+cli/           floorscript (lint, fmt, export), build-package, docs (reference generator)
+packages/      floorscript: the npm package's manifest; its dist is built from src/
+desktop/       the desktop app (Tauri): native open/save, .pac file association
 site/          the public site around the playground
 examples/      the plans the site shows
 play/          the playground page
