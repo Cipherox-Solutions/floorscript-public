@@ -4,6 +4,7 @@
   --code-bg: #fdfdfc; --gutter: #f6f5f2; --paper: #faf9f6; --room-active: #e7effd;
   --syn-keyword: #7c3aed; --syn-space: #0f766e; --syn-opening: #b45309; --syn-item: #9d174d; --syn-electrical: #c2410c; --syn-site: #4d7c0f;
   --syn-prop: #2563eb; --syn-atom: #0e7490; --syn-number: #15803d; --syn-string: #a16207; --syn-comment: #8a8a91;
+  --indent-guide: rgba(108, 108, 114, .38); --indent-guide-active: rgba(47, 111, 222, .75);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
 }
@@ -14,6 +15,7 @@
     --code-bg: #1a1b1f; --gutter: #1d1e22;
     --syn-keyword: #c4a5ff; --syn-space: #5eead4; --syn-opening: #fbbf24; --syn-item: #f9a8d4; --syn-electrical: #fdba74; --syn-site: #a3e635;
     --syn-prop: #93c5fd; --syn-atom: #67e8f9; --syn-number: #86efac; --syn-string: #fde68a; --syn-comment: #7d7d86;
+    --indent-guide: rgba(155, 155, 163, .34); --indent-guide-active: rgba(110, 160, 255, .8);
     color-scheme: dark;
   }
 }

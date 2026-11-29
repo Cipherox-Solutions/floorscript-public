@@ -19,7 +19,7 @@ export const STORY_STEPS: readonly StoryStep[] = [
 
 /** The finished house of the story, with its doors, windows and furniture. */
 export const HERO_PLAN = `plot 46ft 34ft
-  setback 4ft
+  . setback 4ft
 
   floor "Home" 36ft 24ft
     space "Living" 20ft 14ft
@@ -69,7 +69,7 @@ export const FAULTY_PLAN = `plot 40ft 32ft
 
 /** Two rooms sharing a wall, for showing that a drag rewrites both. */
 export const WALL_PLAN = `plot 40ft 26ft
-  setback 3ft
+  . setback 3ft
 
   floor "Ground" 32ft 15ft
     space "Living" 18ft 15ft

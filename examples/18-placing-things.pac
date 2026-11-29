@@ -2,7 +2,7 @@
 # Against a wall or into a corner, at a point measured from any corner, centred, turned, resized, coloured and styled.
 
 plot 50ft 40ft
-  setback 5ft
+  . setback 5ft
 
   floor "Ground" 22ft 16ft
     space "Living room" fill fill
@@ -16,8 +16,8 @@ plot 50ft 40ft
         rug center size 8ft 5ft color cream style bordered
         sidetable at 2ft 2ft from se
         sideboard
-          width 7ft
-          depth 1ft6in
-          against s
+          . width 7ft
+          . depth 1ft6in
+          . against s
         piano upright against e at 6ft 1ft
         plant at 1ft 1ft from sw style palm

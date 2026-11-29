@@ -4,6 +4,7 @@
  */
 import { CATALOG, MATERIALS, PAINT_COLORS, type CatalogEntry, type ItemLayer } from '../src/engine/catalog.ts';
 import { CEILING_MATERIALS, CLADDING_MATERIALS, FLOOR_MATERIALS, ROOF_MATERIALS, WALL_MATERIALS } from '../src/engine/schema.ts';
+import { markAttributes } from '../src/engine/format.ts';
 import type { Example } from './examples.ts';
 
 const FLOOR_WIDTH = 90;
@@ -43,12 +44,13 @@ function gallery(slug: string, title: string, about: string, rooms: readonly Roo
   const { lines, depth } = placeRooms(rooms);
   const source = [
     `# ${title}`, `# ${about}`, '',
-    `plot ${FLOOR_WIDTH + 10}ft ${depth + 10}ft`, '  setback 5ft', '',
+    `plot ${FLOOR_WIDTH + 10}ft ${depth + 10}ft`, '  . setback 5ft', '',
     // A steel frame spans the open floor between the rooms without warnings.
-    '  building "Showroom"', '    construction steel', '    columns 6in span 30ft',
+    '  building "Showroom"', '    . construction steel', '    columns 6in span 30ft',
     `    floor "Catalog" ${FLOOR_WIDTH}ft ${depth}ft`, ...lines.map(line => `  ${line}`), '',
   ].join('\n');
-  return { slug, section: 'gallery', title, about, source };
+  // The rooms' own lines get the `.` of an attribute line where they set one.
+  return { slug, section: 'gallery', title, about, source: markAttributes(source) };
 }
 
 const roundUp = (feet: number): number => Math.ceil(feet + 0.01);

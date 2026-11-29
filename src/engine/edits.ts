@@ -2,7 +2,7 @@ import { compile, type Compiled } from './compile.ts';
 import { standsAlone, openAreasOf, type FloorLayout, type PlacedOpening, type Rect, type PlacedGroup } from './layout.ts';
 import type { Block, Corner, Item, PinnedPosition, Side, SiteItem, SizeSpec, Space } from './model.ts';
 import { parseSource, type Statement, type Token } from './parse.ts';
-import { DOCUMENT_SPEC, SPACE_KEYWORDS, findProp, keywordSpec, valuesSpec, type KeywordSpec, type ValueSpec } from './schema.ts';
+import { DOCUMENT_SPEC, SPACE_KEYWORDS, attributeOf, findProp, keywordSpec, valuesSpec, type KeywordSpec, type ValueSpec } from './schema.ts';
 import { clamp, formatLength, nearlyEqual, parseLength, snapFor, type DocUnits, type LengthUnit } from './units.ts';
 
 /**
@@ -315,9 +315,13 @@ export function slideOpeningEdit(placed: PlacedOpening, at: number, units: DocUn
 function prefixOf(lines: readonly string[], statement: Statement): string {
   return (lines[statement.line] ?? '').slice(0, statement.keywordToken.start);
 }
+/** The line's indentation: what comes before its keyword, the `.` of an attribute line excluded. */
+function indentOf(lines: readonly string[], statement: Statement): string {
+  return (lines[statement.line] ?? '').slice(0, statement.mark?.start ?? statement.keywordToken.start);
+}
 function childPrefix(lines: readonly string[], parent: Statement, except?: Statement): string {
   const child = parent.children.find(candidate => candidate !== except);
-  return child ? prefixOf(lines, child) : '  ' + prefixOf(lines, parent);
+  return child ? indentOf(lines, child) : '  ' + indentOf(lines, parent);
 }
 
 export function insertChild(source: string, parent: Statement, body: string): EditResult {
@@ -579,9 +583,22 @@ function fitsValue(token: Token, value: ValueSpec | undefined, units: DocUnits):
 }
 
 /** The statement's own line, split into its positional tokens and its props (key token, value tokens). */
-function lineParts(statement: Statement, units: DocUnits): { positional: Token[]; props: { key: Token; values: Token[]; name: string }[] } {
+function lineParts(statement: Statement, units: DocUnits): LineParts {
   const spec = keywordSpec(statement.keyword);
-  const tokens = [...(spec?.label === 'none' && statement.labelToken ? [statement.labelToken] : []), ...statement.args].filter(t => t.line === statement.line).sort((a, b) => a.start - b.start);
+  return splitTokens([...(spec?.label === 'none' && statement.labelToken ? [statement.labelToken] : []), ...statement.args].filter(t => t.line === statement.line).sort((a, b) => a.start - b.start), spec, units);
+}
+
+interface LineParts { positional: Token[]; props: { key: Token; values: Token[]; name: string }[] }
+
+/** An attribute line's attributes (`. width 14ft loft 2ft`), read against the statement it is under. */
+const attributeParts = (line: Statement, spec: KeywordSpec, units: DocUnits): LineParts =>
+  splitTokens([line.keywordToken, ...(line.labelToken ? [line.labelToken] : []), ...line.args].sort((a, b) => a.start - b.start), spec, units);
+
+/** The attribute lines under a statement, each with what it sets. */
+const attributeLinesOf = (statement: Statement, spec: KeywordSpec, units: DocUnits): { line: Statement; parts: LineParts }[] =>
+  statement.children.filter(child => attributeOf(spec, child.keyword, !!child.mark, child.args[0]?.text)).map(line => ({ line, parts: attributeParts(line, spec, units) }));
+
+function splitTokens(tokens: readonly Token[], spec: KeywordSpec | undefined, units: DocUnits): LineParts {
   const positional: Token[] = [], props: { key: Token; values: Token[]; name: string }[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
@@ -608,10 +625,7 @@ export function writtenValues(statement: Statement, units: DocUnits): { position
   const { positional, props } = lineParts(statement, units);
   const text = (token: { text: string; quoted: boolean }): string => (token.quoted ? `"${token.text}"` : token.text);
   const written = new Map(props.map(prop => [prop.name, prop.values.map(text).join(' ')]));
-  for (const child of statement.children) {
-    const prop = spec ? findProp(spec, child.keyword) : undefined;
-    if (prop) written.set(prop.name, [...(child.labelToken ? [child.labelToken] : []), ...child.args].map(text).join(' '));
-  }
+  if (spec) for (const { parts } of attributeLinesOf(statement, spec, units)) for (const part of parts.props) written.set(part.name, part.values.map(text).join(' '));
   const values = positional.map(text);
   // A value on a line of its own stands for its place on the main line.
   spec?.positional.forEach((value, index) => {
@@ -659,7 +673,7 @@ export function setSettingValue(source: string, statement: Statement, name: stri
   const gapIsSafe = order.slice(0, order.indexOf(given[given.length - 1] ?? '') + 1).every(each => values.has(each) || inner.props.find(p => p.name === each)?.values[0]?.kind === 'choice');
   const written = !statement.children.length && gapIsSafe
     ? [`${head}${given.map(each => ` ${values.get(each)}`).join('')}`]
-    : [head, ...given.map(each => `${childPrefix(lines, statement)}${each} ${values.get(each)}`)];
+    : [head, ...given.map(each => `${childPrefix(lines, statement)}. ${each} ${values.get(each)}`)];
   lines.splice(statement.line, statement.lastLine - statement.line + 1, ...written);
   return { source: lines.join('\n'), line: statement.line };
 }
@@ -683,21 +697,17 @@ export function setOption(source: string, statement: Statement, name: string, va
   const prop = spec ? findProp(spec, name) : undefined;
   if (!spec || !prop) throw new Error(`"${statement.keyword}" has no option "${name}".`);
   const written = value === null ? '' : value === '' ? prop.name : `${prop.name} ${value.split(' ').map(quoteIfNeeded).join(' ')}`;
-  const ownLines = statement.children.filter(child => findProp(spec, child.keyword)?.name === prop.name), ownLine = ownLines[0];
+  const ownLines = attributeLinesOf(statement, spec, units).filter(own => own.parts.props.some(part => part.name === prop.name));
   // Written on several lines (curve start, curve end): one line takes the new value, the rest go.
   if (ownLines.length > 1) {
     let text = source;
-    for (const extra of [...ownLines.slice(1)].reverse()) text = removeBlock(text, extra);
+    for (const extra of [...ownLines.slice(1)].reverse()) text = editAttribute(text, extra.line, extra.parts, prop.name, '');
     const only = statementAt(parseSource(text).statements, statement.line);
     if (!only) throw new Error(`No statement on line ${statement.line + 1}.`);
     return setOption(text, only, name, value, units);
   }
-  if (ownLine) {
-    if (value === null) return { source: removeBlock(source, ownLine), line: statement.line };
-    const lines = source.split('\n');
-    lines[ownLine.line] = prefixOf(lines, ownLine) + written;
-    return { source: lines.join('\n'), line: statement.line };
-  }
+  const own = ownLines[0];
+  if (own) return { source: editAttribute(source, own.line, own.parts, prop.name, written), line: statement.line };
   const inline = lineParts(statement, units).props.find(entry => entry.name === prop.name);
   if (inline) {
     const last = inline.values[inline.values.length - 1] ?? inline.key;
@@ -711,11 +721,28 @@ export function setOption(source: string, statement: Statement, name: string, va
   return { source: applyEdits(source, [{ line: statement.line, start: end, end, text: ` ${written}` }]), line: statement.line };
 }
 
+/**
+ * Rewrites one attribute on its attribute line ('' removes it, and the line when nothing is left), giving the
+ * line its `.` if it had none.
+ */
+function editAttribute(source: string, line: Statement, parts: LineParts, name: string, written: string): string {
+  const part = parts.props.find(each => each.name === name);
+  if (!part) throw new Error(`Line ${line.line + 1} does not set "${name}".`);
+  if (!written && parts.props.length === 1 && !parts.positional.length) return removeBlock(source, line);
+  const last = part.values[part.values.length - 1] ?? part.key, text = source.split('\n')[line.line] ?? '';
+  const start = !written && part.key !== line.keywordToken && text[part.key.start - 1] === ' ' ? part.key.start - 1 : part.key.start;
+  const end = !written && part.key === line.keywordToken ? last.end + (text.slice(last.end).match(/^ +/)?.[0].length ?? 0) : last.end;
+  const edits: TextEdit[] = [{ line: line.line, start, end, text: written }];
+  if (!line.mark) edits.push({ line: line.line, start: line.keywordToken.start, end: line.keywordToken.start, text: '. ' });
+  return applyEdits(source, edits);
+}
+
 /** Renames a statement: replaces its "label", or writes one after the keyword. */
 export function setLabel(source: string, statement: Statement, label: string): EditResult {
   const text = `"${label.replace(/"/g, "'")}"`;
-  const token = statement.labelToken && statement.labelToken.line === statement.line ? statement.labelToken : null;
-  if (token) return { source: applyEdits(source, [{ line: statement.line, start: token.start, end: token.end, text }]), line: statement.line };
+  // The name may be on its own `. name` line: it is changed there.
+  const token = statement.labelToken;
+  if (token) return { source: applyEdits(source, [{ line: token.line, start: token.start, end: token.end, text }]), line: statement.line };
   const end = statement.keywordToken.end;
   return { source: applyEdits(source, [{ line: statement.line, start: end, end, text: ` ${text}` }]), line: statement.line };
 }
@@ -724,8 +751,8 @@ export function setLabel(source: string, statement: Statement, label: string): E
 export function setPositional(source: string, statement: Statement, index: number, value: string, units: DocUnits): EditResult {
   // Written as a line of its own (width 5ft): change it there.
   const spec = keywordSpec(statement.keyword), name = spec?.positional[index]?.name;
-  const own = spec && name ? statement.children.find(child => { const prop = findProp(spec, child.keyword); return !!prop && (prop.name === name || (name === 'depth' && prop.name === 'height')); }) : undefined;
-  if (spec && own) return setOption(source, statement, findProp(spec, own.keyword)?.name ?? own.keyword, value, units);
+  const own = spec && name ? attributeLinesOf(statement, spec, units).flatMap(each => each.parts.props).find(part => part.name === name || (name === 'depth' && part.name === 'height')) : undefined;
+  if (spec && own) return setOption(source, statement, own.name, value, units);
   const { positional } = lineParts(statement, units);
   const token = positional[index];
   if (token) return { source: applyEdits(source, [{ line: token.line, start: token.start, end: token.end, text: value }]), line: statement.line };

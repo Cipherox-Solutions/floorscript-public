@@ -1,18 +1,18 @@
 # The language
 
-A plan is plain text: one statement per line, indentation nests. The text is the single source of truth: every plan edit in the playground (dragging a wall, a door, a sofa, a pool) rewrites the text.
+A plan is plain text: one statement per line, indentation nests. A line under another is either a thing inside it (a `door` in a room, a `stove` in a counter) or, starting with `.`, an attribute of it (`. width 14ft`). The text is the single source of truth: every plan edit in the playground (dragging a wall, a door, a sofa, a pool) rewrites the text.
 
 ```
 plot 70ft 84ft
-  setback 8ft 8ft 26ft 8ft            # n e s w, like CSS margin
+  . setback 8ft 8ft 26ft 8ft          # n e s w, like CSS margin
   boundary 6ft
   gate s 12ft at 50ft main sliding
 
   building "Home"
-    construction concrete
+    . construction concrete
     columns 12in span 15ft
     floor "Ground" 54ft 40ft
-      cladding stone
+      . cladding stone
       space "Living" 24ft 18ft
         finish marble
           wall e walnut 10ft at 4ft height 9ft
@@ -20,7 +20,7 @@ plot 70ft 84ft
         furniture
           sofa sectional against w
       stair "Stair" 8ft 14ft
-        type u
+        . type u
       space "Entry" fill fill
         door s 4ft entrance style double
 
@@ -70,7 +70,7 @@ preset "Bedroom"                 # at the top of the file
     light
 
 space "Bed 2" 12ft 11ft
-  use "Bedroom"                  # its lines come first; this room's own lines add to them
+  . use "Bedroom"                # its lines come first; this room's own lines add to them
   finish oak                     # and a material written here wins
 ```
 
@@ -105,7 +105,7 @@ floor "Garage" 22ft 20ft
 
 ```
 space "Living" 18ft 16ft
-  raise 3ft                              # a taller volume: its walls and flat roof go 3ft higher
+  . raise 3ft                            # a taller volume: its walls and flat roof go 3ft higher
   finish oak
     facade s stone 4ft at 1ft            # feature cladding on the outside face
   window s 8ft surround concrete         # a band framing the window outside
@@ -113,8 +113,8 @@ space "Living" 18ft 16ft
   electrical
     sconce s at 14ft outside             # a wall light on the facade, lit in the evening
 balcony "Verandah" 20ft 8ft outside s 5ft
-  covered                                # a roof with downlights over it
-  posts round                            # columns at its outer edge (square or round)
+  . covered                              # a roof with downlights over it
+  . posts round                          # columns at its outer edge (square or round)
 roof flat parapet 1ft rail glass         # a roof terrace behind a glass rail
 lawn 20ft 10ft
   bollard at 1ft 1ft                     # garden lights
@@ -151,7 +151,7 @@ boundary 6ft
   gate s 12ft ramp 5ft          # a slope from the street up to the gate
   apron n 3ft drop 9in          # a sloped strip outside the north side (or: all)
 building "Home"
-  level 2ft                     # same as plinth 2ft
+  . level 2ft                   # same as plinth 2ft
   floor "Ground" 30ft 24ft
     space "Hall" fill fill
       door s 3ft entrance access ramp   # or access steps (default)
@@ -181,31 +181,48 @@ wardrobe fill against e loft 2ft fronts hanging doors mirror shoes carousel
 
 A cabinet or wardrobe on a wall with a door is cut around it, and around a window where their heights meet (a counter runs under a window; upper cabinets stop either side). Over the door the top cupboards carry on. `loft H` adds cupboards to the top; `style` is `hinged`, `sliding`, `open`, `shaker` or `slatted`; bays are `door`, `doors`, `glass`, `mirror`, `hanging`, `drawers`, `open`, `shoes`, `carousel` or `blank`.
 
-## Values on their own lines
+## Attribute lines
 
-Everything on a main line can also be a line under it, in any order:
+A line starting with `.` sets attributes of the line above; a line without one is a thing of its own. Several attributes may share one line.
+
+```
+wardrobe against s at 0ft
+  . width 14ft
+  . loft 2ft             # or both on one line:  . width 14ft loft 2ft
+counter against n
+  stove at 4ft           # a thing set into the counter, so no dot
+space "Court" 10ft fill
+  . open top             # an attribute: no ceiling
+  open e                 # a thing: an opening in the east wall
+```
+
+A name may be an attribute line too: `space` then `. name "Bath"` (give it once, there or on the line). Quotes are only for names: `. kind bath`, not `"bath"`.
+
+Beautify and every edit in the playground write the `.`. A line without it that can only be an attribute still works, with a warning.
+
+Everything on a main line can also be an attribute line under it, in any order:
 
 ```
 stair "Back stair"
-  width 5ft
-  length 14ft      # or depth / height
-  type l
+  . width 5ft
+  . length 14ft    # or depth / height
+  . type l
 door
-  side s
-  width 3ft
+  . side s
+  . width 3ft
 ```
 
-An option with several values works the same way: in order on one line, or a line each under it, by name.
+An option with several values works the same way: in order on one line, or a line each under it, by name, each with its own `.`.
 
 ```
 floor "Ground" 40ft 30ft
-  wall all 9in 12ft      # sides, thickness, height
+  . wall all 9in 12ft    # sides, thickness, height
 
 floor "First" 40ft 30ft
-  wall
-    sides all
-    thickness 4.5in
-    height 11ft
+  . wall
+    . sides all
+    . thickness 4.5in
+    . height 11ft
 ```
 
 A floor's `wall` is its outside walls: `sides` (`all`, the default, or one of `n e s w`), `thickness` (default 9in) and `height`, which is the storey height. Any of them may be left out.
@@ -259,12 +276,12 @@ block "Right wing" fill fill flow down
 
 ```
 space "Living" 15ft 14ft
-  double
+  . double
   ledge 1ft
   ledge n 3ft rail metal
 space "Wash" 8ft 10ft
-  open top
-  top grill
+  . open top
+  . top grill
   halfwall e 3ft above grill
 ```
 
@@ -306,7 +323,7 @@ Furniture and doors need free floor: about 2′6″ round a dining table, 3′ i
 
 ```
 building "Home"
-  plinth 2ft                 # the house stands on a 2′ base with steps to its entrances
+  . plinth 2ft               # the house stands on a 2′ base with steps to its entrances
   roof gable pitch 8/12 ridge e-w
     dormer s 5ft at 4ft      # a window standing on the south slope
     crossgable s 12ft at 20ft  # a gable breaking out over the south wall
@@ -318,7 +335,7 @@ building "Home"
 
 ```
 building "Home"
-  at 10ft 20ft
+  . at 10ft 20ft
   column "A" 0ft 0ft from building    # its corner
   column "B" 30ft 0ft from building
   column "C" 30ft 18ft from building
@@ -337,7 +354,7 @@ building "Home"
 
 ```
 stair "Stair" 3ft6in 16ft
-  under enclosed
+  . under enclosed
   fixtures
     toilet against n
     basin against e at 1ft
@@ -373,7 +390,7 @@ The **Ceiling plan** sheet shows each room's ceiling finish and height (`ceiling
 
 ## Comments and tidying
 
-`//` or `#` to the end of a line, and `/* … */` over several lines. **✨ Beautify** (on the code, or Shift+Alt+F) sets two spaces a level, one between words and one blank line at most; comments stay on their lines, and a block comment keeps its shape. It changes nothing the plan says.
+`//` or `#` to the end of a line, and `/* … */` over several lines. **✨ Beautify** (on the code, or Shift+Alt+F) sets two spaces a level, one between words and one blank line at most; comments stay on their lines, and a block comment keeps its shape. It adds the `.` to attribute lines and changes nothing the plan says.
 
 ## Suggestions follow the room
 
@@ -424,8 +441,8 @@ One material catalog says which surface each fits (floor, wall, ceiling, claddin
 - `boundary HEIGHT [THICKNESS]` walls the plot. Under it:
   ```
   boundary 6ft
-    material plaster            # the whole wall; color sets its paint
-    color white
+    . material plaster          # the whole wall; color sets its paint
+    . color white
     wall s stone                # one side (or all) in another finish
     lamp s every 10ft           # lamps on top, lit in the evening view
     fence e 2ft                 # a railing on top

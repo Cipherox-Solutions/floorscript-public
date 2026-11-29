@@ -58,7 +58,10 @@ var { font-style: normal; color: var(--ink-2); }
 .top ul { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .top li a { display: block; padding: 6px 10px; font: 500 .8rem/1.4 var(--mono); color: var(--chalk-2); text-decoration: none; border-radius: 6px; }
 .top li a:hover, .top li a[aria-current] { color: var(--chalk); background: rgba(150, 190, 255, .14); }
-.top .button { margin-left: auto; }
+.top .end { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.top .source { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; color: var(--chalk-2); }
+.top .source:hover { color: var(--chalk); background: rgba(150, 190, 255, .14); }
+.top .source svg { width: 20px; height: 20px; }
 
 /* buttons */
 .button { display: inline-flex; align-items: center; gap: .6em; padding: .72em 1.15em; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink); font: 500 .82rem/1.2 var(--mono); text-decoration: none; cursor: pointer; transition: transform .18s, background-color .18s, border-color .18s; }
@@ -162,7 +165,8 @@ tbody th { font-weight: 500; white-space: nowrap; }
 /* Phones: one row for the name and the button, one swipeable row for the pages. */
 @media (max-width: 700px) {
   html { scroll-padding-top: 108px; }
-  .top .bar { row-gap: 2px; }
+  .top .bar { gap: 2px 16px; }
+  .top .end { gap: 6px; }
   .top .brand { font-size: 1.45rem; }
   .top nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; }
   .top ul { flex-wrap: nowrap; }

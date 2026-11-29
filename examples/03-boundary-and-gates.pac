@@ -2,11 +2,11 @@
 # A wall around the plot, with gates, a stretch left open, a finish of its own on one side, lamps and a fence on top.
 
 plot 60ft 60ft
-  setback 14ft 6ft
-  ground pavers
+  . setback 14ft 6ft
+  . ground pavers
   boundary 6ft 9in
-    material brick
-    color terracotta
+    . material brick
+    . color terracotta
     wall s stone
     open n 12ft at 4ft
     lamp s every 10ft

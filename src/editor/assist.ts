@@ -7,7 +7,7 @@ import type { Compiled } from '../engine/compile.ts';
 import { sideName } from '../engine/layout.ts';
 import { parseSource } from '../engine/parse.ts';
 import {
-  CHOICE_DOCS, DOCUMENT_SPEC, findProp, keywordSpec, signatureOf, SPACE_KEYWORDS, valuesSpec,
+  attributeOf, CHOICE_DOCS, DOCUMENT_SPEC, findProp, keywordSpec, signatureOf, SPACE_KEYWORDS, valuesSpec,
   type KeywordSpec, type PropSpec, type ValueSpec,
 } from '../engine/schema.ts';
 import { formatArea, formatDimension } from '../engine/units.ts';
@@ -23,6 +23,8 @@ export interface CursorContext {
   readonly statement: KeywordSpec | null;
   /** The line's keyword is a property of the parent, written on its own line. */
   readonly propLine: PropSpec | null;
+  /** The line starts with `.`: it sets attributes of the parent. */
+  readonly marked: boolean;
   readonly wordFrom: number;
   readonly word: string;
   /** Completed words after the keyword, labels excluded. */
@@ -39,18 +41,22 @@ function parentAt(state: EditorState, lineNumber: number, ownIndent: number): { 
     if (!code.trim()) continue;
     const width = indentWidth(text);
     if (width >= indent) continue;
-    const word = code.trim().replace(/^[*\-•]\s+/, '').split(/\s+/)[0] ?? '';
+    const [word = '', firstValue] = wordsOf(text), marked = MARKED.test(lineBody(text));
     // A line that sets an option of the line above takes that option's values, by name.
-    const setting = findProp(parentAt(state, number, width).spec, word);
+    const setting = attributeOf(parentAt(state, number, width).spec, word, marked, firstValue);
     if (setting && setting.values.length) return { spec: valuesSpec(setting), line: number };
-    const spec = keywordSpec(word);
+    const spec = marked ? undefined : keywordSpec(word);
     if (spec) return { spec, line: number };
     indent = width;
   }
   return { spec: DOCUMENT_SPEC, line: null };
 }
 
-const wordsOf = (text: string): string[] => codeOf(text).trim().replace(/^[*\-•]\s+/, '').match(/"[^"]*"|\S+/g) ?? [];
+/** The line without its indentation and bullet; an attribute line still starts with its `.`. */
+const lineBody = (text: string): string => codeOf(text).trim().replace(/^[*\-•]\s+/, '');
+const MARKED = /^\.(?=\s|[a-z]|$)/i;
+/** The line's words, the `.` of an attribute line left out. */
+const wordsOf = (text: string): string[] => lineBody(text).replace(MARKED, '').match(/"[^"]*"|\S+/g) ?? [];
 
 /** The parent's options already set, on its own line or on lines under it (but not the line being typed). */
 function writtenOptions(state: EditorState, parent: KeywordSpec, parentLine: number, currentLine: number): Set<string> {
@@ -68,8 +74,13 @@ function writtenOptions(state: EditorState, parent: KeywordSpec, parentLine: num
     const text = state.doc.line(number).text;
     if (!codeOf(text).trim()) continue;
     if (indentWidth(text) <= indentWidth(header)) break;
-    const prop = number === currentLine ? undefined : findProp(parent, wordsOf(text)[0] ?? '');
+    if (number === currentLine) continue;
+    // An attribute line may set several (`. width 14ft loft 2ft`).
+    const [first = '', ...rest] = wordsOf(text), marked = MARKED.test(lineBody(text));
+    const prop = attributeOf(parent, first, marked, rest[0]);
     if (prop) written.add(prop.name);
+    if (marked && first === 'name') written.add('name');
+    if (marked) for (const word of rest) { const more = findProp(parent, word); if (more) written.add(more.name); }
   }
   return written;
 }
@@ -81,17 +92,18 @@ export function cursorContext(state: EditorState, position: number): CursorConte
   const { spec: parent, line: parentLine } = parentAt(state, line.number, ownIndent);
   const quotes = (before.match(/"/g) ?? []).length;
   const inLabel = quotes % 2 === 1;
-  const body = before.trimStart().replace(/^[*\-•]\s+/, '');
+  const afterIndent = before.trimStart().replace(/^[*\-•]\s+/, ''), marked = MARKED.test(afterIndent);
+  const body = afterIndent.replace(MARKED, '').trimStart();
   const wordMatch = /[^\s"]*$/.exec(body);
   const word = wordMatch?.[0] ?? '';
   const done = body.slice(0, body.length - word.length);
   const words = (done.match(/"[^"]*"|\S+/g) ?? []);
   const [first, ...rest] = words;
-  // An option of the parent wins over a keyword of the same name (a floor's `wall 9in` is not a wall finish).
-  const propLine = first ? findProp(parent, first) ?? null : null;
-  const statement = first && !propLine ? keywordSpec(first) ?? null : null;
+  // A line marked `.` sets the parent's attributes; unmarked, an attribute wins only where no thing has its name.
+  const propLine = first ? attributeOf(parent, first, marked, rest[0]) ?? null : null;
+  const statement = first && !propLine && !marked ? keywordSpec(first) ?? null : null;
   return {
-    parent, parentLine, statement, propLine, wordFrom: position - word.length, word, inLabel,
+    parent, parentLine, statement, propLine, marked, wordFrom: position - word.length, word, inLabel,
     args: rest.filter(w => !w.startsWith('"')), hasLabel: rest.some(w => w.startsWith('"')),
   };
 }
@@ -163,18 +175,30 @@ export function floorscriptCompletions(context: CompletionContext): CompletionRe
       if (!entry || !kind) return [keywordCompletion(spec)];
       return offeredIn(entry, kind) ? [{ ...keywordCompletion(spec), ...(madeFor(entry, kind) ? { boost: 2 } : {}) }] : [];
     };
-    // A stair is mostly its settings (type, curve, rail), so they come first there.
-    const options = [
-      ...cursor.parent.children.map(name => keywordSpec(name)).filter((spec): spec is KeywordSpec => !!spec).flatMap(offered),
-      // A curve can be given twice (start, then end).
-      ...cursor.parent.props.filter(prop => prop.name === 'curve' || !written.has(prop.name)).map(prop => propCompletion(prop, false, cursor.parent.name === 'stair')),
-    ];
+    // A bare line is a thing inside the parent; after a `.`, the parent's attributes not yet written.
+    const nameless = cursor.parent.label !== 'none' && cursor.parentLine !== null && !/"/.test(context.state.doc.line(cursor.parentLine).text) && !written.has('name');
+    const options = cursor.marked
+      ? [
+        ...(nameless ? [snippetCompletion('name "#{Name}"', { label: 'name', type: 'property', detail: 'setting', info: `The ${cursor.parent.name}'s name, instead of on its line.`, boost: 3 })] : []),
+        // A curve can be given twice (start, then end).
+        ...cursor.parent.props.filter(prop => prop.name === 'curve' || !written.has(prop.name)).map(prop => propCompletion(prop, false, cursor.parent.name === 'stair')),
+      ]
+      : cursor.parent.children.map(name => keywordSpec(name)).filter((spec): spec is KeywordSpec => !!spec).flatMap(offered);
     return { from: cursor.wordFrom, options, validFor };
   }
 
-  // A property on its own line: its values.
+  // An attribute line: the values of the attribute being written; once they are given, more attributes.
   if (cursor.propLine) {
-    return { from: cursor.wordFrom, options: valueOptions(cursor.propLine.values[Math.min(cursor.args.length, cursor.propLine.values.length - 1)], cursor.parent.name, cursor.propLine.name), validFor };
+    let current = cursor.propLine, given = 0;
+    const used = new Set([current.name]);
+    for (const arg of cursor.args) {
+      const next = cursor.marked ? findProp(cursor.parent, arg) : undefined;
+      if (next && given >= current.values.filter(v => !v.optional).length) { current = next; given = 0; used.add(next.name); } else given++;
+    }
+    const repeats = current.values.some(v => v.repeat), wanted = current.values[Math.min(given, current.values.length - 1)];
+    const options = repeats || given < current.values.length ? valueOptions(wanted, cursor.parent.name, current.name) : [];
+    if (cursor.marked && (!wanted || wanted.optional || given >= current.values.length)) options.push(...cursor.parent.props.filter(prop => !used.has(prop.name) && !prop.ofValue).map(prop => propCompletion(prop, true)));
+    return options.length ? { from: cursor.wordFrom, options, validFor } : null;
   }
   const spec = cursor.statement;
   if (!spec) return null;
@@ -212,8 +236,13 @@ export function signatureAt(state: EditorState, position: number): Signature | n
   const spec = cursor.statement;
   if (!spec) {
     if (cursor.propLine) return { spec: cursor.parent, parts: [{ text: `${cursor.propLine.name} ${cursor.propLine.values.map(v => v.name.toUpperCase()).join(' ')}`, active: true }], doc: cursor.propLine.doc };
+    const where = cursor.parent.name === 'document' ? 'the top level' : cursor.parent.name;
+    if (cursor.marked) {
+      const attributes = cursor.parent.props.filter(prop => !prop.ofValue || cursor.parent.positional.length === 0).map(prop => prop.name);
+      return attributes.length ? { spec: cursor.parent, parts: [{ text: `. ${where} attributes: ${attributes.join(' · ')}`, active: false }], doc: '' } : null;
+    }
     const allowed = cursor.parent.children.join(' · ');
-    return allowed ? { spec: cursor.parent, parts: [{ text: `inside ${cursor.parent.name === 'document' ? 'the top level' : cursor.parent.name}: ${allowed}`, active: false }], doc: '' } : null;
+    return allowed ? { spec: cursor.parent, parts: [{ text: `inside ${where}: ${allowed}`, active: false }], doc: '' } : null;
   }
   let positional = 0, activeProp: string | null = null;
   for (const arg of cursor.args) {

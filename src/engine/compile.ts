@@ -22,6 +22,7 @@ export interface Compiled {
 export function compile(source: string): Compiled {
   const tree = parseSource(source);
   const { document, diagnostics } = buildDocument(tree.statements);
+  for (const problem of tree.problems) diagnostics.push({ severity: 'error', ...problem });
   if (tree.unclosedComment !== null) diagnostics.push({ severity: 'error', line: tree.unclosedComment, message: 'This /* comment is never closed, so everything after it is ignored: add */ where it ends.' });
   const { floors, site, boundary, posts, beams, loads } = layoutDocument(document, diagnostics);
   const seen = new Set<string>();

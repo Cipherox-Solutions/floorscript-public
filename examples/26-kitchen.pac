@@ -2,7 +2,7 @@
 # A counter run with a stove and sink set into it, upper cabinets with the exhaust hidden in them, and fronts designed bay by bay.
 
 plot 40ft 30ft
-  setback 5ft
+  . setback 5ft
 
   floor "Ground" 18ft 14ft
     space "Kitchen" fill fill

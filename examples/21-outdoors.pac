@@ -2,13 +2,13 @@
 # Lawns, pools, paving and planting, the things that stand on them, and cars on a driveway.
 
 plot 90ft 90ft
-  setback 6ft
-  ground grass
+  . setback 6ft
+  . ground grass
   boundary 5ft
     gate s 12ft main
 
   floor "Ground" 34ft 16ft
-    at 0ft 0ft
+    . at 0ft 0ft
     space "House" fill fill
       door s 4ft entrance
 

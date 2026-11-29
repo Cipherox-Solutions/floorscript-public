@@ -2,13 +2,13 @@
 # Two buildings on one lot, each with its own construction, cladding and columns; named columns carry a beam.
 
 plot 90ft 60ft
-  setback 6ft
+  . setback 6ft
 
   building "House"
-    at 6ft 10ft
-    construction concrete
-    cladding plaster white
-    plinth 2ft
+    . at 6ft 10ft
+    . construction concrete
+    . cladding plaster white
+    . plinth 2ft
     columns 12in span 16ft base "Ground" maxspan 18ft
     column "A" 0ft 0ft from building
     column "B" 30ft 0ft from building
@@ -22,9 +22,9 @@ plot 90ft 60ft
         window e 4ft
 
   building "Workshop"
-    at 54ft 10ft
-    construction steel
-    cladding metal grey
+    . at 54ft 10ft
+    . construction steel
+    . cladding metal grey
     columns 10in span 24ft
     floor "Ground" 28ft 32ft
       space "Workshop" fill fill

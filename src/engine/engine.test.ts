@@ -87,7 +87,7 @@ describe('placement', () => {
     }
   });
   it('flows site features around the building', () => {
-    const source = 'plot 60ft 60ft\n  setback 5ft\n  floor "G" 30ft 20ft\n    space "A" fill fill\n  pool 20ft 10ft\n  lawn fill fill\n';
+    const source = 'plot 60ft 60ft\n  . setback 5ft\n  floor "G" 30ft 20ft\n    space "A" fill fill\n  pool 20ft 10ft\n  lawn fill fill\n';
     const compiled = compile(source);
     expect(compiled.diagnostics.filter(d => !d.message.startsWith('Structure:'))).toEqual([]);
     expect(compiled.site.map(s => `${s.item.feature.keyword}@${s.rect.x},${s.rect.y}`)).toEqual(['pool@35,0', 'lawn@0,25']);
@@ -119,17 +119,17 @@ describe('cabinetry and variants', () => {
 describe('stairs', () => {
   const warningsOf = (stair: string): string[] => compile(floorOf(`${stair}\nspace "B" fill fill`)).diagnostics.map(d => d.message);
   it('works out risers from the storey height and flags a straight run that is too short', () => {
-    const layout = compile(floorOf('stair "S" 4ft 12ft\n  up n\nspace "B" fill fill')).floors[0];
+    const layout = compile(floorOf('stair "S" 4ft 12ft\n  . up n\nspace "B" fill fill')).floors[0];
     expect(layout?.stairs[0]?.plan.risers).toBe(16);
     expect(layout?.stairs[0]?.plan.riserHeight).toBeCloseTo(10 / 16, 6);
-    expect(warningsOf('stair "S" 4ft 12ft\n  up n')[0]).toMatch(/treads need 12′-6″ of run but the straight shape gives 11′-1″/);
+    expect(warningsOf('stair "S" 4ft 12ft\n  . up n')[0]).toMatch(/treads need 12′-6″ of run but the straight shape gives 11′-1″/);
   });
   it('fits the same climb in a U stair', () => {
-    expect(warningsOf('stair "S" 8ft 12ft\n  type u\n  up n').filter(m => !m.startsWith('Structure:'))).toEqual([]);
-    expect(compile(floorOf('stair "S" 8ft 12ft\n  type u\nspace "B" fill fill')).floors[0]?.stairs[0]?.plan.landings.length).toBe(1);
+    expect(warningsOf('stair "S" 8ft 12ft\n  . type u\n  . up n').filter(m => !m.startsWith('Structure:'))).toEqual([]);
+    expect(compile(floorOf('stair "S" 8ft 12ft\n  . type u\nspace "B" fill fill')).floors[0]?.stairs[0]?.plan.landings.length).toBe(1);
   });
   it('wants a spiral at least 5ft across', () => {
-    expect(warningsOf('stair "S" 5ft 5ft\n  type spiral').join(' ')).toMatch(/spiral stair needs at least 5′-0″ across/);
+    expect(warningsOf('stair "S" 5ft 5ft\n  . type spiral').join(' ')).toMatch(/spiral stair needs at least 5′-0″ across/);
   });
 });
 
@@ -142,7 +142,7 @@ describe('structure checks', () => {
     expect(messages('plot 40ft 40ft\n  column 15ft 15ft\n  floor "G" 30ft 30ft\n    space "Hall" fill fill\n').join(' ')).not.toMatch(/spans/);
   });
   it('flags an upper wall with nothing under it, and an overhang', () => {
-    const source = 'plot 40ft 30ft\n  floor "G" 20ft 12ft\n    space "A" fill fill\n  floor "F" 26ft 12ft\n    at 0ft 0ft\n    space "B" 10ft fill\n    space "C" fill fill\n';
+    const source = 'plot 40ft 30ft\n  floor "G" 20ft 12ft\n    space "A" fill fill\n  floor "F" 26ft 12ft\n    . at 0ft 0ft\n    space "B" 10ft fill\n    space "C" fill fill\n';
     const text = messages(source).join(' ');
     expect(text).toMatch(/the east wall of "B" stands over nothing on "G"/);
     expect(text).toMatch(/"F" overhangs "G" by 6′-0″ on the east side/);
@@ -175,7 +175,7 @@ describe('buildings and basements', () => {
 
 describe('plot edges', () => {
   it('reads setbacks like CSS margin and keeps buildings out of them', () => {
-    const plotWith = (setback: string): string => `plot 50ft 40ft\n  setback ${setback}\n  floor "G"\n    space "A" fill fill\n`;
+    const plotWith = (setback: string): string => `plot 50ft 40ft\n  . setback ${setback}\n  floor "G"\n    space "A" fill fill\n`;
     expect(compile(plotWith('5ft')).document.plot?.setback).toEqual({ n: 5, e: 5, s: 5, w: 5 });
     expect(compile(plotWith('10ft 2ft')).document.plot?.setback).toEqual({ n: 10, e: 2, s: 10, w: 2 });
     expect(compile(plotWith('10ft 2ft 4ft')).document.plot?.setback).toEqual({ n: 10, e: 2, s: 4, w: 2 });
@@ -183,7 +183,7 @@ describe('plot edges', () => {
     expect(four.document.plot?.setback).toEqual({ n: 10, e: 1, s: 4, w: 3 });
     expect(four.document.floors[0]?.at).toEqual({ x: 3, y: 10 });
     expect([four.document.floors[0]?.width, four.document.floors[0]?.depth]).toEqual([46, 26]);
-    expect(compile('plot 50ft 40ft\n  setback 10ft\n  floor "G" 40ft 20ft\n    space "A" fill fill\n').diagnostics.map(d => d.message).join(' ')).toMatch(/reaches into the setback: east by 10′-0″/);
+    expect(compile('plot 50ft 40ft\n  . setback 10ft\n  floor "G" 40ft 20ft\n    space "A" fill fill\n').diagnostics.map(d => d.message).join(' ')).toMatch(/reaches into the setback: east by 10′-0″/);
   });
   it('cuts gates into the boundary wall and marks the main one and the entrance', () => {
     const compiled = compile('plot 50ft 40ft\n  boundary 5ft\n  gate s 12ft at 30ft main\n  floor "G" 20ft 10ft\n    space "A" fill fill\n      door s 3ft entrance\n');
@@ -197,7 +197,7 @@ describe('plot edges', () => {
 });
 
 describe('site features and cars', () => {
-  const source = 'plot 60ft 60ft\n  setback 5ft\n  floor "G" 30ft 20ft\n    space "A" fill fill\n  driveway 10ft 30ft at 45ft 5ft\n    car\n  pool\n';
+  const source = 'plot 60ft 60ft\n  . setback 5ft\n  floor "G" 30ft 20ft\n    space "A" fill fill\n  driveway 10ft 30ft at 45ft 5ft\n    car\n  pool\n';
   it('places a car relative to its driveway', () => {
     const compiled = compile(source);
     const driveway = compiled.site[0];
@@ -213,7 +213,7 @@ describe('site features and cars', () => {
 });
 
 describe('floors that follow the plot', () => {
-  const source = 'plot\n  dimensions 40ft 20ft 14.1421ft 30ft 30ft / 90deg 90deg 135deg 135deg 90deg\n  floor "G" shape plot\n    space "A" 12ft 12ft\n      window n 4ft\n    space "B" fill fill\n';
+  const source = 'plot\n  . dimensions 40ft 20ft 14.1421ft 30ft 30ft / 90deg 90deg 135deg 135deg 90deg\n  floor "G" shape plot\n    space "A" 12ft 12ft\n      window n 4ft\n    space "B" fill fill\n';
   it('takes the plot outline, packs rooms inside its walls and draws the angled wall', () => {
     const compiled = compile(source);
     const layout = compiled.floors[0];
@@ -359,7 +359,7 @@ describe('stress', () => {
 describe('presets, room kinds, colours', () => {
   const withPreset = (body: string): string => `preset "Lux"\n  finish marble\n    wall all paint color sage\n  furniture\n    plant against n\n${floorOf(body)}`;
   it('a space takes a preset: its finishes and items, its own lines on top', () => {
-    const compiled = compile(withPreset('space "Master" fill fill\n  use "Lux"\n  finish oak\n  furniture\n    bed queen against w'));
+    const compiled = compile(withPreset('space "Master" fill fill\n  . use "Lux"\n  finish oak\n  furniture\n    bed queen against w'));
     const space = compiled.floors[0]?.spaces[0]?.space;
     expect(compiled.diagnostics.filter(d => d.severity === 'error')).toEqual([]);
     expect(space?.finish).toBe('oak');
@@ -378,7 +378,7 @@ describe('presets, room kinds, colours', () => {
     expect(messages.some(m => m.includes('Toilet'))).toBe(false);
   });
   it('kind overrides the name; colours are named or hex', () => {
-    const compiled = compile(floorOf('space "Room 4" fill fill\n  kind kitchen\n  finish tile\n    wall n paint color "#8FA89B"\n    ceiling gypsum color 336699\n  door s material walnut color navy\n  window n frame black grill grid\n  fixtures\n    stove against n'));
+    const compiled = compile(floorOf('space "Room 4" fill fill\n  . kind kitchen\n  finish tile\n    wall n paint color "#8FA89B"\n    ceiling gypsum color 336699\n  door s material walnut color navy\n  window n frame black grill grid\n  fixtures\n    stove against n'));
     const space = compiled.floors[0]?.spaces[0]?.space;
     expect(compiled.diagnostics.filter(d => !d.message.startsWith('Structure:'))).toEqual([]);
     expect(space?.roomKind).toBe('kitchen');
@@ -388,13 +388,13 @@ describe('presets, room kinds, colours', () => {
     expect(errorsOf(floorOf('space "A" fill fill\n  finish oak\n    wall n paint color mauve'))[0]).toMatch(/"color" needs COLOR \(got "mauve"\): a colour name/);
   });
   it("a building's cladding reaches its floors; a floor's own wins", () => {
-    const compiled = compile('plot 60ft 40ft\n  building "H"\n    cladding brick\n    floor "G" 30ft 20ft\n      space "A" fill fill\n    floor "F" 30ft 20ft\n      cladding plaster sage\n      space "B" fill fill\n');
+    const compiled = compile('plot 60ft 40ft\n  building "H"\n    . cladding brick\n    floor "G" 30ft 20ft\n      space "A" fill fill\n    floor "F" 30ft 20ft\n      . cladding plaster sage\n      space "B" fill fill\n');
     expect(compiled.document.floors.map(f => `${f.cladding}/${f.claddingColor}`)).toEqual(['brick/null', 'plaster/#a9b8a0']);
   });
 });
 
 describe('inspector edits', () => {
-  const source = floorOf('space "A" 12ft 10ft\n  door s 3ft style sliding\n  window n\n    frame black\nspace "B" fill fill');
+  const source = floorOf('space "A" 12ft 10ft\n  door s 3ft style sliding\n  window n\n    . frame black\nspace "B" fill fill');
   const statementOf = (text: string, line: number) => compile(text).tree.statements[0]?.children[0]?.children.flatMap(s => [s, ...s.children]).find(s => s.line === line);
   it('sets, replaces and removes an option inline or on its own line', () => {
     const door = statementOf(source, 3);
@@ -405,7 +405,7 @@ describe('inspector edits', () => {
     expect(setOption(source, door, 'entrance', '', 'ft').source.split('\n')[3]).toBe('      door s 3ft style sliding entrance');
     const window = statementOf(source, 4);
     if (!window) throw new Error('no window');
-    expect(setOption(source, window, 'frame', 'wood', 'ft').source.split('\n')[5]).toBe('        frame wood');
+    expect(setOption(source, window, 'frame', 'wood', 'ft').source.split('\n')[5]).toBe('        . frame wood');
     expect(setOption(source, window, 'frame', null, 'ft').source.split('\n')).toHaveLength(source.split('\n').length - 1);
   });
   it('renames, resizes and finishes a room; every result compiles', () => {
@@ -427,7 +427,7 @@ describe('inspector edits', () => {
 });
 
 describe('overhangs and hanging balconies', () => {
-  const house = (columns: string): string => `plot 50ft 60ft\n  setback 5ft\n  building "H"\n    construction concrete\n    columns 12in span 15ft\n${columns}    floor "G" 30ft 20ft\n      space "A" 15ft fill\n      space "B" fill fill\n    floor "F" 30ft 32ft\n      space "C" 15ft 20ft\n      space "D" fill 20ft\n      space "E" 15ft fill\n      space "F" fill fill\n      balcony "Deck" 4ft 10ft outside e 4ft\n  parking 28ft 11ft at 6ft 25.5ft\n`;
+  const house = (columns: string): string => `plot 50ft 60ft\n  . setback 5ft\n  building "H"\n    . construction concrete\n    columns 12in span 15ft\n${columns}    floor "G" 30ft 20ft\n      space "A" 15ft fill\n      space "B" fill fill\n    floor "F" 30ft 32ft\n      space "C" 15ft 20ft\n      space "D" fill 20ft\n      space "E" 15ft fill\n      space "F" fill fill\n      balcony "Deck" 4ft 10ft outside e 4ft\n  parking 28ft 11ft at 6ft 25.5ft\n`;
   it('columns under the edge carry the overhang; they stand as posts; parking fits under it', () => {
     const carried = compile(house('    column 5.5ft 36.5ft\n    column 20ft 36.5ft\n    column 34.5ft 36.5ft\n'));
     expect(carried.diagnostics.filter(d => d.message.startsWith('Structure:'))).toEqual([]);
@@ -437,7 +437,7 @@ describe('overhangs and hanging balconies', () => {
     expect(bare.diagnostics.some(d => /overhangs "G" by 12′-0″ on the south side.*column 5′-6″ 37′-0″/.test(d.message))).toBe(true);
   });
   it('cantilever on a floor carries up to 12ft without columns, no further', () => {
-    const engineered = (depth: string): string => house('').replace('floor "F" 30ft 32ft\n', `floor "F" 30ft ${depth}\n      cantilever\n`);
+    const engineered = (depth: string): string => house('').replace('floor "F" 30ft 32ft\n', `floor "F" 30ft ${depth}\n      . cantilever\n`);
     expect(compile(engineered('32ft')).diagnostics.filter(d => d.message.startsWith('Structure:') && /overhang|cantilevers|nothing/.test(d.message))).toEqual([]);
     expect(compile(engineered('35ft')).diagnostics.some(d => /"F" cantilevers 15′-0″ past "G"/.test(d.message))).toBe(true);
   });
@@ -452,9 +452,9 @@ describe('overhangs and hanging balconies', () => {
 });
 
 describe('boundary block, ground cover, features on features', () => {
-  const plotWith = (body: string): string => `plot 60ft 50ft\n  setback 5ft\n${body}\n  floor "G" 20ft 10ft\n    space "A" fill fill\n`;
+  const plotWith = (body: string): string => `plot 60ft 50ft\n  . setback 5ft\n${body}\n  floor "G" 20ft 10ft\n    space "A" fill fill\n`;
   it('the boundary holds its gates, a finish per side, lamps and a fence', () => {
-    const compiled = compile(plotWith('  ground chips\n  boundary 6ft\n    material plaster\n    color white\n    wall s stone\n    lamp s every 10ft\n    fence e 2ft\n    gate s 12ft at 30ft main sliding'));
+    const compiled = compile(plotWith('  . ground chips\n  boundary 6ft\n    . material plaster\n    . color white\n    wall s stone\n    lamp s every 10ft\n    fence e 2ft\n    gate s 12ft at 30ft main sliding'));
     expect(compiled.diagnostics.filter(d => !d.message.startsWith('Structure:'))).toEqual([]);
     const boundary = compiled.boundary;
     expect(boundary?.gates).toHaveLength(1);
@@ -510,7 +510,7 @@ describe('roofs and elevations', () => {
 });
 
 describe('facade features', () => {
-  const source = `plot 60ft 50ft\n  building "H"\n    roof flat parapet 3ft rail glass\n    floor "G" 30ft 20ft\n      space "Living" 18ft fill\n        raise 3ft\n        finish oak\n          facade s stone 4ft at 1ft\n        window s 6ft at 8ft surround concrete\n        door w 3ft canopy 3ft\n        electrical\n          sconce s at 14ft outside\n      space "Kitchen" fill fill\n      balcony "Porch" 20ft 8ft outside s 5ft\n        covered\n        posts round\n  lawn 20ft 10ft at 2ft 30ft\n    bollard at 1ft 1ft\n`;
+  const source = `plot 60ft 50ft\n  building "H"\n    roof flat parapet 3ft rail glass\n    floor "G" 30ft 20ft\n      space "Living" 18ft fill\n        . raise 3ft\n        finish oak\n          facade s stone 4ft at 1ft\n        window s 6ft at 8ft surround concrete\n        door w 3ft canopy 3ft\n        electrical\n          sconce s at 14ft outside\n      space "Kitchen" fill fill\n      balcony "Porch" 20ft 8ft outside s 5ft\n        . covered\n        . posts round\n  lawn 20ft 10ft at 2ft 30ft\n    bollard at 1ft 1ft\n`;
   it('reads facades, raised rooms, canopies, surrounds, outside lights, covered porches on round posts, roof rails, bollards', () => {
     const compiled = compile(source);
     expect(compiled.diagnostics.filter(d => !d.message.startsWith('Structure:'))).toEqual([]);
@@ -549,7 +549,7 @@ describe('corners and solid walls', () => {
     expect(errorsOf(floorOf('space "A" 20ft 12ft\n  furniture\n    bed against nn'))[0]).toMatch(/"against" needs SIDE \(got "nn"\)/);
   });
   it('a wall written under a room stands where the room next door is open', () => {
-    const plan = (kitchen: string) => floorOf(`space "Kitchen" 8ft 10ft\n${kitchen}space "Hall" 8ft 10ft\n  at 0ft 10ft\n  open n\nspace "C" fill fill`);
+    const plan = (kitchen: string) => floorOf(`space "Kitchen" 8ft 10ft\n${kitchen}space "Hall" 8ft 10ft\n  . at 0ft 10ft\n  open n\nspace "C" fill fill`);
     const wallAt = (source: string): number => (compile(source).floors[0]?.walls ?? []).filter(run => run.horizontal && Math.abs((run.near + run.far) / 2 - 10) < 0.5).flatMap(run => run.pieces).reduce((sum, [a, b]) => sum + (b - a), 0);
     const open = wallAt(plan(''));
     const walled = wallAt(plan('  wall s\n'));
@@ -587,7 +587,7 @@ describe('lining items up along a wall', () => {
 
 describe('double-height rooms', () => {
   it('the floor above leaves a void over the room, and its own rooms flow around it', () => {
-    const compiled = compile('plot 50ft 40ft\n  floor "G" 30ft 20ft\n    space "Living" 14ft fill\n      double\n    space "Kitchen" fill fill\n  floor "F" 30ft 20ft\n    space "Bed" fill fill\n');
+    const compiled = compile('plot 50ft 40ft\n  floor "G" 30ft 20ft\n    space "Living" 14ft fill\n      . double\n    space "Kitchen" fill fill\n  floor "F" 30ft 20ft\n    space "Bed" fill fill\n');
     expect(compiled.diagnostics.filter(d => !d.message.startsWith('Structure:'))).toEqual([]);
     const upper = compiled.floors[1]?.spaces.map(p => `${p.space.label}:${p.space.kind}:${p.x},${p.width}`);
     expect(upper).toEqual(['Open to Living:void:0,14', 'Bed:room:14,16']);
@@ -595,32 +595,32 @@ describe('double-height rooms', () => {
   const three = (ground: string): string => `plot 50ft 40ft\n  floor "G" 30ft 20ft\n    space "Hall" 10ft fill\n${ground}    space "A" fill fill\n  floor "F" 30ft 20ft\n    space "B" fill fill\n  floor "S" 30ft 20ft\n    space "C" fill fill\n`;
   const shapes = (compiled: ReturnType<typeof compile>): string[] => compiled.floors.map(f => f.spaces.map(p => `${p.space.kind}${p.cover ? `/${p.cover}` : ''}`).join(' '));
   it('open top raises only through the floor above; double 2 raises through two', () => {
-    const one = compile(three('      open top\n'));
+    const one = compile(three('      . open top\n'));
     expect(one.diagnostics.filter(d => !d.message.startsWith('Structure:'))).toEqual([]);
     expect(shapes(one)).toEqual(['room room', 'void room', 'room']);
-    expect(shapes(compile(three('      double 2\n')))).toEqual(['room room', 'void room', 'void room']);
+    expect(shapes(compile(three('      . double 2\n')))).toEqual(['room room', 'void room', 'void room']);
   });
   it('top caps the upper end of the volume: grill, glass or none', () => {
-    expect(shapes(compile(three('      open top\n      top grill\n')))).toEqual(['room room', 'void/grill room', 'room']);
-    expect(shapes(compile(three('      double 2\n      top glass\n')))).toEqual(['room room', 'void room', 'void/glass room']);
+    expect(shapes(compile(three('      . open top\n      . top grill\n')))).toEqual(['room room', 'void/grill room', 'room']);
+    expect(shapes(compile(three('      . double 2\n      . top glass\n')))).toEqual(['room room', 'void room', 'void/glass room']);
   });
   it('open top with no floor above is open to the sky', () => {
-    const compiled = compile('plot 50ft 40ft\n  floor "G" 30ft 20ft\n    space "Court" 10ft fill\n      open top\n    space "A" fill fill\n');
+    const compiled = compile('plot 50ft 40ft\n  floor "G" 30ft 20ft\n    space "Court" 10ft fill\n      . open top\n    space "A" fill fill\n');
     expect(compiled.diagnostics.filter(d => !d.message.startsWith('Structure:'))).toEqual([]);
     expect(shapes(compiled)).toEqual(['room/none room']);
   });
   it('a ledge brings the floor above into the opening', () => {
-    const compiled = compile(three('      double\n      ledge 1ft\n      ledge n 1ft rail none\n'));
+    const compiled = compile(three('      . double\n      ledge 1ft\n      ledge n 1ft rail none\n'));
     expect(compiled.diagnostics.filter(d => !d.message.startsWith('Structure:'))).toEqual([]);
     const gap = compiled.floors[1]?.spaces.find(p => p.space.kind === 'void');
     expect(gap).toBeDefined();
     if (!gap) return;
     const opening = openingOf(gap);
     expect([opening.x - gap.clear.x, opening.y - gap.clear.y, gap.clear.width - opening.width, gap.clear.height - opening.height]).toEqual([1, 2, 2, 3].map(n => expect.closeTo(n, 5)));
-    expect(compile(three('      double\n      ledge 6ft\n')).diagnostics.some(d => d.message.includes('leave no opening'))).toBe(true);
+    expect(compile(three('      . double\n      ledge 6ft\n')).diagnostics.some(d => d.message.includes('leave no opening'))).toBe(true);
   });
   it('double height on the top floor warns', () => {
-    expect(compile('plot 50ft 40ft\n  floor "G" 30ft 20ft\n    space "Living" fill fill\n      double\n').diagnostics.some(d => d.message.includes('has no floor above it'))).toBe(true);
+    expect(compile('plot 50ft 40ft\n  floor "G" 30ft 20ft\n    space "Living" fill fill\n      . double\n').diagnostics.some(d => d.message.includes('has no floor above it'))).toBe(true);
   });
 });
 
@@ -639,7 +639,7 @@ describe('stair options', () => {
     const space = floor?.spaces.find(p => p.space.kind === 'stair')?.space;
     expect(space && { open: space.openRisers, rail: space.stairRail }).toEqual({ open: true, rail: 'grill' });
     expect(floor?.stairs[0]?.plan.edges).toHaveLength(4);
-    expect(compile(floorOf('stair "S" 10ft 16ft\n  type u\n  landings 2\nspace "B" fill fill', '40ft 20ft')).diagnostics.some(d => d.message.includes('Rest landings are for a straight stair'))).toBe(true);
+    expect(compile(floorOf('stair "S" 10ft 16ft\n  . type u\n  . landings 2\nspace "B" fill fill', '40ft 20ft')).diagnostics.some(d => d.message.includes('Rest landings are for a straight stair'))).toBe(true);
   });
 });
 
@@ -701,7 +701,7 @@ describe('spacing tips', () => {
 });
 
 describe('roof extras, slat screens and plinths', () => {
-  const house = (roof: string): string => `plot 50ft 50ft\n  building "H"\n    plinth 2ft\n    roof gable pitch 8/12 ridge e-w\n${roof}    floor "G" 30ft 20ft\n      space "A" fill fill\n        finish\n          facade s wood 6ft slats\n`;
+  const house = (roof: string): string => `plot 50ft 50ft\n  building "H"\n    . plinth 2ft\n    roof gable pitch 8/12 ridge e-w\n${roof}    floor "G" 30ft 20ft\n      space "A" fill fill\n        finish\n          facade s wood 6ft slats\n`;
   it('dormers and cross gables add faces to their slope, and need one', () => {
     const plain = compile(house('')).floors[0]?.floor.roof, both = compile(house('      dormer s 5ft at 3ft\n      crossgable n 12ft\n'));
     expect(both.diagnostics.filter(d => !d.message.startsWith('Structure:'))).toEqual([]);
@@ -736,7 +736,7 @@ describe('curved stair ends', () => {
     }
   });
   it('is for a straight stair', () => {
-    expect(compile(floorOf('stair "S" 8ft 16ft\n  type u\n  curve start\nspace "B" fill fill', '30ft 20ft')).diagnostics.some(d => d.message.includes('curve is for a straight stair'))).toBe(true);
+    expect(compile(floorOf('stair "S" 8ft 16ft\n  . type u\n  . curve start\nspace "B" fill fill', '30ft 20ft')).diagnostics.some(d => d.message.includes('curve is for a straight stair'))).toBe(true);
   });
 });
 
@@ -774,7 +774,7 @@ describe('wall options', () => {
 
 describe('reading what a statement says (the settings form)', () => {
   it('reads positional values and options written inline or on their own line', () => {
-    const source = 'plot 30ft 30ft\n  floor "G" 20ft 20ft\n    stair "S" 4ft 14ft type straight\n      curve both\n      turn start\n';
+    const source = 'plot 30ft 30ft\n  floor "G" 20ft 20ft\n    stair "S" 4ft 14ft type straight\n      . curve both\n      . turn start\n';
     const statement = parseSource(source).statements[0]?.children[0]?.children[0];
     expect(statement).toBeDefined();
     if (!statement) return;
@@ -785,7 +785,7 @@ describe('reading what a statement says (the settings form)', () => {
 });
 
 describe('named columns, beams and loads', () => {
-  const house = (extra: string): string => `plot 50ft 50ft\n  building "H"\n    at 10ft 10ft\n    column "A" 0ft 0ft from building\n    column "B" 30ft 0ft from building\n    column "C" 0ft 20ft from building\n    column "D" 30ft 20ft from building\n${extra}    floor "G" 30ft 20ft\n      space "R" fill fill\n    floor "F" 30ft 20ft\n      space "S" fill fill\n`;
+  const house = (extra: string): string => `plot 50ft 50ft\n  building "H"\n    . at 10ft 10ft\n    column "A" 0ft 0ft from building\n    column "B" 30ft 0ft from building\n    column "C" 0ft 20ft from building\n    column "D" 30ft 20ft from building\n${extra}    floor "G" 30ft 20ft\n      space "R" fill fill\n    floor "F" 30ft 20ft\n      space "S" fill fill\n`;
   it('measures from the building and runs beams between names', () => {
     const compiled = compile(house('    beam "A" "B"\n'));
     expect(compiled.diagnostics.filter(d => d.severity === 'error')).toEqual([]);
@@ -793,7 +793,7 @@ describe('named columns, beams and loads', () => {
     expect(errorsOf(house('    beam "A" "Z"\n'))[0]).toMatch(/No column named "Z"/);
   });
   it('brings slabs, roof and upper walls down the columns of a frame; masonry walls take their share', () => {
-    const frame = compile(house('').replace('building "H"\n', 'building "H"\n    construction concrete\n')).loads;
+    const frame = compile(house('').replace('building "H"\n', 'building "H"\n    . construction concrete\n')).loads;
     expect(frame.map(l => l.name)).toEqual(['A', 'B', 'C', 'D']);
     // 600 sq ft of upper slab and roof, and 100ft of outside wall standing on the upper slab.
     const total = (loads: typeof frame): number => loads.reduce((sum, l) => sum + l.tonnes, 0);
@@ -804,7 +804,7 @@ describe('named columns, beams and loads', () => {
 });
 
 describe('under the stairs', () => {
-  const under = (lines: string) => compile(`plot 30ft 30ft\n  floor "G" 20ft 20ft\n    stair "S" 4ft 16ft\n      up n\n${lines.split('\n').map(l => `      ${l}`).join('\n')}\n    space "H" fill fill\n  floor "F" 20ft 20ft\n    space "B" fill fill\n`);
+  const under = (lines: string) => compile(`plot 30ft 30ft\n  floor "G" 20ft 20ft\n    stair "S" 4ft 16ft\n      . up n\n${lines.split('\n').map(l => `      ${l}`).join('\n')}\n    space "H" fill fill\n  floor "F" 20ft 20ft\n    space "B" fill fill\n`);
   it('a toilet fits under the high end, not the low end', () => {
     const high = under('under enclosed\nfixtures\n  toilet against n');
     expect(high.diagnostics.filter(d => d.message.includes('of height'))).toEqual([]);
@@ -818,7 +818,7 @@ describe('under the stairs', () => {
 
 describe('porch posts', () => {
   it('stand on the open edge of a porch inside the floor as well as a hanging balcony', () => {
-    const compiled = compile(floorOf('space "A" fill 12ft\nbalcony "Porch" fill fill\n  posts classical', '30ft 20ft'));
+    const compiled = compile(floorOf('space "A" fill 12ft\nbalcony "Porch" fill fill\n  . posts classical', '30ft 20ft'));
     const porch = compiled.floors[0]?.spaces.find(p => p.space.label === 'Porch');
     expect(porch && porchPosts(porch).map(([x, y]) => [x, Math.round(y * 10) / 10])).toEqual([[0.5, 19.5], [10.2, 19.5], [19.8, 19.5], [29.5, 19.5]].map(([x, y]) => [expect.closeTo(x as number, 0), y]));
   });
@@ -1042,7 +1042,7 @@ describe('stair curves', () => {
     expect(treads.slice(0, 2).map(t => t.outline.length)).toEqual([3, 3]);
   });
   it('setting the curve replaces both lines with one', () => {
-    const source = floorOf('stair "S" 4ft 16ft up n\n  curve start\n  curve end', '30ft 20ft');
+    const source = floorOf('stair "S" 4ft 16ft up n\n  . curve start\n  . curve end', '30ft 20ft');
     const space = compile(source).floors[0]!.spaces[0]!.space;
     expect(setOption(source, space.statement, 'curve', 'end', 'ft').source.match(/curve \w+/g)).toEqual(['curve end']);
   });
@@ -1051,19 +1051,19 @@ describe('stair curves', () => {
 describe('values on lines of their own', () => {
   const rects = (source: string) => compile(source).floors[0]?.spaces.map(p => `${p.space.label}:${p.x},${p.y} ${p.width}x${p.height}`);
   it('takes a stair or room sized on separate lines, in either order', () => {
-    const source = floorOf('stair "S"\n  length 14ft\n  width 5ft\n  type l', '30ft 20ft');
+    const source = floorOf('stair "S"\n  . length 14ft\n  . width 5ft\n  . type l', '30ft 20ft');
     expect(errorsOf(source)).toEqual([]);
     expect(rects(source)).toEqual(['S:0,0 5x14']);
   });
   it('takes openings, walls and furniture the same way', () => {
-    const source = floorOf('space "A" 20ft 14ft\n  door\n    side s\n    width 3ft\n  halfwall\n    side n\n    height 3ft\n  furniture\n    sofa\n      width 7ft\n      against n', '30ft 20ft');
+    const source = floorOf('space "A" 20ft 14ft\n  door\n    . side s\n    . width 3ft\n  halfwall\n    . side n\n    . height 3ft\n  furniture\n    sofa\n      . width 7ft\n      . against n', '30ft 20ft');
     expect(errorsOf(source)).toEqual([]);
     const floor = compile(source).floors[0]!;
     expect(floor.openings[0]!.width).toBe(3);
     expect(floor.items[0]!.width).toBe(7);
   });
   it('changes a value where it is written', () => {
-    const source = floorOf('space "A"\n  width 12ft\n  depth 10ft', '30ft 20ft');
+    const source = floorOf('space "A"\n  . width 12ft\n  . depth 10ft', '30ft 20ft');
     const next = setPositional(source, compile(source).floors[0]!.spaces[0]!.space.statement, 1, '11ft', 'ft').source;
     expect(next).toContain('height 11ft');
     expect(rects(next)).toEqual(['A:0,0 12x11']);
@@ -1091,7 +1091,7 @@ describe('rooms stepped up or down', () => {
 
 describe('raised buildings, ramps and slopes', () => {
   it('takes level on a building as its plinth, and a ramp to the entrance', () => {
-    const compiled = compile('plot 40ft 60ft\n  building "H"\n    level 2ft\n    floor "G" 20ft 20ft\n      space "A" fill fill\n        door s 3ft entrance access ramp 12ft\n');
+    const compiled = compile('plot 40ft 60ft\n  building "H"\n    . level 2ft\n    floor "G" 20ft 20ft\n      space "A" fill fill\n        door s 3ft entrance access ramp 12ft\n');
     expect(compiled.diagnostics.filter(d => d.severity === 'error')).toEqual([]);
     expect(compiled.document.buildings[0]!.plinth).toBe(2);
     expect(compiled.floors[0]!.openings[0]!.opening.access).toEqual({ way: 'ramp', reach: 12 });
@@ -1175,7 +1175,7 @@ describe('a microwave on a counter', () => {
 });
 
 describe('a room under a stair', () => {
-  const built = compile(floorOf('stair "S" 5ft 15ft\n  up n\n  space "WC" kind bath\n    door e 2ft6in at 1ft\n    fixtures\n      toilet against n\nspace "Hall" fill fill', '30ft 20ft'));
+  const built = compile(floorOf('stair "S" 5ft 15ft\n  . up n\n  space "WC" kind bath\n    door e 2ft6in at 1ft\n    fixtures\n      toilet against n\nspace "Hall" fill fill', '30ft 20ft'));
   const layout = built.floors[0]!;
   it('fills the high part as a room of its own, sharing the stair walls', () => {
     const under = layout.spaces.find(placed => placed.space.label === 'WC')!, stair = layout.spaces[under.beneath!]!;
@@ -1197,25 +1197,25 @@ describe('a floor\'s walls, on one line or a value a line', () => {
   const floor = (lines: string) => compile(`plot 50ft 50ft\n  floor "G" 30ft 20ft\n${lines}\n    space "A" fill fill\n`);
   const of = (lines: string) => { const built = floor(lines), plate = built.floors[0]!.floor; return [plate.exteriorWalls.n, plate.exteriorWalls.s, plate.storeyHeight, built.diagnostics.filter(d => d.severity === 'error').length]; };
   it('reads both forms alike', () => {
-    expect(of('    wall all 6in 14ft')).toEqual([0.5, 0.5, 14, 0]);
-    expect(of('    wall\n      sides all\n      thickness 6in\n      height 14ft')).toEqual([0.5, 0.5, 14, 0]);
-    expect(of('    wall 6in')).toEqual([0.5, 0.5, 10, 0]);
-    expect(of('    wall s 1ft')).toEqual([0.75, 1, 10, 0]);
-    expect(of('    wall\n      height 12ft')).toEqual([0.75, 0.75, 12, 0]);
+    expect(of('    . wall all 6in 14ft')).toEqual([0.5, 0.5, 14, 0]);
+    expect(of('    . wall\n      . sides all\n      . thickness 6in\n      . height 14ft')).toEqual([0.5, 0.5, 14, 0]);
+    expect(of('    . wall 6in')).toEqual([0.5, 0.5, 10, 0]);
+    expect(of('    . wall s 1ft')).toEqual([0.75, 1, 10, 0]);
+    expect(of('    . wall\n      . height 12ft')).toEqual([0.75, 0.75, 12, 0]);
   });
   it('says what is missing or unknown', () => {
-    expect(floor('    wall all').diagnostics.map(d => d.message).join()).toContain('needs a thickness or a height');
-    expect(floor('    wall\n      depth 6in').diagnostics.map(d => d.message).join()).toContain('is not part of "wall"');
+    expect(floor('    . wall all').diagnostics.map(d => d.message).join()).toContain('needs a thickness or a height');
+    expect(floor('    . wall\n      . depth 6in').diagnostics.map(d => d.message).join()).toContain('is not part of "wall"');
   });
   it('changes one value keeping the way it was written', () => {
     const change = (lines: string, name: string, value: string | null) => {
       const source = `plot 50ft 50ft\n  floor "G" 30ft 20ft\n${lines}\n`;
       return setSettingValue(source, parseSource(source).statements[0]!.children[0]!.children[0]!, name, value, 'ft').source.split('\n').slice(2, -1);
     };
-    expect(change('    wall 9in', 'sides', 'all')).toEqual(['    wall all 9in']);
-    expect(change('    wall all 9in', 'height', '12ft')).toEqual(['    wall all 9in 12ft']);
-    expect(change('    wall all 9in 12ft', 'thickness', null)).toEqual(['    wall', '      sides all', '      height 12ft']);
-    expect(change('    wall\n      thickness 9in', 'sides', 'n')).toEqual(['    wall', '      sides n', '      thickness 9in']);
+    expect(change('    . wall 9in', 'sides', 'all')).toEqual(['    . wall all 9in']);
+    expect(change('    . wall all 9in', 'height', '12ft')).toEqual(['    . wall all 9in 12ft']);
+    expect(change('    . wall all 9in 12ft', 'thickness', null)).toEqual(['    . wall', '      . sides all', '      . height 12ft']);
+    expect(change('    . wall\n      . thickness 9in', 'sides', 'n')).toEqual(['    . wall', '      . sides n', '      . thickness 9in']);
   });
 });
 

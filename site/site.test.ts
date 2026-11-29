@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { compile } from '../src/engine/compile.ts';
+import { markAttributes } from '../src/engine/format.ts';
 import { decodeSource, SHARE_PREFIX } from '../src/engine/share.ts';
+import { FAULTY_PLAN, HERO_PLAN, WALL_PLAN } from './demoPlans.ts';
 import { allExamples, houseExamples, playgroundHref, uncovered } from './examples.ts';
 import { PLAYGROUND_PATH, type AssetLinks } from './html.ts';
 import { sitePages } from './pages.ts';
@@ -17,6 +19,11 @@ describe('examples', () => {
 
   it.each(houseExamples())('$slug compiles with no errors', example => {
     expect(problems(example.source, ['error'])).toEqual([]);
+  });
+
+  const shownPlans = [...examples.map(example => ({ name: example.slug, source: example.source })), { name: 'HERO_PLAN', source: HERO_PLAN }, { name: 'FAULTY_PLAN', source: FAULTY_PLAN }, { name: 'WALL_PLAN', source: WALL_PLAN }];
+  it.each(shownPlans)('$name starts its attribute lines with a dot', ({ source }) => {
+    expect(markAttributes(source)).toBe(source);
   });
 
   // A keyword or attribute added to the grammar needs an example: write it in a file under examples/.

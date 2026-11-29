@@ -2,6 +2,7 @@ import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, s
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { foldGutter, foldKeymap, indentUnit } from '@codemirror/language';
 import { lintGutter, linter, lintKeymap, type Diagnostic as LintDiagnostic } from '@codemirror/lint';
+import { indentationMarkers } from '@replit/codemirror-indentation-markers';
 import { EditorSelection, EditorState, Transaction } from '@codemirror/state';
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, rectangularSelection, ViewPlugin } from '@codemirror/view';
 import { compile, type Compiled } from '../engine/compile.ts';
@@ -64,6 +65,8 @@ export class SourceEditor {
           lineNumbers(), highlightActiveLineGutter(), foldGutter(), lintGutter(), history(), drawSelection(), rectangularSelection(),
           highlightActiveLine(), closeBrackets(), EditorState.tabSize.of(2), indentUnit.of('  '),
           floorscript(),
+          // Depth is meaning in Floorscript: one guide per indent level, the block around the cursor in the accent colour.
+          indentationMarkers({ thickness: 1, activeThickness: 1, colors: { light: 'var(--indent-guide)', dark: 'var(--indent-guide)', activeLight: 'var(--indent-guide-active)', activeDark: 'var(--indent-guide-active)' } }),
           scrubKeymap(() => callbacks.getCompiled()?.document.units ?? 'ft'),
           completionFollowsMouse,
           autocompletion({ override: [floorscriptCompletions], activateOnTyping: true, icons: true, defaultKeymap: true, maxRenderedOptions: 60 }),

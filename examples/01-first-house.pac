@@ -3,7 +3,7 @@
 
 units ft
 plot 50ft 40ft
-  setback 5ft
+  . setback 5ft
 
   floor "Ground" 36ft 26ft
     space "Living" 22ft 14ft

@@ -11,20 +11,20 @@ preset "Bedroom"
     switch s at 1ft
 
 plot 50ft 36ft
-  setback 5ft
+  . setback 5ft
 
   floor "Ground" 36ft 22ft
     space "Bed 1" 12ft 14ft
-      use "Bedroom"
+      . use "Bedroom"
       furniture
         bed queen against w
     space "Bed 2" 12ft 14ft
-      use "Bedroom"
+      . use "Bedroom"
       finish carpet
       furniture
         bed twin against w
     space "Bed 3" fill 14ft
-      use "Bedroom"
+      . use "Bedroom"
       furniture
         bunkbed against e
     space "Hall" fill fill

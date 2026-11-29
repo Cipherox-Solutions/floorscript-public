@@ -2,7 +2,7 @@
 # Width, position, sill, height, frames, security grills, a canopy and a surround.
 
 plot 60ft 40ft
-  setback 8ft
+  . setback 8ft
 
   floor "Ground" 40ft 15ft
     space "Gallery" fill fill
@@ -14,6 +14,6 @@ plot 60ft 40ft
       window s 8ft at 3ft frame bronze sill 1ft height 7ft
       window s 6ft at 16ft canopy 2ft surround concrete
       window
-        side e
-        width 6ft
-        at 4ft
+        . side e
+        . width 6ft
+        . at 4ft

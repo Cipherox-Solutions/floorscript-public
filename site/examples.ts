@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { CATALOG } from '../src/engine/catalog.ts';
 import { optionsWritten } from '../src/engine/model.ts';
 import { parseSource, type Statement } from '../src/engine/parse.ts';
-import { ITEM_KEYWORDS, KEYWORDS, keywordSpec, SITE_KEYWORDS, type KeywordSpec, type PropSpec } from '../src/engine/schema.ts';
+import { ITEM_KEYWORDS, KEYWORDS, keywordSpec, SITE_KEYWORDS, type KeywordSpec, type PropSpec, attributeOf } from '../src/engine/schema.ts';
 import { encodeSource, SHARE_PREFIX } from '../src/engine/share.ts';
 import { PLAYGROUND_PATH } from './html.ts';
 import { TEMPLATES } from '../src/templates.ts';
@@ -110,7 +110,7 @@ export function coverageOf(examples: readonly Example[]): Coverage {
       }
       // A child line that is an option of this statement was read above.
       for (const child of statement.children) {
-        if (!spec.props.some(prop => prop.name === child.keyword || prop.aliases?.includes(child.keyword))) visit(child);
+        if (!attributeOf(spec, child.keyword, !!child.mark, child.args[0]?.text)) visit(child);
       }
     };
     parseSource(example.source).statements.forEach(visit);

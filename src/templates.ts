@@ -34,19 +34,19 @@ preset "Shower"
     shower fill against n
 
 plot 70ft 104ft
-  setback 30ft 11ft 26ft
-  ground chips
+  . setback 30ft 11ft 26ft
+  . ground chips
   boundary 5ft
-    material plaster
-    color white
+    . material plaster
+    . color white
     wall s stone
     lamp s every 10ft
     gate s 12ft at 44ft main sliding
     gate s 4ft at 26ft
 
   building "Home"
-    construction concrete
-    cladding plaster white
+    . construction concrete
+    . cladding plaster white
     roof flat parapet 3ft
     columns 12in span 17ft
     column 17ft 30.4ft            // carry the upstairs shower walls
@@ -54,40 +54,40 @@ plot 70ft 104ft
     column 17ft 58ft
 
     floor "Ground" 48ft 44ft
-      cladding stone grey
+      . cladding stone grey
       space "Family room" 16ft 16ft
-        at 0ft 0ft
-        use "Bedroom"
-        kind living
+        . at 0ft 0ft
+        . use "Bedroom"
+        . kind living
         window w 6ft frame black
         door n 6ft at 6.5ft style french material glass   // onto the patio
         furniture
           sofa sectional against e
           tv against w at 5ft
       space "Guest room" 16ft 16ft
-        at 16ft 0ft
-        use "Bedroom"
+        . at 16ft 0ft
+        . use "Bedroom"
         window n 6ft frame black
         door s 3ft at 1ft
         furniture
           bed queen against w at 4.5ft
           wardrobe 5ft 2ft against n at 10ft
       space "Guest bath" 8ft 16ft
-        at 32ft 0ft
-        use "Ensuite"
+        . at 32ft 0ft
+        . use "Ensuite"
         window n 3ft frame black
         door w 2ft6in at 12ft
         fixtures
           vanity against e at 10ft
           toilet against e at 6ft
       space "Guest shower" 8ft 16ft
-        at 40ft 0ft
-        use "Shower"
+        . at 40ft 0ft
+        . use "Shower"
         window n 3ft frame black
         glass w 8ft at 1ft
         open w 2ft6in at 11ft
       space "Study" 16ft 12ft
-        at 0ft 16ft
+        . at 0ft 16ft
         finish oak
         glass s 12ft at 2ft            // a glass wall onto the living room
         open n 6ft at 5ft
@@ -97,34 +97,34 @@ plot 70ft 104ft
           chair at 4ft 4ft
           bookshelf fill against e
       stair "Stair" 8ft 12ft
-        at 16ft 16ft
-        type u
-        up n
+        . at 16ft 16ft
+        . type u
+        . up n
         open s
       space "Shower room" 8ft 5ft
-        at 24ft 16ft
-        kind bath
+        . at 24ft 16ft
+        . kind bath
         finish tile
         glass s
         fixtures
           shower fill against n
       space "Powder" 8ft 7ft
-        at 24ft 21ft
-        kind bath
+        . at 24ft 21ft
+        . kind bath
         finish porcelain
         door s 2ft6in at 2.5ft
         fixtures
           toilet against w at 1ft
           vanity against e at 2ft
       space "Pantry" 8ft 12ft
-        at 32ft 16ft
-        kind kitchen
+        . at 32ft 16ft
+        . kind kitchen
         door s 3ft at 2.5ft
         furniture
           shelving fill against n
           shelving fill against e
       space "Laundry" 8ft 12ft
-        at 40ft 16ft
+        . at 40ft 16ft
         finish tile
         window e 4ft frame black
         door s 3ft at 2.5ft
@@ -134,7 +134,7 @@ plot 70ft 104ft
           sink against e at 6ft
           counter 3ft 2ft against e at 2ft
       space "Living" 16ft 16ft
-        at 0ft 28ft
+        . at 0ft 28ft
         finish oak
           wall w walnut 10ft at 3ft height 9ft
         window s 10ft frame black sill 6in height 7ft6in
@@ -148,7 +148,7 @@ plot 70ft 104ft
           light
           sconce s at 1ft outside
       space "Foyer" 8ft 16ft
-        at 16ft 28ft
+        . at 16ft 28ft
         finish stone
         door s 4ft entrance style pivot material walnut canopy 3ft
         open e
@@ -158,14 +158,14 @@ plot 70ft 104ft
           sconce s at 0.5ft outside
           sconce s at 7ft outside
       space "Dining" 8ft 16ft
-        at 24ft 28ft
+        . at 24ft 28ft
         finish oak
         window s 5ft frame black
         open e
         furniture
           table round center
       space "Kitchen" 16ft 16ft
-        at 32ft 28ft
+        . at 32ft 28ft
         finish porcelain
           wall n tile color white height 4ft
         window s 8ft frame black
@@ -184,8 +184,8 @@ plot 70ft 104ft
 
     floor "First" 48ft 44ft
       space "Bed 3" 16ft 16ft
-        at 16ft 0ft
-        use "Bedroom"
+        . at 16ft 0ft
+        . use "Bedroom"
         window n 6ft frame black
         door s 3ft at 10ft
         door e 3ft at 6ft style sliding material glass
@@ -193,61 +193,61 @@ plot 70ft 104ft
           bed queen against w at 4.5ft
           desk against n at 1ft
       space "Shower 3" 6ft 16ft
-        at 0ft 0ft
-        use "Shower"
+        . at 0ft 0ft
+        . use "Shower"
         window n 2ft frame black
         glass e 9ft at 1ft
         open e 2ft6in at 11.5ft
       space "Ensuite 3" 10ft 16ft
-        at 6ft 0ft
-        use "Ensuite"
+        . at 6ft 0ft
+        . use "Ensuite"
         window n 3ft frame black
         door e 2ft6in at 1ft
         fixtures
           vanity 5ft 2ft against n at 2ft
           toilet against s at 6ft
       balcony "Back terrace" 16ft 16ft
-        at 32ft 0ft
+        . at 32ft 0ft
         finish deck
         furniture
           chair against n at 3ft
           chair against n at 6ft
           plant against e at 1ft
       space "Shower 1" 6ft 12ft
-        at 0ft 16ft
-        use "Shower"
+        . at 0ft 16ft
+        . use "Shower"
         window w 2ft frame black
         glass e 8ft at 0.5ft
         open e 2ft6in at 9ft
       space "Ensuite 1" 10ft 12ft
-        at 6ft 16ft
-        use "Ensuite"
+        . at 6ft 16ft
+        . use "Ensuite"
         door s 2ft6in at 6ft
         fixtures
           vanity 5ft 2ft against n at 2ft
           toilet against e at 2ft
       void "Stairwell" 8ft 12ft
-        at 16ft 16ft
+        . at 16ft 16ft
       space "Landing" 8ft 12ft
-        at 24ft 16ft
+        . at 24ft 16ft
         finish oak
         open s
       space "Ensuite 2" 8ft 12ft
-        at 32ft 16ft
-        use "Ensuite"
+        . at 32ft 16ft
+        . use "Ensuite"
         door s 2ft6in at 3ft
         fixtures
           vanity against w at 4ft
           toilet against n
       space "Shower 2" 8ft 12ft
-        at 40ft 16ft
-        use "Shower"
+        . at 40ft 16ft
+        . use "Shower"
         window e 2ft frame black
         glass w 8ft at 0.5ft
         open w 2ft6in at 9ft
       space "Bed 1" 16ft 16ft
-        at 0ft 28ft
-        use "Bedroom"
+        . at 0ft 28ft
+        . use "Bedroom"
         finish oak
           wall n walnut height 4ft
           ceiling cove
@@ -259,8 +259,8 @@ plot 70ft 104ft
           nightstand against n at 2ft
           nightstand against n
       space "Lounge" 16ft 16ft
-        at 16ft 28ft
-        raise 2ft                      // a taller volume in the middle of the front
+        . at 16ft 28ft
+        . raise 2ft                    // a taller volume in the middle of the front
         finish oak
         door s 6ft at 1ft style sliding material glass
         window s 5ft at 9ft frame black sill 2ft height 6ft
@@ -271,8 +271,8 @@ plot 70ft 104ft
         electrical
           light
       space "Bed 2" 16ft 16ft
-        at 32ft 28ft
-        use "Bedroom"
+        . at 32ft 28ft
+        . use "Bedroom"
         window e 6ft frame black
         door w 3ft at 1ft
         door s 6ft at 5ft style sliding material glass
@@ -329,11 +329,11 @@ preset "Shower"
     wall all tile color greige
 
 plot 60ft 84ft
-  setback 24ft 10ft 28ft
-  ground chips
+  . setback 24ft 10ft 28ft
+  . ground chips
   boundary 5ft
-    material plaster
-    color white
+    . material plaster
+    . color white
     wall s stone
     lamp s every 10ft
     fence n 2ft
@@ -342,11 +342,11 @@ plot 60ft 84ft
     gate s 4ft at 24ft
 
   building "House"
-    level 2ft
-    construction masonry
-    cladding plaster white
+    . level 2ft
+    . construction masonry
+    . cladding plaster white
     roof flat parapet 3ft
-    at 10ft 24ft
+    . at 10ft 24ft
     column 10ft5in 32ft
     column 19ft 24ft5in
     column 19ft 32ft
@@ -358,10 +358,10 @@ plot 60ft 84ft
     column 40ft 55ft7in
 
     floor "Ground" 40ft 32ft
-      cladding stone grey
+      . cladding stone grey
       space "Living" 14ft 16ft
-        at 0ft 16ft
-        level -6in
+        . at 0ft 16ft
+        . level -6in
         finish oak
           wall w walnut 8ft at 4ft height 9ft slats
           facade w stone 3ft at 1ft
@@ -376,8 +376,8 @@ plot 60ft 84ft
         electrical
           chandelier
       space "Foyer" 8ft 16ft
-        at 14ft 16ft
-        kind hall
+        . at 14ft 16ft
+        . kind hall
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -386,7 +386,7 @@ plot 60ft 84ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 8ft 16ft
-        at 22ft 16ft
+        . at 22ft 16ft
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -396,7 +396,7 @@ plot 60ft 84ft
         electrical
           pendant
       space "Kitchen" 10ft 16ft
-        at 30ft 16ft
+        . at 30ft 16ft
         finish porcelain
         window e 7ft frame black
         window s 4ft frame black
@@ -410,7 +410,7 @@ plot 60ft 84ft
         electrical
           light
       space "Study" 14ft 16ft
-        at 0ft 0ft
+        . at 0ft 0ft
         finish oak
         door n 6ft at 4ft style french material glass
         glass s 9ft9in at 6in
@@ -424,23 +424,23 @@ plot 60ft 84ft
         electrical
           light
       stair "Stair" 8ft 16ft
-        at 14ft 0ft
-        type u
-        up n
-        material wood
-        rail glass
+        . at 14ft 0ft
+        . type u
+        . up n
+        . material wood
+        . rail glass
         open s 6ft3in at 6in
       space "Shower room" 8ft 7ft
-        at 22ft 0ft
-        kind bath
-        use "Shower"
+        . at 22ft 0ft
+        . kind bath
+        . use "Shower"
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           shower fill against w
       space "Powder" 8ft 9ft
-        at 22ft 7ft
-        kind bath
-        use "Ensuite"
+        . at 22ft 7ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 3ft9in at 6in
         open n 2ft6in at 4ft3in
@@ -448,7 +448,7 @@ plot 60ft 84ft
           toilet against w
           vanity against e
       space "Laundry" 10ft 8ft
-        at 30ft 0ft
+        . at 30ft 0ft
         finish tile
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
@@ -457,8 +457,8 @@ plot 60ft 84ft
           washer against w at 1ft
           washer against n
       space "Pantry" 10ft 8ft
-        at 30ft 8ft
-        kind store
+        . at 30ft 8ft
+        . kind store
         finish tile
         door s 3ft at 1ft
         window e 4ft frame black
@@ -468,8 +468,8 @@ plot 60ft 84ft
 
     floor "First" 40ft 32ft
       space "Bed 1" 14ft 16ft
-        at 0ft 16ft
-        use "Bedroom"
+        . at 0ft 16ft
+        . use "Bedroom"
         door e 3ft at 3ft
         door s 8ft at 1ft style sliding material glass
         window w 7ft frame black
@@ -480,8 +480,8 @@ plot 60ft 84ft
         electrical
           light
       space "Lounge" 16ft 16ft
-        at 14ft 16ft
-        kind living
+        . at 14ft 16ft
+        . kind living
         finish oak
         open n 6ft3in at 6in
         door s 8ft at 1ft style sliding material glass
@@ -493,8 +493,8 @@ plot 60ft 84ft
         electrical
           light
       space "Bed 2" 10ft 16ft
-        at 30ft 16ft
-        use "Bedroom"
+        . at 30ft 16ft
+        . use "Bedroom"
         door w 3ft at 3ft
         window e 7ft frame black
         door s 6ft at 1ft style sliding material glass
@@ -504,9 +504,9 @@ plot 60ft 84ft
         electrical
           light
       space "Shower 1" 9ft 8ft
-        at 0ft 0ft
-        kind bath
-        use "Shower"
+        . at 0ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 4ft9in at 6in
         open s 2ft6in at 5ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -514,24 +514,24 @@ plot 60ft 84ft
         fixtures
           shower fill against e
       space "Ensuite 1" 9ft 8ft
-        at 0ft 8ft
-        kind bath
-        use "Ensuite"
+        . at 0ft 8ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window w 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against e
       space "Walk-in" 5ft 16ft
-        at 9ft 0ft
-        kind closet
+        . at 9ft 0ft
+        . kind closet
         door s 3ft at 1ft
         window n 3ft frame black
         furniture
           wardrobe 11ft against w at 1ft style open fronts hanging shoes drawers hanging carousel
       void "Stairwell" 8ft 16ft
-        at 14ft 0ft
+        . at 14ft 0ft
       space "Workstation" 8ft 16ft
-        at 22ft 0ft
+        . at 22ft 0ft
         finish oak
         open s 6ft3in at 6in
         window n 4ft frame black
@@ -542,9 +542,9 @@ plot 60ft 84ft
         electrical
           light
       space "Shower 2" 10ft 8ft
-        at 30ft 0ft
-        kind bath
-        use "Shower"
+        . at 30ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 5ft9in at 6in
         open s 2ft6in at 6ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -552,15 +552,15 @@ plot 60ft 84ft
         fixtures
           shower fill against w
       space "Ensuite 2" 10ft 8ft
-        at 30ft 8ft
-        kind bath
-        use "Ensuite"
+        . at 30ft 8ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against n
       balcony "Balcony" 36ft 5ft
-        outside s 2ft
+        . outside s 2ft
         finish deck
 
   patio 26ft 12ft at 12ft 12ft
@@ -603,16 +603,16 @@ preset "Bath"
     toilet against w at 0.5ft
 
 plot 64ft 70ft
-  setback 12ft 10ft 18ft
-  ground gravel
+  . setback 12ft 10ft 18ft
+  . ground gravel
   boundary 6ft
-    material brick
+    . material brick
     gate s 12ft main sliding
     lamp s every 12ft
     apron s 3ft
 
   floor "Ground" 44ft 40ft
-    cladding brick
+    . cladding brick
     block "Bedrooms" 100% 12ft flow across
       space "Bed 1" 35% fill
         finish oak
@@ -622,15 +622,15 @@ plot 64ft 70ft
         furniture
           bed queen against w
       space "Bath 1" 15% fill
-        use "Bath"
-        kind bath
+        . use "Bath"
+        . kind bath
         door w 2ft6in at 8ft
         window n 2ft sill 4ft height 2ft
         fixtures
           shower 3ft 3ft against ne
       space "Bath 2" 15% fill
-        use "Bath"
-        kind bath
+        . use "Bath"
+        . kind bath
         door e 2ft6in at 8ft
         window n 2ft sill 4ft height 2ft
         fixtures
@@ -652,10 +652,10 @@ plot 64ft 70ft
         electrical
           pendant
       space "Court" 30% fill
-        kind other
+        . kind other
         finish stone
-        open top
-        top grill
+        . open top
+        . top grill
         open s 11ft at 1ft
         furniture
           planterbox 4ft against n at 1ft
@@ -667,8 +667,8 @@ plot 64ft 70ft
         fixtures
           washer against n
       space "Powder" 12% fill
-        kind bath
-        use "Bath"
+        . kind bath
+        . use "Bath"
         door s 2ft6in at 1ft
       space "Study" fill fill
         finish oak
@@ -692,7 +692,7 @@ plot 64ft 70ft
         electrical
           ceilingfan
       space "Foyer" 20% fill
-        kind hall
+        . kind hall
         finish stone
         open e 12ft at 6in
         door s 5ft style double entrance surround stone
@@ -743,7 +743,7 @@ plot 40ft 30ft
 
   floor "Flat" 40ft 30ft
     space "Bed 1" 13ft 16ft
-      at 0ft 0ft
+      . at 0ft 0ft
       finish laminate
         wall n paint color sage
         ceiling gypsum
@@ -759,20 +759,20 @@ plot 40ft 30ft
         light
         switch s at 1ft
     space "Bath 1" 7ft 9ft
-      at 13ft 0ft
-      kind bath
-      use "Bath"
+      . at 13ft 0ft
+      . kind bath
+      . use "Bath"
       door w 2ft6in at 5ft
       window n 2ft sill 4ft height 2ft
       fixtures
         shower 3ft 3ft against ne
     space "Powder" 7ft 7ft
-      at 13ft 9ft
-      kind bath
-      use "Bath"
+      . at 13ft 9ft
+      . kind bath
+      . use "Bath"
       door s 2ft6in at 2ft
     space "Bed 2" 13ft 16ft
-      at 20ft 0ft
+      . at 20ft 0ft
       finish oak
         wall e walnut height 9ft slats
       door s 3ft at 4ft
@@ -785,15 +785,15 @@ plot 40ft 30ft
       electrical
         ceilingfan
     space "Bath 2" 7ft 9ft
-      at 33ft 0ft
-      kind bath
-      use "Bath"
+      . at 33ft 0ft
+      . kind bath
+      . use "Bath"
       window n 2ft sill 4ft height 2ft
       window e 2ft sill 4ft height 2ft
       fixtures
         shower 3ft 3ft against ne
     space "Laundry" 7ft 7ft
-      at 33ft 9ft
+      . at 33ft 9ft
       finish tile
       door s 2ft6in at 2ft
       window e 3ft sill 4ft height 2ft6in
@@ -801,7 +801,7 @@ plot 40ft 30ft
         washer against n at 0ft
         dryer against n at 3ft
     space "Living" 13ft 14ft
-      at 0ft 16ft
+      . at 0ft 16ft
       finish oak
         flooring carpet 8ft 7ft at 2ft 4ft
         ceiling gypsum
@@ -818,8 +818,8 @@ plot 40ft 30ft
       electrical
         chandelier
     space "Foyer" 7ft 14ft
-      at 13ft 16ft
-      kind hall
+      . at 13ft 16ft
+      . kind hall
       finish marble
       open e 12ft at 6in
       door s 3ft6in entrance style double
@@ -827,7 +827,7 @@ plot 40ft 30ft
         sideboard against w at 4ft
         painting style landscape against w at 4ft
     space "Kitchen" 20ft 14ft
-      at 20ft 16ft
+      . at 20ft 16ft
       finish tile
       window s 5ft
       window e 6ft
@@ -846,7 +846,7 @@ plot 40ft 30ft
       electrical
         pendant at 11ft 7ft
     balcony "Balcony" 12ft 5ft
-      outside s 1ft
+      . outside s 1ft
       finish deck
 `,
   },
@@ -872,21 +872,21 @@ preset "Shower"
     wall all tile color greige
 
 plot 60ft 84ft
-  setback 24ft 10ft 28ft
-  ground chips
+  . setback 24ft 10ft 28ft
+  . ground chips
   boundary 5ft
-    material plaster
-    color white
+    . material plaster
+    . color white
     wall s stone
     lamp s every 10ft
     gate s 12ft at 8ft main sliding
     gate s 4ft at 24ft
 
   building "House"
-    construction masonry
-    cladding plaster white
+    . construction masonry
+    . cladding plaster white
     roof flat parapet 3ft
-    at 10ft 24ft
+    . at 10ft 24ft
     column 10ft5in 32ft
     column 19ft 24ft5in
     column 19ft 32ft
@@ -898,9 +898,9 @@ plot 60ft 84ft
     column 40ft 55ft7in
 
     floor "Ground" 40ft 32ft
-      cladding stone grey
+      . cladding stone grey
       space "Living" 14ft 16ft
-        at 0ft 16ft
+        . at 0ft 16ft
         finish oak
           wall w walnut 8ft at 4ft height 9ft
         window s 6ft frame black
@@ -910,8 +910,8 @@ plot 60ft 84ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        at 14ft 16ft
-        kind hall
+        . at 14ft 16ft
+        . kind hall
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -920,7 +920,7 @@ plot 60ft 84ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 8ft 16ft
-        at 22ft 16ft
+        . at 22ft 16ft
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -929,14 +929,14 @@ plot 60ft 84ft
         electrical
           light
       space "Kitchen" 10ft 16ft
-        at 30ft 16ft
+        . at 30ft 16ft
         finish porcelain
         window e 7ft frame black
         window s 4ft frame black
         electrical
           light
       space "Study" 14ft 16ft
-        at 0ft 0ft
+        . at 0ft 0ft
         finish oak
         door n 6ft at 4ft style french material glass
         glass s 9ft9in at 6in
@@ -948,21 +948,21 @@ plot 60ft 84ft
         electrical
           light
       stair "Stair" 8ft 16ft
-        at 14ft 0ft
-        type u
-        up n
+        . at 14ft 0ft
+        . type u
+        . up n
         open s 6ft3in at 6in
       space "Shower room" 8ft 7ft
-        at 22ft 0ft
-        kind bath
-        use "Shower"
+        . at 22ft 0ft
+        . kind bath
+        . use "Shower"
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           shower fill against w
       space "Powder" 8ft 9ft
-        at 22ft 7ft
-        kind bath
-        use "Ensuite"
+        . at 22ft 7ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 3ft9in at 6in
         open n 2ft6in at 4ft3in
@@ -970,7 +970,7 @@ plot 60ft 84ft
           toilet against w
           vanity against e
       space "Laundry" 10ft 8ft
-        at 30ft 0ft
+        . at 30ft 0ft
         finish tile
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
@@ -979,8 +979,8 @@ plot 60ft 84ft
           washer against w at 1ft
           washer against n
       space "Pantry" 10ft 8ft
-        at 30ft 8ft
-        kind store
+        . at 30ft 8ft
+        . kind store
         finish tile
         door s 3ft at 1ft
         window e 4ft frame black
@@ -989,16 +989,16 @@ plot 60ft 84ft
 
     floor "First" 40ft 32ft
       space "Bed 1" 14ft 16ft
-        at 0ft 16ft
-        use "Bedroom"
+        . at 0ft 16ft
+        . use "Bedroom"
         door e 3ft at 1ft
         door s 8ft at 1ft style sliding material glass
         window w 7ft frame black
         electrical
           light
       space "Lounge" 16ft 16ft
-        at 14ft 16ft
-        kind living
+        . at 14ft 16ft
+        . kind living
         finish oak
         open n 6ft3in at 6in
         door s 8ft at 1ft style sliding material glass
@@ -1007,17 +1007,17 @@ plot 60ft 84ft
         electrical
           light
       space "Bed 2" 10ft 16ft
-        at 30ft 16ft
-        use "Bedroom"
+        . at 30ft 16ft
+        . use "Bedroom"
         door w 3ft at 1ft
         window e 7ft frame black
         door s 6ft at 1ft style sliding material glass
         electrical
           light
       space "Shower 1" 9ft 8ft
-        at 0ft 0ft
-        kind bath
-        use "Shower"
+        . at 0ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 4ft9in at 6in
         open s 2ft6in at 5ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -1025,23 +1025,23 @@ plot 60ft 84ft
         fixtures
           shower fill against e
       space "Ensuite 1" 9ft 8ft
-        at 0ft 8ft
-        kind bath
-        use "Ensuite"
+        . at 0ft 8ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window w 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against e
       space "Walk-in" 5ft 16ft
-        at 9ft 0ft
+        . at 9ft 0ft
         door s 3ft at 1ft
         window n 3ft frame black
         furniture
           wardrobe fill against n
       void "Stairwell" 8ft 16ft
-        at 14ft 0ft
+        . at 14ft 0ft
       space "Workstation" 8ft 16ft
-        at 22ft 0ft
+        . at 22ft 0ft
         finish oak
         open s 6ft3in at 6in
         window n 4ft frame black
@@ -1051,9 +1051,9 @@ plot 60ft 84ft
         electrical
           light
       space "Shower 2" 10ft 8ft
-        at 30ft 0ft
-        kind bath
-        use "Shower"
+        . at 30ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 5ft9in at 6in
         open s 2ft6in at 6ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -1061,15 +1061,15 @@ plot 60ft 84ft
         fixtures
           shower fill against w
       space "Ensuite 2" 10ft 8ft
-        at 30ft 8ft
-        kind bath
-        use "Ensuite"
+        . at 30ft 8ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against n
       balcony "Balcony" 36ft 5ft
-        outside s 2ft
+        . outside s 2ft
         finish deck
 
   patio 26ft 12ft at 12ft 12ft
@@ -1114,19 +1114,19 @@ preset "Shower"
     wall all tile color sage
 
 plot 70ft 90ft
-  setback 24ft 11ft 30ft
-  ground grass
+  . setback 24ft 11ft 30ft
+  . ground grass
   boundary 4ft
-    material wood
-    color white
+    . material wood
+    . color white
     gate s 4ft at 30ft
     gate s 12ft at 3ft main
 
   building "House"
-    construction masonry
-    cladding plaster sky
+    . construction masonry
+    . cladding plaster sky
     roof gable pitch 8/12 material slate color charcoal
-    at 11ft 24ft
+    . at 11ft 24ft
     column 21ft 24ft5in
     column 21ft 34ft
     column 21ft 44ft
@@ -1142,9 +1142,9 @@ plot 70ft 90ft
     column 58ft7in 44ft
 
     floor "Ground" 48ft 36ft
-      cladding stone
+      . cladding stone
       space "Living" 16ft 16ft
-        at 0ft 20ft
+        . at 0ft 20ft
         finish oak
           wall w stone 8ft at 4ft height 9ft
         window s 7ft frame black
@@ -1154,8 +1154,8 @@ plot 70ft 90ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        at 16ft 20ft
-        kind hall
+        . at 16ft 20ft
+        . kind hall
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -1164,7 +1164,7 @@ plot 70ft 90ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 10ft 16ft
-        at 24ft 20ft
+        . at 24ft 20ft
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -1173,7 +1173,7 @@ plot 70ft 90ft
         electrical
           light
       space "Kitchen" 14ft 16ft
-        at 34ft 20ft
+        . at 34ft 20ft
         finish porcelain
         window e 7ft frame black
         window s 6ft frame black
@@ -1182,8 +1182,8 @@ plot 70ft 90ft
         electrical
           light
       space "Family room" 16ft 10ft
-        at 0ft 0ft
-        kind living
+        . at 0ft 0ft
+        . kind living
         finish oak
         door n 6ft at 5ft style french material glass
         open s 14ft3in at 6in
@@ -1194,7 +1194,7 @@ plot 70ft 90ft
         electrical
           light
       space "Study" 16ft 10ft
-        at 0ft 10ft
+        . at 0ft 10ft
         finish oak
         glass s 11ft9in at 6in
         open s 2ft6in at 12ft3in
@@ -1204,28 +1204,28 @@ plot 70ft 90ft
         electrical
           light
       stair "Stair" 8ft 20ft
-        at 16ft 0ft
-        type u
-        up n
+        . at 16ft 0ft
+        . type u
+        . up n
         open s 6ft3in at 6in
       space "Store" 10ft 6ft
-        at 24ft 0ft
-        kind store
+        . at 24ft 0ft
+        . kind store
         finish tile
         door e 2ft6in at 1ft9in
         window n 4ft frame black
         furniture
           shelving fill against w
       space "Shower room" 10ft 6ft
-        at 24ft 6ft
-        kind bath
-        use "Shower"
+        . at 24ft 6ft
+        . kind bath
+        . use "Shower"
         fixtures
           shower fill against n
       space "Powder" 10ft 8ft
-        at 24ft 12ft
-        kind bath
-        use "Ensuite"
+        . at 24ft 12ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 5ft9in at 6in
         open n 2ft6in at 6ft3in
@@ -1233,24 +1233,24 @@ plot 70ft 90ft
           toilet against w
           vanity against e
       space "Laundry" 14ft 12ft
-        at 34ft 0ft
+        . at 34ft 0ft
         finish tile
         door n 3ft at 9ft
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
         window e 3ft sill 4ft height 2ft6in frame black
       space "Pantry" 14ft 8ft
-        at 34ft 12ft
-        kind store
+        . at 34ft 12ft
+        . kind store
         finish tile
         door s 3ft at 1ft
         window e 4ft frame black
         furniture
           shelving fill against n
       balcony "Porch" 30ft 8ft
-        outside s 13ft
-        covered
-        posts round
+        . outside s 13ft
+        . covered
+        . posts round
         finish deck
         furniture
           bench against s at 3ft
@@ -1259,16 +1259,16 @@ plot 70ft 90ft
 
     floor "First" 48ft 36ft
       space "Bed 1" 16ft 16ft
-        at 0ft 20ft
-        use "Bedroom"
+        . at 0ft 20ft
+        . use "Bedroom"
         door e 3ft at 1ft
         door s 8ft at 1ft style sliding material glass
         window w 7ft frame black
         electrical
           light
       space "Lounge" 18ft 16ft
-        at 16ft 20ft
-        kind living
+        . at 16ft 20ft
+        . kind living
         finish oak
         open n 6ft3in at 6in
         door s 8ft at 1ft style sliding material glass
@@ -1278,17 +1278,17 @@ plot 70ft 90ft
         electrical
           light
       space "Bed 2" 14ft 16ft
-        at 34ft 20ft
-        use "Bedroom"
+        . at 34ft 20ft
+        . use "Bedroom"
         door w 3ft at 1ft
         window e 7ft frame black
         door s 8ft at 1ft style sliding material glass
         electrical
           light
       space "Shower 1" 10ft 10ft
-        at 0ft 0ft
-        kind bath
-        use "Shower"
+        . at 0ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 5ft9in at 6in
         open s 2ft6in at 6ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -1296,50 +1296,50 @@ plot 70ft 90ft
         fixtures
           shower fill against e
       space "Ensuite 1" 10ft 10ft
-        at 0ft 10ft
-        kind bath
-        use "Ensuite"
+        . at 0ft 10ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window w 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against e
       space "Walk-in" 6ft 20ft
-        at 10ft 0ft
+        . at 10ft 0ft
         door s 3ft at 1ft6in
         window n 3ft frame black
         furniture
           wardrobe fill against n
       void "Stairwell" 8ft 20ft
-        at 16ft 0ft
+        . at 16ft 0ft
       space "Ensuite 3" 10ft 8ft
-        at 24ft 0ft
-        kind bath
-        use "Ensuite"
+        . at 24ft 0ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against n
       space "Bed 3" 10ft 12ft
-        at 24ft 8ft
-        use "Bedroom"
+        . at 24ft 8ft
+        . use "Bedroom"
         door s 3ft at 1ft
         furniture
           bed full against w
         electrical
           light
       space "Shower 3" 6ft 8ft
-        at 34ft 0ft
-        kind bath
-        use "Shower"
+        . at 34ft 0ft
+        . kind bath
+        . use "Shower"
         glass w 3ft9in at 6in
         open w 2ft6in at 4ft3in
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           shower fill against e
       space "Shower 2" 8ft 8ft
-        at 40ft 0ft
-        kind bath
-        use "Shower"
+        . at 40ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 3ft9in at 6in
         open s 2ft6in at 4ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -1347,15 +1347,15 @@ plot 70ft 90ft
         fixtures
           shower fill against w
       space "Ensuite 2" 14ft 12ft
-        at 34ft 8ft
-        kind bath
-        use "Ensuite"
+        . at 34ft 8ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against w
       balcony "Balcony" 30ft 5ft
-        outside s 13ft
+        . outside s 13ft
         finish deck
 
   patio 30ft 12ft at 11ft 12ft
@@ -1401,11 +1401,11 @@ preset "Shower"
     wall all tile color charcoal
 
 plot 70ft 92ft
-  setback 26ft 13ft 30ft
-  ground chips
+  . setback 26ft 13ft 30ft
+  . ground chips
   boundary 6ft
-    material plaster
-    color white
+    . material plaster
+    . color white
     wall s stone
     lamp s every 10ft
     fence e 2ft
@@ -1414,10 +1414,10 @@ plot 70ft 92ft
     gate s 4ft at 40ft
 
   building "Villa"
-    construction masonry
-    cladding plaster white
+    . construction masonry
+    . cladding plaster white
     roof flat parapet 3ft
-    at 13ft 26ft
+    . at 13ft 26ft
     column 13ft5in 32ft
     column 13ft5in 46ft
     column 19ft 26ft5in
@@ -1442,7 +1442,7 @@ plot 70ft 92ft
 
     floor "Ground" 44ft 36ft
       space "Living" 18ft 16ft
-        at 0ft 20ft
+        . at 0ft 20ft
         finish marble
           wall w walnut 10ft at 3ft height 14ft
           facade s stone 3ft
@@ -1453,8 +1453,8 @@ plot 70ft 92ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        at 18ft 20ft
-        kind hall
+        . at 18ft 20ft
+        . kind hall
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -1463,7 +1463,7 @@ plot 70ft 92ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 8ft 16ft
-        at 26ft 20ft
+        . at 26ft 20ft
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -1472,38 +1472,38 @@ plot 70ft 92ft
         electrical
           light
       space "Kitchen" 10ft 16ft
-        at 34ft 20ft
+        . at 34ft 20ft
         finish porcelain
         window e 7ft frame black
         window s 4ft frame black
         electrical
           light
       space "Guest room" 12ft 12ft
-        at 0ft 0ft
-        use "Bedroom"
+        . at 0ft 0ft
+        . use "Bedroom"
         door s 3ft at 1ft
         window n 5ft frame black
         window w 5ft frame black
         electrical
           light
       space "Guest bath" 6ft 6ft
-        at 12ft 0ft
-        kind bath
-        use "Ensuite"
+        . at 12ft 0ft
+        . kind bath
+        . use "Ensuite"
         door w 2ft6in at 1ft9in
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against e
       space "Guest shower" 6ft 6ft
-        at 12ft 6ft
-        kind bath
-        use "Shower"
+        . at 12ft 6ft
+        . kind bath
+        . use "Shower"
         glass n 1ft9in at 6in
         open n 2ft6in at 2ft3in
         fixtures
           shower fill against w
       space "Study" 18ft 8ft
-        at 0ft 12ft
+        . at 0ft 12ft
         finish oak
         glass s 13ft9in at 6in
         open s 2ft6in at 14ft3in
@@ -1513,28 +1513,28 @@ plot 70ft 92ft
         electrical
           light
       stair "Stair" 8ft 20ft
-        at 18ft 0ft
-        type u
-        up n
+        . at 18ft 0ft
+        . type u
+        . up n
         open s 6ft3in at 6in
       space "Store" 8ft 6ft
-        at 26ft 0ft
-        kind store
+        . at 26ft 0ft
+        . kind store
         finish tile
         door e 2ft6in at 1ft9in
         window n 4ft frame black
         furniture
           shelving fill against w
       space "Shower room" 8ft 6ft
-        at 26ft 6ft
-        kind bath
-        use "Shower"
+        . at 26ft 6ft
+        . kind bath
+        . use "Shower"
         fixtures
           shower fill against n
       space "Powder" 8ft 8ft
-        at 26ft 12ft
-        kind bath
-        use "Ensuite"
+        . at 26ft 12ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 3ft9in at 6in
         open n 2ft6in at 4ft3in
@@ -1542,15 +1542,15 @@ plot 70ft 92ft
           toilet against w
           vanity against e
       space "Laundry" 10ft 10ft
-        at 34ft 0ft
+        . at 34ft 0ft
         finish tile
         door n 3ft at 6ft
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
         window e 3ft sill 4ft height 2ft6in frame black
       space "Pantry" 10ft 10ft
-        at 34ft 10ft
-        kind store
+        . at 34ft 10ft
+        . kind store
         finish tile
         door s 3ft at 1ft
         window e 4ft frame black
@@ -1559,11 +1559,11 @@ plot 70ft 92ft
 
     floor "First" 44ft 36ft
       void "Open to living" 18ft 16ft
-        at 0ft 20ft
+        . at 0ft 20ft
         glass s 16ft at 0.5ft
       space "Gallery" 8ft 22ft
-        at 18ft 14ft
-        kind hall
+        . at 18ft 14ft
+        . kind hall
         finish oak
         glass w 14ft3in at 6ft6in
         open n 6ft3in at 6in
@@ -1571,17 +1571,17 @@ plot 70ft 92ft
           plant against s
           desk against e at 9ft
       space "Bed 2" 18ft 16ft
-        at 26ft 20ft
-        use "Bedroom"
+        . at 26ft 20ft
+        . use "Bedroom"
         door w 3ft at 1ft
         window e 7ft frame black
         door s 8ft at 1ft style sliding material glass
         electrical
           light
       space "Shower 1" 6ft 6ft
-        at 0ft 0ft
-        kind bath
-        use "Shower"
+        . at 0ft 0ft
+        . kind bath
+        . use "Shower"
         glass e 1ft9in at 6in
         open e 2ft6in at 2ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -1589,16 +1589,16 @@ plot 70ft 92ft
         fixtures
           shower fill against s
       space "Ensuite 1" 12ft 6ft
-        at 6ft 0ft
-        kind bath
-        use "Ensuite"
+        . at 6ft 0ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against e
       space "Bed 1" 18ft 14ft
-        at 0ft 6ft
-        use "Bedroom"
+        . at 0ft 6ft
+        . use "Bedroom"
         door e 3ft at 9ft6in
         window w 6ft frame black
         furniture
@@ -1606,27 +1606,27 @@ plot 70ft 92ft
         electrical
           light
       void "Stairwell" 8ft 14ft
-        at 18ft 0ft
+        . at 18ft 0ft
       space "Ensuite 3" 10ft 6ft
-        at 26ft 0ft
-        kind bath
-        use "Ensuite"
+        . at 26ft 0ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against n
       space "Bed 3" 10ft 14ft
-        at 26ft 6ft
-        use "Bedroom"
+        . at 26ft 6ft
+        . use "Bedroom"
         door w 3ft at 9ft6in
         furniture
           bed full against e
         electrical
           light
       space "Shower 3" 8ft 6ft
-        at 36ft 0ft
-        kind bath
-        use "Shower"
+        . at 36ft 0ft
+        . kind bath
+        . use "Shower"
         glass w 1ft9in at 6in
         open w 2ft6in at 2ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -1634,24 +1634,24 @@ plot 70ft 92ft
         fixtures
           shower fill against s
       space "Shower 2" 8ft 6ft
-        at 36ft 6ft
-        kind bath
-        use "Shower"
+        . at 36ft 6ft
+        . kind bath
+        . use "Shower"
         glass s 3ft9in at 6in
         open s 2ft6in at 4ft3in
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           shower fill against n
       space "Ensuite 2" 8ft 8ft
-        at 36ft 12ft
-        kind bath
-        use "Ensuite"
+        . at 36ft 12ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against n
       balcony "Balcony" 26ft 5ft
-        outside s 18ft
+        . outside s 18ft
         finish deck
 
   patio 30ft 14ft at 13ft 12ft
@@ -1699,21 +1699,21 @@ preset "Shower"
     wall all tile color greige
 
 plot 60ft 96ft
-  setback 24ft 10ft 28ft
-  ground chips
+  . setback 24ft 10ft 28ft
+  . ground chips
   boundary 5ft
-    material plaster
-    color white
+    . material plaster
+    . color white
     wall s stone
     lamp s every 10ft
     gate s 18ft at 20ft main sliding
     gate s 4ft at 2ft
 
   building "House"
-    construction masonry
-    cladding plaster white
+    . construction masonry
+    . cladding plaster white
     roof flat parapet 3ft rail glass
-    at 10ft 24ft
+    . at 10ft 24ft
     column 10ft5in 32ft
     column 10ft5in 55ft7in
     column 10ft5in 68ft
@@ -1733,9 +1733,9 @@ plot 60ft 96ft
     column 49ft7in 68ft
 
     floor "Ground" 40ft 32ft
-      cladding stone grey
+      . cladding stone grey
       space "Living" 14ft 16ft
-        at 0ft 16ft
+        . at 0ft 16ft
         finish oak
           wall w walnut 8ft at 4ft height 9ft
         window s 6ft frame black
@@ -1745,8 +1745,8 @@ plot 60ft 96ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        at 14ft 16ft
-        kind hall
+        . at 14ft 16ft
+        . kind hall
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -1755,7 +1755,7 @@ plot 60ft 96ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 8ft 16ft
-        at 22ft 16ft
+        . at 22ft 16ft
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -1764,14 +1764,14 @@ plot 60ft 96ft
         electrical
           light
       space "Kitchen" 10ft 16ft
-        at 30ft 16ft
+        . at 30ft 16ft
         finish porcelain
         window e 7ft frame black
         window s 4ft frame black
         electrical
           light
       space "Study" 14ft 16ft
-        at 0ft 0ft
+        . at 0ft 0ft
         finish oak
         door n 6ft at 4ft style french material glass
         glass s 9ft9in at 6in
@@ -1783,21 +1783,21 @@ plot 60ft 96ft
         electrical
           light
       stair "Stair" 8ft 16ft
-        at 14ft 0ft
-        type u
-        up n
+        . at 14ft 0ft
+        . type u
+        . up n
         open s 6ft3in at 6in
       space "Shower room" 8ft 7ft
-        at 22ft 0ft
-        kind bath
-        use "Shower"
+        . at 22ft 0ft
+        . kind bath
+        . use "Shower"
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           shower fill against w
       space "Powder" 8ft 9ft
-        at 22ft 7ft
-        kind bath
-        use "Ensuite"
+        . at 22ft 7ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 3ft9in at 6in
         open n 2ft6in at 4ft3in
@@ -1805,7 +1805,7 @@ plot 60ft 96ft
           toilet against w
           vanity against e
       space "Laundry" 10ft 8ft
-        at 30ft 0ft
+        . at 30ft 0ft
         finish tile
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
@@ -1814,8 +1814,8 @@ plot 60ft 96ft
           washer against w at 1ft
           washer against n
       space "Pantry" 10ft 8ft
-        at 30ft 8ft
-        kind store
+        . at 30ft 8ft
+        . kind store
         finish tile
         door s 3ft at 1ft
         window e 4ft frame black
@@ -1824,9 +1824,9 @@ plot 60ft 96ft
 
     floor "First" 40ft 44ft
       space "Shower 3" 6ft 12ft
-        at 0ft 32ft
-        kind bath
-        use "Shower"
+        . at 0ft 32ft
+        . kind bath
+        . use "Shower"
         glass e 7ft9in at 6in
         open e 2ft6in at 8ft3in
         window s 3ft sill 4ft height 2ft6in frame black
@@ -1834,16 +1834,16 @@ plot 60ft 96ft
         fixtures
           shower fill against n
       space "Ensuite 3" 8ft 12ft
-        at 6ft 32ft
-        kind bath
-        use "Ensuite"
+        . at 6ft 32ft
+        . kind bath
+        . use "Ensuite"
         door e 2ft6in at 1ft
         window s 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against e
       space "Bed 3" 16ft 12ft
-        at 14ft 32ft
-        use "Bedroom"
+        . at 14ft 32ft
+        . use "Bedroom"
         door n 3ft at 1ft
         door s 8ft at 1ft style sliding material glass
         furniture
@@ -1851,15 +1851,15 @@ plot 60ft 96ft
         electrical
           light
       balcony "Terrace" 10ft 12ft
-        at 30ft 32ft
+        . at 30ft 32ft
         finish deck
         furniture
           chair against e at 2ft
           chair against e at 5ft
           plant against s
       space "Bed 1" 14ft 16ft
-        at 0ft 16ft
-        use "Bedroom"
+        . at 0ft 16ft
+        . use "Bedroom"
         door e 3ft at 1ft
         window w 7ft frame black
         furniture
@@ -1867,8 +1867,8 @@ plot 60ft 96ft
         electrical
           light
       space "Lounge" 16ft 16ft
-        at 14ft 16ft
-        kind living
+        . at 14ft 16ft
+        . kind living
         finish oak
         open n 6ft3in at 6in
         furniture
@@ -1876,17 +1876,17 @@ plot 60ft 96ft
         electrical
           light
       space "Bed 2" 10ft 16ft
-        at 30ft 16ft
-        use "Bedroom"
+        . at 30ft 16ft
+        . use "Bedroom"
         door s 6ft at 1ft style sliding material glass
         door w 3ft at 1ft
         window e 7ft frame black
         electrical
           light
       space "Shower 1" 9ft 8ft
-        at 0ft 0ft
-        kind bath
-        use "Shower"
+        . at 0ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 4ft9in at 6in
         open s 2ft6in at 5ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -1894,23 +1894,23 @@ plot 60ft 96ft
         fixtures
           shower fill against e
       space "Ensuite 1" 9ft 8ft
-        at 0ft 8ft
-        kind bath
-        use "Ensuite"
+        . at 0ft 8ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window w 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against e
       space "Walk-in" 5ft 16ft
-        at 9ft 0ft
+        . at 9ft 0ft
         door s 3ft at 1ft
         window n 3ft frame black
         furniture
           wardrobe fill against n
       void "Stairwell" 8ft 16ft
-        at 14ft 0ft
+        . at 14ft 0ft
       space "Workstation" 8ft 16ft
-        at 22ft 0ft
+        . at 22ft 0ft
         finish oak
         open s 6ft3in at 6in
         window n 4ft frame black
@@ -1920,9 +1920,9 @@ plot 60ft 96ft
         electrical
           light
       space "Shower 2" 10ft 8ft
-        at 30ft 0ft
-        kind bath
-        use "Shower"
+        . at 30ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 5ft9in at 6in
         open s 2ft6in at 6ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -1930,15 +1930,15 @@ plot 60ft 96ft
         fixtures
           shower fill against w
       space "Ensuite 2" 10ft 8ft
-        at 30ft 8ft
-        kind bath
-        use "Ensuite"
+        . at 30ft 8ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against n
       balcony "Balcony" 16ft 5ft
-        outside s 14ft
+        . outside s 14ft
         finish deck
 
   parking 38ft 11ft at 11ft 56.5ft
@@ -1984,25 +1984,25 @@ preset "Shower"
     wall all tile color sage
 
 plot 76ft 96ft
-  setback 26ft 12ft 30ft
-  ground grass
+  . setback 26ft 12ft 30ft
+  . ground grass
   boundary 4ft
-    material wood
-    color white
+    . material wood
+    . color white
     fence e 3ft
     fence w 3ft
     gate s 4ft at 32ft
     gate s 12ft at 52ft main
 
   building "Farmhouse"
-    construction masonry
-    cladding wood white
+    . construction masonry
+    . cladding wood white
     roof gable pitch 10/12 material metal color charcoal
       dormer s 5ft at 3ft
       dormer s 5ft at 11ft
       dormer s 5ft at 19ft
       crossgable s 14ft at 34ft
-    at 12ft 26ft
+    . at 12ft 26ft
     column 12ft5in 32ft
     column 12ft5in 44ft
     column 22ft 26ft5in
@@ -2024,10 +2024,10 @@ plot 76ft 96ft
     column 63ft7in 52ft
 
     floor "Ground" 52ft 34ft
-      cladding stone
+      . cladding stone
       space "Living" 18ft 16ft
-        at 0ft 18ft
-        double
+        . at 0ft 18ft
+        . double
         finish oak
           wall w stone 8ft at 4ft height 16ft
         window s 8ft frame black
@@ -2037,8 +2037,8 @@ plot 76ft 96ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        at 18ft 18ft
-        kind hall
+        . at 18ft 18ft
+        . kind hall
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -2047,7 +2047,7 @@ plot 76ft 96ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 10ft 16ft
-        at 26ft 18ft
+        . at 26ft 18ft
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -2056,7 +2056,7 @@ plot 76ft 96ft
         electrical
           light
       space "Kitchen" 16ft 16ft
-        at 36ft 18ft
+        . at 36ft 18ft
         finish porcelain
         window e 7ft frame black
         window s 7ft frame black
@@ -2065,7 +2065,7 @@ plot 76ft 96ft
         electrical
           light
       space "Study" 18ft 10ft
-        at 0ft 8ft
+        . at 0ft 8ft
         finish oak
         glass s 13ft9in at 6in
         open s 2ft6in at 14ft3in
@@ -2075,8 +2075,8 @@ plot 76ft 96ft
         electrical
           light
       space "Family room" 18ft 8ft
-        at 0ft 0ft
-        kind living
+        . at 0ft 0ft
+        . kind living
         finish oak
         door n 6ft at 6ft style french material glass
         open s 16ft3in at 6in
@@ -2087,29 +2087,29 @@ plot 76ft 96ft
         electrical
           light
       stair "Stair" 8ft 18ft
-        at 18ft 0ft
-        type u
-        up n
-        rail metal
+        . at 18ft 0ft
+        . type u
+        . up n
+        . rail metal
         open s 6ft3in at 6in
       space "Store" 10ft 5ft
-        at 26ft 0ft
-        kind store
+        . at 26ft 0ft
+        . kind store
         finish tile
         door e 2ft6in at 1ft3in
         window n 4ft frame black
         furniture
           shelving fill against w
       space "Shower room" 10ft 5ft
-        at 26ft 5ft
-        kind bath
-        use "Shower"
+        . at 26ft 5ft
+        . kind bath
+        . use "Shower"
         fixtures
           shower fill against n
       space "Powder" 10ft 8ft
-        at 26ft 10ft
-        kind bath
-        use "Ensuite"
+        . at 26ft 10ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 5ft9in at 6in
         open n 2ft6in at 6ft3in
@@ -2117,24 +2117,24 @@ plot 76ft 96ft
           toilet against w
           vanity against e
       space "Laundry" 16ft 8ft
-        at 36ft 0ft
+        . at 36ft 0ft
         finish tile
         door n 3ft at 11ft
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
         window e 3ft sill 4ft height 2ft6in frame black
       space "Pantry" 16ft 10ft
-        at 36ft 8ft
-        kind store
+        . at 36ft 8ft
+        . kind store
         finish tile
         door s 3ft at 1ft
         window e 4ft frame black
         furniture
           shelving fill against n
       balcony "Porch" 26ft 8ft
-        outside s 0ft
-        covered
-        posts square
+        . outside s 0ft
+        . covered
+        . posts square
         finish deck
         furniture
           bench against s align start gap 3ft
@@ -2143,8 +2143,8 @@ plot 76ft 96ft
 
     floor "First" 52ft 34ft
       space "Gallery" 8ft 24ft
-        at 18ft 10ft
-        kind hall
+        . at 18ft 10ft
+        . kind hall
         finish oak
         glass w 14ft6in at 8ft
         open n 6ft3in at 6in
@@ -2152,10 +2152,10 @@ plot 76ft 96ft
           plant against s
           desk against e align end gap 2ft
       void "Stairwell" 8ft 10ft
-        at 18ft 0ft
+        . at 18ft 0ft
       space "Bed 3" 18ft 12ft
-        at 0ft 6ft
-        use "Bedroom"
+        . at 0ft 6ft
+        . use "Bedroom"
         door e 3ft at 5ft
         window w 5ft frame black
         furniture
@@ -2163,24 +2163,24 @@ plot 76ft 96ft
         electrical
           light
       space "Ensuite 3" 10ft 6ft
-        at 0ft 0ft
-        kind bath
-        use "Ensuite"
+        . at 0ft 0ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
         window w 3ft sill 4ft height 2ft6in frame black
       space "Shower 3" 8ft 6ft
-        at 10ft 0ft
-        kind bath
-        use "Shower"
+        . at 10ft 0ft
+        . kind bath
+        . use "Shower"
         glass w 1ft9in at 6in
         open w 2ft6in at 2ft3in
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           shower fill against e
       space "Bed 1" 14ft 18ft
-        at 26ft 0ft
-        use "Bedroom"
+        . at 26ft 0ft
+        . use "Bedroom"
         door w 3ft at 11ft
         window n 6ft frame black
         furniture
@@ -2188,17 +2188,17 @@ plot 76ft 96ft
         electrical
           light
       space "Ensuite 1" 12ft 12ft
-        at 40ft 6ft
-        kind bath
-        use "Ensuite"
+        . at 40ft 6ft
+        . kind bath
+        . use "Ensuite"
         door w 2ft6in at 1ft
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against s
       space "Shower 1" 12ft 6ft
-        at 40ft 0ft
-        kind bath
-        use "Shower"
+        . at 40ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 7ft9in at 6in
         open s 2ft6in at 8ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -2206,8 +2206,8 @@ plot 76ft 96ft
         fixtures
           shower fill against w
       space "Bed 2" 14ft 16ft
-        at 26ft 18ft
-        use "Bedroom"
+        . at 26ft 18ft
+        . use "Bedroom"
         door w 3ft at 1ft
         door s 8ft at 1ft style sliding material glass
         furniture
@@ -2215,23 +2215,23 @@ plot 76ft 96ft
         electrical
           light
       space "Ensuite 2" 12ft 8ft
-        at 40ft 26ft
-        kind bath
-        use "Ensuite"
+        . at 40ft 26ft
+        . kind bath
+        . use "Ensuite"
         door w 2ft6in at 1ft
         window e 3ft sill 4ft height 2ft6in frame black
         window s 3ft sill 4ft height 2ft6in frame black
       space "Shower 2" 12ft 8ft
-        at 40ft 18ft
-        kind bath
-        use "Shower"
+        . at 40ft 18ft
+        . kind bath
+        . use "Shower"
         glass s 7ft9in at 6in
         open s 2ft6in at 8ft3in
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           shower fill against n
       balcony "Balcony" 14ft 5ft
-        outside s 26ft
+        . outside s 26ft
         finish deck
 
   patio 30ft 14ft at 12ft 10ft
@@ -2279,20 +2279,20 @@ preset "Shower"
     wall all tile color charcoal
 
 plot 28ft 84ft
-  setback 14ft 3ft 22ft
-  ground chips
+  . setback 14ft 3ft 22ft
+  . ground chips
   boundary 5ft
-    material brick
-    color terracotta
+    . material brick
+    . color terracotta
     gate s 4ft at 19ft
     gate s 12ft at 2ft main sliding
     lamp s every 8ft
 
   building "Townhouse"
-    construction masonry
-    cladding brick terracotta
+    . construction masonry
+    . cladding brick terracotta
     roof flat parapet 3ft rail metal
-    at 3ft 14ft
+    . at 3ft 14ft
     column 3ft5in 26ft
     column 3ft5in 45ft
     column 3ft5in 61ft7in
@@ -2315,7 +2315,7 @@ plot 28ft 84ft
 
     floor "Ground" 22ft 48ft
       space "Living" 14ft 16ft
-        at 0ft 32ft
+        . at 0ft 32ft
         finish oak
           wall w brick 8ft at 4ft height 9ft
         window s 6ft frame black
@@ -2325,8 +2325,8 @@ plot 28ft 84ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        at 14ft 32ft
-        kind hall
+        . at 14ft 32ft
+        . kind hall
         finish stone
         open w 14ft3in at 6in
         door s 4ft at 1ft7in entrance style pivot material walnut canopy 3ft
@@ -2335,14 +2335,14 @@ plot 28ft 84ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       stair "Stair" 8ft 18ft
-        at 14ft 14ft
-        type u
-        up n
-        risers open
-        rail metal
+        . at 14ft 14ft
+        . type u
+        . up n
+        . risers open
+        . rail metal
         open s 6ft3in at 6in
       space "Dining" 14ft 14ft
-        at 0ft 18ft
+        . at 0ft 18ft
         finish oak
         open s 12ft3in at 6in
         window w 6ft frame black
@@ -2351,24 +2351,24 @@ plot 28ft 84ft
         electrical
           light
       space "Kitchen" 14ft 10ft
-        at 0ft 8ft
+        . at 0ft 8ft
         finish porcelain
         open s 12ft3in at 6in
         window w 4ft frame black
         electrical
           light
       space "Powder" 8ft 8ft
-        at 14ft 6ft
-        kind bath
-        use "Ensuite"
+        . at 14ft 6ft
+        . kind bath
+        . use "Ensuite"
         door w 2ft6in at 3ft9in
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           toilet against s
       space "Shower room" 8ft 6ft
-        at 14ft 0ft
-        kind bath
-        use "Shower"
+        . at 14ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 3ft9in at 6in
         open s 2ft6in at 4ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -2376,10 +2376,10 @@ plot 28ft 84ft
         fixtures
           shower fill against w
       space "Wash court" 6ft 8ft
-        at 0ft 0ft
+        . at 0ft 0ft
         finish tile
-        kind laundry
-        top grill
+        . kind laundry
+        . top grill
         door n 3ft at 1ft6in
         door s 2ft6in at 1ft9in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -2388,8 +2388,8 @@ plot 28ft 84ft
           washer against e at 1ft
           washer against e at 4ft
       space "Store" 8ft 8ft
-        at 6ft 0ft
-        kind store
+        . at 6ft 0ft
+        . kind store
         finish tile
         door s 3ft at 1ft
         window n 4ft frame black
@@ -2398,8 +2398,8 @@ plot 28ft 84ft
 
     floor "First" 22ft 48ft
       space "Bed 1" 14ft 17ft
-        at 0ft 31ft
-        use "Bedroom"
+        . at 0ft 31ft
+        . use "Bedroom"
         door e 3ft at 1ft
         door s 8ft at 1ft style sliding material glass
         window w 8ft frame black
@@ -2408,33 +2408,33 @@ plot 28ft 84ft
         electrical
           light
       space "Ensuite 1" 8ft 8ft
-        at 14ft 40ft
-        kind bath
-        use "Ensuite"
+        . at 14ft 40ft
+        . kind bath
+        . use "Ensuite"
         door w 2ft6in at 1ft
         window e 3ft sill 4ft height 2ft6in frame black
         window s 3ft sill 4ft height 2ft6in frame black
       space "Shower 1" 8ft 4ft
-        at 14ft 36ft
-        kind bath
-        use "Shower"
+        . at 14ft 36ft
+        . kind bath
+        . use "Shower"
         glass s 3ft9in at 6in
         open s 2ft6in at 4ft3in
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           shower fill against e
       space "Landing" 8ft 10ft
-        at 14ft 26ft
-        kind hall
+        . at 14ft 26ft
+        . kind hall
         finish oak
         open n 6ft3in at 6in
         furniture
           plant against e
       void "Stairwell" 8ft 12ft
-        at 14ft 14ft
+        . at 14ft 14ft
       space "Bed 2" 14ft 19ft
-        at 0ft 12ft
-        use "Bedroom"
+        . at 0ft 12ft
+        . use "Bedroom"
         door e 3ft at 15ft
         window w 8ft frame black
         furniture
@@ -2443,16 +2443,16 @@ plot 28ft 84ft
         electrical
           light
       space "Walk-in" 6ft 4ft
-        at 0ft 8ft
+        . at 0ft 8ft
         door s 3ft at 1ft6in
         window w 3ft frame black
         furniture
           wardrobe fill against e
       space "Drying deck" 6ft 8ft
-        at 0ft 0ft
+        . at 0ft 0ft
         finish tile
-        kind laundry
-        top grill
+        . kind laundry
+        . top grill
         door s 2ft6in at 1ft9in
         window n 3ft sill 4ft height 2ft6in frame black
         window w 3ft sill 4ft height 2ft6in frame black
@@ -2460,17 +2460,17 @@ plot 28ft 84ft
           washer against e at 1ft
           washer against n
       space "Ensuite 2" 8ft 12ft
-        at 6ft 0ft
-        kind bath
-        use "Ensuite"
+        . at 6ft 0ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against w
       space "Shower 2" 8ft 8ft
-        at 14ft 0ft
-        kind bath
-        use "Shower"
+        . at 14ft 0ft
+        . kind bath
+        . use "Shower"
         glass w 3ft9in at 6in
         open w 2ft6in at 4ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -2478,15 +2478,15 @@ plot 28ft 84ft
         fixtures
           shower fill against s
       space "Linen" 8ft 6ft
-        at 14ft 8ft
-        kind store
+        . at 14ft 8ft
+        . kind store
         finish tile
         door w 2ft6in at 9in
         window e 3ft frame black
         furniture
           shelving fill against e
       balcony "Balcony" 14ft 4ft
-        outside s 0ft
+        . outside s 0ft
         finish deck
         furniture
           chair against s align center count 2
@@ -2527,21 +2527,21 @@ preset "Shower"
     wall all tile color charcoal
 
 plot 66ft 84ft
-  setback 24ft 8ft 30ft
-  ground chips
+  . setback 24ft 8ft 30ft
+  . ground chips
   boundary 5ft
-    material concrete
-    color grey
+    . material concrete
+    . color grey
     wall s wood
     lamp s every 10ft
     gate s 4ft at 24ft
     gate s 10ft at 48ft main sliding
 
   building "Box"
-    construction masonry
-    cladding wood walnut
+    . construction masonry
+    . cladding wood walnut
     roof flat parapet 2ft
-    at 8ft 24ft
+    . at 8ft 24ft
     column 8ft5in 30ft
     column 16ft 24ft5in
     column 16ft 30ft
@@ -2559,10 +2559,10 @@ plot 66ft 84ft
     column 44ft 34ft
 
     floor "Ground" 40ft 30ft
-      cladding concrete grey
+      . cladding concrete grey
       space "Living" 14ft 14ft
-        at 0ft 16ft
-        double
+        . at 0ft 16ft
+        . double
         finish oak
           wall w concrete 8ft at 3ft height 18ft
         window s 6ft frame black
@@ -2572,8 +2572,8 @@ plot 66ft 84ft
         electrical
           light
       space "Foyer" 8ft 12ft
-        at 14ft 18ft
-        kind hall
+        . at 14ft 18ft
+        . kind hall
         finish stone
         open w 10ft3in at 6in
         open e 10ft3in at 6in
@@ -2582,7 +2582,7 @@ plot 66ft 84ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 8ft 12ft
-        at 22ft 18ft
+        . at 22ft 18ft
         finish oak
         open e 10ft3in at 6in
         window s 4ft frame black
@@ -2591,14 +2591,14 @@ plot 66ft 84ft
         electrical
           light
       space "Kitchen" 10ft 14ft
-        at 30ft 16ft
+        . at 30ft 16ft
         finish porcelain
         window e 6ft frame black
         window s 4ft frame black
         electrical
           light
       space "Study" 14ft 16ft
-        at 0ft 0ft
+        . at 0ft 0ft
         finish oak
         door n 6ft at 4ft style sliding material glass
         glass s 9ft9in at 6in
@@ -2610,38 +2610,38 @@ plot 66ft 84ft
         electrical
           light
       stair "Stair" 8ft 18ft
-        at 14ft 0ft
-        type u
-        up n
-        risers open
-        rail glass
+        . at 14ft 0ft
+        . type u
+        . up n
+        . risers open
+        . rail glass
         open s 6ft3in at 6in
       space "Store" 8ft 5ft
-        at 22ft 0ft
-        kind store
+        . at 22ft 0ft
+        . kind store
         finish tile
         door e 3ft at 1ft
         window n 4ft frame black
         furniture
           shelving fill against w
       space "Shower room" 8ft 5ft
-        at 22ft 5ft
-        kind bath
-        use "Shower"
+        . at 22ft 5ft
+        . kind bath
+        . use "Shower"
         glass s 3ft9in at 6in
         open s 2ft6in at 4ft3in
         fixtures
           shower fill against n
       space "Powder" 8ft 8ft
-        at 22ft 10ft
-        kind bath
-        use "Ensuite"
+        . at 22ft 10ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         fixtures
           toilet against w
           vanity against e
       space "Laundry" 10ft 10ft
-        at 30ft 6ft
+        . at 30ft 6ft
         finish tile
         door s 2ft6in at 1ft
         window e 3ft sill 4ft height 2ft6in frame black
@@ -2649,18 +2649,18 @@ plot 66ft 84ft
           washer against w at 1ft
           washer against w at 4ft
       space "Pantry" 10ft 6ft
-        at 30ft 0ft
-        kind store
+        . at 30ft 0ft
+        . kind store
         finish tile
         door s 2ft6in at 1ft
         window n 4ft frame black
         window e 3ft frame black
 
     floor "First" 50ft 30ft
-      cantilever
+      . cantilever
       space "Gallery" 8ft 19ft
-        at 14ft 11ft
-        kind hall
+        . at 14ft 11ft
+        . kind hall
         finish oak
         glass w 12ft at 5ft6in
         open n 6ft3in at 6in
@@ -2668,10 +2668,10 @@ plot 66ft 84ft
           plant against s
           desk against n
       void "Stairwell" 8ft 11ft
-        at 14ft 0ft
+        . at 14ft 0ft
       space "Bed 3" 14ft 10ft
-        at 0ft 6ft
-        use "Bedroom"
+        . at 0ft 6ft
+        . use "Bedroom"
         door e 3ft at 6ft
         window w 4ft frame black
         furniture
@@ -2679,57 +2679,57 @@ plot 66ft 84ft
         electrical
           light
       space "Ensuite 3" 8ft 6ft
-        at 0ft 0ft
-        kind bath
-        use "Ensuite"
+        . at 0ft 0ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
         window w 3ft sill 4ft height 2ft6in frame black
       space "Shower 3" 6ft 6ft
-        at 8ft 0ft
-        kind bath
-        use "Shower"
+        . at 8ft 0ft
+        . kind bath
+        . use "Shower"
         glass w 1ft9in at 6in
         open w 2ft6in at 2ft3in
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           shower fill against e
       space "Lounge" 10ft 20ft
-        at 22ft 10ft
-        kind living
+        . at 22ft 10ft
+        . kind living
         finish oak
         open w 17ft3in at 1ft6in
         door s 6ft at 1ft style sliding material glass
         electrical
           light
       space "Bed 1" 18ft 14ft
-        at 32ft 16ft
-        use "Bedroom"
+        . at 32ft 16ft
+        . use "Bedroom"
         door w 3ft at 1ft
         window e 6ft frame black
         door s 8ft at 1ft style sliding material glass
         electrical
           light
       space "Ensuite 1" 10ft 6ft
-        at 32ft 10ft
-        kind bath
-        use "Ensuite"
+        . at 32ft 10ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         fixtures
           vanity against n
           toilet against n
       space "Shower 1" 8ft 10ft
-        at 42ft 6ft
-        kind bath
-        use "Shower"
+        . at 42ft 6ft
+        . kind bath
+        . use "Shower"
         glass w 1ft9in at 4ft6in
         open w 2ft6in at 6ft3in
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           shower fill against n
       space "Bed 2" 14ft 10ft
-        at 22ft 0ft
-        use "Bedroom"
+        . at 22ft 0ft
+        . use "Bedroom"
         door s 3ft at 1ft
         window n 6ft frame black
         furniture
@@ -2737,17 +2737,17 @@ plot 66ft 84ft
         electrical
           light
       space "Ensuite 2" 6ft 10ft
-        at 36ft 0ft
-        kind bath
-        use "Ensuite"
+        . at 36ft 0ft
+        . kind bath
+        . use "Ensuite"
         door w 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against s
       space "Shower 2" 8ft 6ft
-        at 42ft 0ft
-        kind bath
-        use "Shower"
+        . at 42ft 0ft
+        . kind bath
+        . use "Shower"
         glass w 1ft9in at 6in
         open w 2ft6in at 2ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -2755,7 +2755,7 @@ plot 66ft 84ft
         fixtures
           shower fill against s
       balcony "Balcony" 28ft 5ft
-        outside s 22ft
+        . outside s 22ft
         finish deck
 
   patio 26ft 12ft at 8ft 10ft
@@ -2804,21 +2804,21 @@ preset "Shower"
     wall all tile color greige
 
 plot 60ft 84ft
-  setback 24ft 10ft 28ft
-  ground chips
+  . setback 24ft 10ft 28ft
+  . ground chips
   boundary 5ft
-    material plaster
-    color white
+    . material plaster
+    . color white
     wall s stone
     lamp s every 10ft
     gate s 12ft at 8ft main sliding
     gate s 4ft at 24ft
 
   building "House"
-    construction masonry
-    cladding brick
+    . construction masonry
+    . cladding brick
     roof hip pitch 5/12 material slate color charcoal
-    at 10ft 24ft
+    . at 10ft 24ft
     column 10ft5in 24ft5in
     column 10ft5in 32ft
     column 10ft5in 40ft
@@ -2832,9 +2832,9 @@ plot 60ft 84ft
     column 40ft 55ft7in
 
     basement "Basement" 40ft 32ft
-      height 9ft
+      . height 9ft
       space "Media room" 14ft 16ft
-        at 0ft 16ft
+        . at 0ft 16ft
         finish carpet
           wall all paint color navy
         window s 4ft sill 6ft6in height 1ft6in
@@ -2846,14 +2846,14 @@ plot 60ft 84ft
         electrical
           light
       space "Stair hall" 8ft 16ft
-        at 14ft 16ft
-        kind hall
+        . at 14ft 16ft
+        . kind hall
         finish stone
         open w 14ft3in at 6in
         window s 4ft frame black
       space "Gym" 18ft 16ft
-        at 22ft 16ft
-        kind living
+        . at 22ft 16ft
+        . kind living
         finish vinyl
         window s 4ft sill 6ft6in height 1ft6in
         door w 3ft at 1ft
@@ -2866,8 +2866,8 @@ plot 60ft 84ft
         electrical
           light
       space "Store" 14ft 8ft
-        at 0ft 0ft
-        kind store
+        . at 0ft 0ft
+        . kind store
         finish tile
         door s 3ft at 1ft
         window n 6ft frame black
@@ -2875,22 +2875,22 @@ plot 60ft 84ft
         furniture
           shelving fill against e
       space "Wine cellar" 14ft 8ft
-        at 0ft 8ft
-        kind store
+        . at 0ft 8ft
+        . kind store
         finish tile
         door e 3ft at 1ft
         window w 4ft frame black
         furniture
           shelving fill against s
       stair "Stair" 8ft 16ft
-        at 14ft 0ft
-        type u
-        up n
+        . at 14ft 0ft
+        . type u
+        . up n
         open s 6ft3in at 6in
       space "Bath" 8ft 7ft
-        at 22ft 0ft
-        kind bath
-        use "Ensuite"
+        . at 22ft 0ft
+        . kind bath
+        . use "Ensuite"
         glass s 3ft9in at 6in
         open s 2ft6in at 4ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -2898,14 +2898,14 @@ plot 60ft 84ft
           vanity against w
           toilet against e
       space "Shower" 8ft 9ft
-        at 22ft 7ft
-        kind bath
-        use "Shower"
+        . at 22ft 7ft
+        . kind bath
+        . use "Shower"
         door s 2ft6in at 1ft
         fixtures
           shower fill against w
       space "Utility" 10ft 8ft
-        at 30ft 0ft
+        . at 30ft 0ft
         finish tile
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
@@ -2914,8 +2914,8 @@ plot 60ft 84ft
           washer against w at 1ft
           washer against n
       space "Plant room" 10ft 8ft
-        at 30ft 8ft
-        kind store
+        . at 30ft 8ft
+        . kind store
         finish tile
         door s 3ft at 1ft
         window e 4ft frame black
@@ -2923,9 +2923,9 @@ plot 60ft 84ft
           shelving fill against n
 
     floor "Ground" 40ft 32ft
-      cladding stone grey
+      . cladding stone grey
       space "Living" 14ft 16ft
-        at 0ft 16ft
+        . at 0ft 16ft
         finish oak
           wall w walnut 8ft at 4ft height 9ft
         window s 6ft frame black
@@ -2935,8 +2935,8 @@ plot 60ft 84ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        at 14ft 16ft
-        kind hall
+        . at 14ft 16ft
+        . kind hall
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -2945,7 +2945,7 @@ plot 60ft 84ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 8ft 16ft
-        at 22ft 16ft
+        . at 22ft 16ft
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -2954,14 +2954,14 @@ plot 60ft 84ft
         electrical
           light
       space "Kitchen" 10ft 16ft
-        at 30ft 16ft
+        . at 30ft 16ft
         finish porcelain
         window e 7ft frame black
         window s 4ft frame black
         electrical
           light
       space "Study" 14ft 16ft
-        at 0ft 0ft
+        . at 0ft 0ft
         finish oak
         door n 6ft at 4ft style french material glass
         glass s 9ft9in at 6in
@@ -2973,21 +2973,21 @@ plot 60ft 84ft
         electrical
           light
       stair "Stair" 8ft 16ft
-        at 14ft 0ft
-        type u
-        up n
+        . at 14ft 0ft
+        . type u
+        . up n
         open s 6ft3in at 6in
       space "Shower room" 8ft 7ft
-        at 22ft 0ft
-        kind bath
-        use "Shower"
+        . at 22ft 0ft
+        . kind bath
+        . use "Shower"
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           shower fill against w
       space "Powder" 8ft 9ft
-        at 22ft 7ft
-        kind bath
-        use "Ensuite"
+        . at 22ft 7ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 3ft9in at 6in
         open n 2ft6in at 4ft3in
@@ -2995,7 +2995,7 @@ plot 60ft 84ft
           toilet against w
           vanity against e
       space "Laundry" 10ft 8ft
-        at 30ft 0ft
+        . at 30ft 0ft
         finish tile
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
@@ -3004,8 +3004,8 @@ plot 60ft 84ft
           washer against w at 1ft
           washer against n
       space "Pantry" 10ft 8ft
-        at 30ft 8ft
-        kind store
+        . at 30ft 8ft
+        . kind store
         finish tile
         door s 3ft at 1ft
         window e 4ft frame black
@@ -3014,16 +3014,16 @@ plot 60ft 84ft
 
     floor "First" 40ft 32ft
       space "Bed 1" 14ft 16ft
-        at 0ft 16ft
-        use "Bedroom"
+        . at 0ft 16ft
+        . use "Bedroom"
         door e 3ft at 1ft
         door s 8ft at 1ft style sliding material glass
         window w 7ft frame black
         electrical
           light
       space "Lounge" 16ft 16ft
-        at 14ft 16ft
-        kind living
+        . at 14ft 16ft
+        . kind living
         finish oak
         open n 6ft3in at 6in
         door s 8ft at 1ft style sliding material glass
@@ -3032,17 +3032,17 @@ plot 60ft 84ft
         electrical
           light
       space "Bed 2" 10ft 16ft
-        at 30ft 16ft
-        use "Bedroom"
+        . at 30ft 16ft
+        . use "Bedroom"
         door w 3ft at 1ft
         window e 7ft frame black
         door s 6ft at 1ft style sliding material glass
         electrical
           light
       space "Shower 1" 9ft 8ft
-        at 0ft 0ft
-        kind bath
-        use "Shower"
+        . at 0ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 4ft9in at 6in
         open s 2ft6in at 5ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -3050,23 +3050,23 @@ plot 60ft 84ft
         fixtures
           shower fill against e
       space "Ensuite 1" 9ft 8ft
-        at 0ft 8ft
-        kind bath
-        use "Ensuite"
+        . at 0ft 8ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window w 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against e
       space "Walk-in" 5ft 16ft
-        at 9ft 0ft
+        . at 9ft 0ft
         door s 3ft at 1ft
         window n 3ft frame black
         furniture
           wardrobe fill against n
       void "Stairwell" 8ft 16ft
-        at 14ft 0ft
+        . at 14ft 0ft
       space "Workstation" 8ft 16ft
-        at 22ft 0ft
+        . at 22ft 0ft
         finish oak
         open s 6ft3in at 6in
         window n 4ft frame black
@@ -3076,9 +3076,9 @@ plot 60ft 84ft
         electrical
           light
       space "Shower 2" 10ft 8ft
-        at 30ft 0ft
-        kind bath
-        use "Shower"
+        . at 30ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 5ft9in at 6in
         open s 2ft6in at 6ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -3086,15 +3086,15 @@ plot 60ft 84ft
         fixtures
           shower fill against w
       space "Ensuite 2" 10ft 8ft
-        at 30ft 8ft
-        kind bath
-        use "Ensuite"
+        . at 30ft 8ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against n
       balcony "Balcony" 36ft 5ft
-        outside s 2ft
+        . outside s 2ft
         finish deck
 
   patio 26ft 12ft at 12ft 12ft
@@ -3122,14 +3122,14 @@ plot 60ft 84ft
 // taller entrance with a timber canopy. A family room with the dining table runs through to a
 // covered patio at the back; three bedrooms, two baths and an open kitchen.
 plot 60ft 60ft
-  setback 14ft 14ft 18ft
-  ground pavers
+  . setback 14ft 14ft 18ft
+  . ground pavers
   building "Home"
-    cladding plaster white
+    . cladding plaster white
     roof flat parapet 1ft6in
     floor "Ground" 32ft 28ft
       space "Bedroom 1" 11ft 13ft
-        at 0ft 0ft
+        . at 0ft 0ft
         finish porcelain
         window w 4ft frame black
         door e 3ft at 8ft
@@ -3139,9 +3139,9 @@ plot 60ft 60ft
           nightstand against nw
           nightstand against sw
       balcony "Covered patio" 21ft 5ft
-        at 11ft 0ft
-        covered
-        posts square
+        . at 11ft 0ft
+        . covered
+        . posts square
         finish porcelain
         furniture
           armchair at 1ft 1ft
@@ -3149,8 +3149,8 @@ plot 60ft 60ft
           sidetable at 4ft 2ft
           plant against ne
       space "Bath" 11ft 6ft
-        at 0ft 13ft
-        kind bath
+        . at 0ft 13ft
+        . kind bath
         finish tile
         door e 2ft6in at 2ft9in
         window w 3ft sill 4ft height 2ft frame black
@@ -3159,7 +3159,7 @@ plot 60ft 60ft
           toilet against n at 4ft6in
           vanity against n at 7ft
       space "Bedroom 3" 11ft 9ft
-        at 0ft 19ft
+        . at 0ft 19ft
         finish porcelain
         window s 8ft sill 1ft height 7ft frame black
         door e 3ft at 1ft
@@ -3167,8 +3167,8 @@ plot 60ft 60ft
           bed queen against wn
           nightstand against sw
       space "Family room" 12ft 23ft
-        at 11ft 5ft
-        raise 1ft6in
+        . at 11ft 5ft
+        . raise 1ft6in
         finish porcelain
         door n 8ft style sliding material glass
         door s 4ft at 4ft entrance style pivot material walnut canopy 3ft
@@ -3189,8 +3189,8 @@ plot 60ft 60ft
           sconce s at 0.3ft outside
           sconce s at 10.8ft outside
       space "Bedroom 2" 9ft 10ft
-        at 23ft 5ft
-        kind bedroom
+        . at 23ft 5ft
+        . kind bedroom
         finish porcelain
         window e 4ft frame black
         door w 2ft6in at 7ft
@@ -3198,8 +3198,8 @@ plot 60ft 60ft
           bed full against ne
           nightstand against nw
       space "Bath 2" 9ft 5ft
-        at 23ft 15ft
-        kind bath
+        . at 23ft 15ft
+        . kind bath
         finish tile
         door w 2ft6in
         window e 2ft sill 4ft height 2ft frame black
@@ -3207,7 +3207,7 @@ plot 60ft 60ft
           shower 2ft6in 2ft6in against e
           toilet against e
       space "Kitchen" 9ft 8ft
-        at 23ft 20ft
+        . at 23ft 20ft
         finish porcelain
         window s 7ft sill 1ft height 7ft frame black
         fixtures
@@ -3237,27 +3237,27 @@ plot 60ft 60ft
 // pillar beside a glass entrance under a canopy, and a garage. Living and dining in front, the
 // kitchen between two bedrooms at the back, a third bedroom, a bath and an en-suite.
 plot 66ft 60ft
-  setback 8ft 12ft 26ft
-  ground chips
+  . setback 8ft 12ft 26ft
+  . ground chips
   boundary 6ft
-    material plaster
-    color white
+    . material plaster
+    . color white
     gate s 12ft at 43ft main sliding
     gate s 4ft at 27ft
   building "Home"
-    plinth 1ft
-    cladding plaster white
+    . plinth 1ft
+    . cladding plaster white
     roof flat parapet 1ft6in
     floor "Ground" 41ft 26ft
       space "Bedroom 2" 11ft 9ft
-        at 0ft 0ft
+        . at 0ft 0ft
         finish oak
         window n 4ft frame black
         furniture
           bed twin against sw
           wardrobe 4ft 2ft against ne
       space "Kitchen" 9ft 9ft
-        at 11ft 0ft
+        . at 11ft 0ft
         finish porcelain
         window n 5ft frame black
         open s
@@ -3267,8 +3267,8 @@ plot 66ft 60ft
           stove against w at 2ft
           fridge against e at 1ft
       space "Bedroom 1" 12ft 9ft
-        at 20ft 0ft
-        kind bedroom
+        . at 20ft 0ft
+        . kind bedroom
         finish oak
         window n 4ft frame black
         door s 3ft at 6ft
@@ -3277,8 +3277,8 @@ plot 66ft 60ft
           bed full against nw
           wardrobe 4ft 1ft6in against ne
       space "En-suite" 9ft 8ft
-        at 32ft 0ft
-        kind bath
+        . at 32ft 0ft
+        . kind bath
         finish tile
         window e 2ft sill 4ft height 2ft frame black
         window n 2ft sill 4ft height 2ft frame black
@@ -3287,8 +3287,8 @@ plot 66ft 60ft
           vanity against s at 2ft
           toilet against n at 1ft
       space "Bath" 8ft 7ft
-        at 0ft 9ft
-        kind bath
+        . at 0ft 9ft
+        . kind bath
         finish tile
         door e 2ft6in at 3ft6in
         window w 3ft sill 4ft height 2ft frame black
@@ -3297,15 +3297,15 @@ plot 66ft 60ft
           vanity against n at 3ft
           toilet against s
       space "Dining" 24ft 6ft
-        at 8ft 9ft
+        . at 8ft 9ft
         finish porcelain
         open s 19ft at 3ft
         door n 3ft at 0.5ft
         furniture
           plant against e
       space "Bedroom 3" 11ft 10ft
-        at 0ft 16ft
-        raise 1ft6in
+        . at 0ft 16ft
+        . raise 1ft6in
         finish oak
         door n 3ft at 7ft
         window s 5ft sill 0.5ft height 9ft frame black
@@ -3314,7 +3314,7 @@ plot 66ft 60ft
           bed full against sw
           wardrobe 4ft 1ft6in against es
       space "Living" 21ft 11ft
-        at 11ft 15ft
+        . at 11ft 15ft
         finish porcelain
         door s 5ft at 3ft entrance style french material glass canopy 4ft height 8ft
         window s 6ft at 12ft frame black
@@ -3329,7 +3329,7 @@ plot 66ft 60ft
           sconce s at 1ft outside
           sconce s at 9.5ft outside
       space "Garage" 9ft 18ft
-        at 32ft 8ft
+        . at 32ft 8ft
         finish concrete
         door s 8ft style garage
         electrical
@@ -3338,7 +3338,7 @@ plot 66ft 60ft
         fixtures
           car center
       balcony "Porch" 8ft 4ft outside s 12ft6in
-        covered
+        . covered
         finish stone
         furniture
           plant against w
@@ -3358,15 +3358,15 @@ plot 66ft 60ft
     source: `// A navy single-storey home: a raised lounge with a stone pillar, glass doors behind a verandah
 // on classical columns, a stone-framed bedroom window, wall lights and a plinth with steps.
 plot 60ft 54ft
-  setback 8ft 10ft 16ft
-  ground grass
+  . setback 8ft 10ft 16ft
+  . ground grass
   building "Home"
-    plinth 1ft
-    cladding plaster navy
+    . plinth 1ft
+    . cladding plaster navy
     roof flat parapet 2ft
     floor "Ground" 40ft 30ft
       space "Master bath" 7ft 10ft
-        at 0ft 0ft
+        . at 0ft 0ft
         finish porcelain
         window n 2ft sill 4ft height 2ft frame black
         door s 2ft6in at 3ft
@@ -3375,13 +3375,13 @@ plot 60ft 54ft
           vanity against n
           toilet against w at 5ft
       space "Closet" 6ft 10ft
-        at 7ft 0ft
+        . at 7ft 0ft
         finish oak
         door s 2ft6in at 1ft
         furniture
           wardrobe fill against e
       space "Kitchen" 13ft 12ft
-        at 13ft 0ft
+        . at 13ft 0ft
         finish oak
         window n 5ft frame black
         open s 9ft at 2ft
@@ -3392,15 +3392,15 @@ plot 60ft 54ft
           fridge against w at 2ft
           oven against w at 6ft
       balcony "Back porch" 7ft 8ft
-        at 26ft 0ft
+        . at 26ft 0ft
         finish stone
         door w 3ft at 2ft
       space "Store" 7ft 4ft
-        at 26ft 8ft
+        . at 26ft 8ft
         finish tile
         door w 2ft6in at 0.5ft
       space "Bath" 7ft 12ft
-        at 33ft 0ft
+        . at 33ft 0ft
         finish tile
         window e 2ft sill 4ft height 2ft frame black
         door s 2ft6in at 2ft
@@ -3409,7 +3409,7 @@ plot 60ft 54ft
           vanity against e at 5ft
           toilet against n
       space "Master bedroom" 13ft 20ft
-        at 0ft 10ft
+        . at 0ft 10ft
         finish oak
         window s 6ft sill 1ft height 7ft frame black grill
         door e 3ft at 2ft
@@ -3422,8 +3422,8 @@ plot 60ft 54ft
           sconce s at 0.5ft outside
           sconce s at 11ft outside
       space "Lounge" 14ft 18ft
-        at 13ft 12ft
-        raise 1ft6in
+        . at 13ft 12ft
+        . raise 1ft6in
         finish oak
         door s 9ft at 0.5ft style french material glass entrance height 8ft
         finish
@@ -3437,7 +3437,7 @@ plot 60ft 54ft
         electrical
           light
       space "Bedroom 2" 13ft 18ft
-        at 27ft 12ft
+        . at 27ft 12ft
         finish oak
         window s 5ft at 4ft sill 1ft height 6ft frame black surround stone
         door w 3ft at 1ft
@@ -3446,8 +3446,8 @@ plot 60ft 54ft
           nightstand against e at 2ft
           nightstand against e at 12ft
       balcony "Verandah" 14ft 5ft outside s 13ft
-        covered
-        posts classical
+        . covered
+        . posts classical
         finish stone
         furniture
           planterbox 3ft 1ft4in against w
@@ -3463,18 +3463,18 @@ plot 60ft 54ft
 // kitchen, dining and living down the other, a laundry behind, a covered entry porch, a stone
 // pillar rising past the roof and a planter under the bedroom window.
 plot 40ft 52ft
-  setback 7ft 8ft 12ft
-  ground chips
+  . setback 7ft 8ft 12ft
+  . ground chips
   boundary 6ft
-    material plaster
-    color greige
+    . material plaster
+    . color greige
     gate s 4ft at 23ft
   building "Home"
-    cladding plaster beige
+    . cladding plaster beige
     roof flat parapet 1ft6in
     floor "Ground" 23ft 27ft
       space "Bedroom 2" 11ft 11ft
-        at 0ft 0ft
+        . at 0ft 0ft
         finish porcelain
         window n 5ft frame black
         door e 2ft8in at 7ft
@@ -3483,7 +3483,7 @@ plot 40ft 52ft
           nightstand against nw
           bookshelf against e at 2ft
       space "Bathroom" 11ft 5ft
-        at 0ft 11ft
+        . at 0ft 11ft
         finish tile
         door e 2ft4in at 1ft
         window w 2ft sill 4ft height 2ft frame black
@@ -3491,7 +3491,7 @@ plot 40ft 52ft
           toilet against n at 2ft
           vanity against n at 4ft6in
       space "Bedroom 1" 11ft 11ft
-        at 0ft 16ft
+        . at 0ft 16ft
         finish porcelain
         window s 6ft sill 2ft height 5ft frame black surround plaster
         door e 2ft8in at 0.5ft
@@ -3501,8 +3501,8 @@ plot 40ft 52ft
         electrical
           sconce s at 0.5ft outside
       space "Kitchen and dining" 12ft 14ft
-        at 11ft 0ft
-        kind kitchen
+        . at 11ft 0ft
+        . kind kitchen
         finish porcelain
         door n 3ft at 1ft
         window e 4ft at 9ft frame black
@@ -3515,8 +3515,8 @@ plot 40ft 52ft
         furniture
           table 6seater at 2ft 6ft rotate 90 clear 1ft6in
       space "Living" 12ft 13ft
-        at 11ft 14ft
-        raise 1ft6in
+        . at 11ft 14ft
+        . raise 1ft6in
         finish porcelain
         door s 3ft at 3ft entrance style hinged material black
         window s 1ft6in at 7ft sill 2ft height 6ft frame white
@@ -3534,8 +3534,8 @@ plot 40ft 52ft
         fixtures
           washer against e
       balcony "Entry porch" 12ft 3ft outside s 11ft
-        covered
-        posts square
+        . covered
+        . posts square
         finish stone
         furniture
           plant against e
@@ -3554,7 +3554,7 @@ plot 40ft 52ft
     source: `// Spaces fill the floor in order. What is left shows as open area:
 // click it to make it a room, or drag a wall and watch it follow.
 plot 40ft 50ft
-  setback 5ft
+  . setback 5ft
 
   floor "Ground" 30ft 24ft
     space "Room" 15ft 12ft
@@ -3564,7 +3564,7 @@ plot 40ft 50ft
     id: 'studio', name: 'Studio apartment', description: '24′ × 20′ studio with kitchenette and bath.',
     source: `// Studio apartment: one open room, a kitchenette and a bath.
 plot 28ft 24ft
-  setback 2ft
+  . setback 2ft
   columns 12in span 12ft
 
   floor "Studio" 24ft 20ft
@@ -3609,7 +3609,7 @@ plot 28ft 24ft
     source: `// One-bedroom apartment: open living and dining with a balcony,
 // an L-shaped kitchen with an island, bedroom, walk-in closet and bath.
 plot 46ft 34ft
-  setback 2ft
+  . setback 2ft
   columns 12in span 16ft
 
   floor "Apartment" 42ft 30ft
@@ -3720,23 +3720,23 @@ preset "Shower"
     wall all tile color sage
 
 plot 120ft 110ft
-  setback 10ft 8ft
+  . setback 10ft 8ft
   boundary 6ft
   gate s 14ft at 84ft main sliding
   gate e 16ft at 12ft service sliding
 
   building "Warehouse"
-    construction steel
-    cladding metal grey
+    . construction steel
+    . cladding metal grey
     roof shed pitch 2/12 slope n material metal color grey
-    at 52ft 10ft
+    . at 52ft 10ft
     columns 12in span 20ft
     column 72ft 30ft
     column 92ft 30ft
     floor "Store" 60ft 40ft
-      height 20ft
+      . height 20ft
       space "Warehouse" 44ft fill
-        kind store
+        . kind store
         door s 12ft at 8ft style sliding material metal
         window n 8ft at 6ft sill 12ft height 4ft grill bars
         window n 8ft at 26ft sill 12ft height 4ft grill bars
@@ -3760,10 +3760,10 @@ plot 120ft 110ft
           vanity against n
 
   building "Home"
-    construction masonry
-    cladding brick
+    . construction masonry
+    . cladding brick
     roof gable pitch 7/12 material clay
-    at 8ft 62ft
+    . at 8ft 62ft
     column 18ft 62ft5in
     column 18ft 72ft
     column 18ft 82ft
@@ -3779,9 +3779,9 @@ plot 120ft 110ft
     column 55ft7in 82ft
 
     floor "Ground" 48ft 36ft
-      cladding brick
+      . cladding brick
       space "Living" 16ft 16ft
-        at 0ft 20ft
+        . at 0ft 20ft
         finish oak
           wall w stone 8ft at 4ft height 9ft
         window s 7ft frame black
@@ -3791,8 +3791,8 @@ plot 120ft 110ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        at 16ft 20ft
-        kind hall
+        . at 16ft 20ft
+        . kind hall
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -3801,7 +3801,7 @@ plot 120ft 110ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 10ft 16ft
-        at 24ft 20ft
+        . at 24ft 20ft
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -3810,7 +3810,7 @@ plot 120ft 110ft
         electrical
           light
       space "Kitchen" 14ft 16ft
-        at 34ft 20ft
+        . at 34ft 20ft
         finish porcelain
         window e 7ft frame black
         window s 6ft frame black
@@ -3819,8 +3819,8 @@ plot 120ft 110ft
         electrical
           light
       space "Family room" 16ft 10ft
-        at 0ft 0ft
-        kind living
+        . at 0ft 0ft
+        . kind living
         finish oak
         door n 6ft at 5ft style french material glass
         open s 14ft3in at 6in
@@ -3831,7 +3831,7 @@ plot 120ft 110ft
         electrical
           light
       space "Study" 16ft 10ft
-        at 0ft 10ft
+        . at 0ft 10ft
         finish oak
         glass s 11ft9in at 6in
         open s 2ft6in at 12ft3in
@@ -3841,28 +3841,28 @@ plot 120ft 110ft
         electrical
           light
       stair "Stair" 8ft 20ft
-        at 16ft 0ft
-        type u
-        up n
+        . at 16ft 0ft
+        . type u
+        . up n
         open s 6ft3in at 6in
       space "Store" 10ft 6ft
-        at 24ft 0ft
-        kind store
+        . at 24ft 0ft
+        . kind store
         finish tile
         door e 2ft6in at 1ft9in
         window n 4ft frame black
         furniture
           shelving fill against w
       space "Shower room" 10ft 6ft
-        at 24ft 6ft
-        kind bath
-        use "Shower"
+        . at 24ft 6ft
+        . kind bath
+        . use "Shower"
         fixtures
           shower fill against n
       space "Powder" 10ft 8ft
-        at 24ft 12ft
-        kind bath
-        use "Ensuite"
+        . at 24ft 12ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 5ft9in at 6in
         open n 2ft6in at 6ft3in
@@ -3870,15 +3870,15 @@ plot 120ft 110ft
           toilet against w
           vanity against e
       space "Laundry" 14ft 12ft
-        at 34ft 0ft
+        . at 34ft 0ft
         finish tile
         door n 3ft at 9ft
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
         window e 3ft sill 4ft height 2ft6in frame black
       space "Pantry" 14ft 8ft
-        at 34ft 12ft
-        kind store
+        . at 34ft 12ft
+        . kind store
         finish tile
         door s 3ft at 1ft
         window e 4ft frame black
@@ -3887,16 +3887,16 @@ plot 120ft 110ft
 
     floor "First" 48ft 36ft
       space "Bed 1" 16ft 16ft
-        at 0ft 20ft
-        use "Bedroom"
+        . at 0ft 20ft
+        . use "Bedroom"
         door e 3ft at 1ft
         door s 8ft at 1ft style sliding material glass
         window w 7ft frame black
         electrical
           light
       space "Lounge" 18ft 16ft
-        at 16ft 20ft
-        kind living
+        . at 16ft 20ft
+        . kind living
         finish oak
         open n 6ft3in at 6in
         door s 8ft at 1ft style sliding material glass
@@ -3906,17 +3906,17 @@ plot 120ft 110ft
         electrical
           light
       space "Bed 2" 14ft 16ft
-        at 34ft 20ft
-        use "Bedroom"
+        . at 34ft 20ft
+        . use "Bedroom"
         door w 3ft at 1ft
         window e 7ft frame black
         door s 8ft at 1ft style sliding material glass
         electrical
           light
       space "Shower 1" 10ft 10ft
-        at 0ft 0ft
-        kind bath
-        use "Shower"
+        . at 0ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 5ft9in at 6in
         open s 2ft6in at 6ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -3924,50 +3924,50 @@ plot 120ft 110ft
         fixtures
           shower fill against e
       space "Ensuite 1" 10ft 10ft
-        at 0ft 10ft
-        kind bath
-        use "Ensuite"
+        . at 0ft 10ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window w 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against e
       space "Walk-in" 6ft 20ft
-        at 10ft 0ft
+        . at 10ft 0ft
         door s 3ft at 1ft6in
         window n 3ft frame black
         furniture
           wardrobe fill against n
       void "Stairwell" 8ft 20ft
-        at 16ft 0ft
+        . at 16ft 0ft
       space "Ensuite 3" 10ft 8ft
-        at 24ft 0ft
-        kind bath
-        use "Ensuite"
+        . at 24ft 0ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against n
       space "Bed 3" 10ft 12ft
-        at 24ft 8ft
-        use "Bedroom"
+        . at 24ft 8ft
+        . use "Bedroom"
         door s 3ft at 1ft
         furniture
           bed full against w
         electrical
           light
       space "Shower 3" 6ft 8ft
-        at 34ft 0ft
-        kind bath
-        use "Shower"
+        . at 34ft 0ft
+        . kind bath
+        . use "Shower"
         glass w 3ft9in at 6in
         open w 2ft6in at 4ft3in
         window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           shower fill against e
       space "Shower 2" 8ft 8ft
-        at 40ft 0ft
-        kind bath
-        use "Shower"
+        . at 40ft 0ft
+        . kind bath
+        . use "Shower"
         glass s 3ft9in at 6in
         open s 2ft6in at 4ft3in
         window n 3ft sill 4ft height 2ft6in frame black
@@ -3975,15 +3975,15 @@ plot 120ft 110ft
         fixtures
           shower fill against w
       space "Ensuite 2" 14ft 12ft
-        at 34ft 8ft
-        kind bath
-        use "Ensuite"
+        . at 34ft 8ft
+        . kind bath
+        . use "Ensuite"
         door s 2ft6in at 1ft
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           vanity against w
       balcony "Balcony" 30ft 5ft
-        outside s 13ft
+        . outside s 13ft
         finish deck
 
   driveway 14ft 30ft at 74ft 70ft
@@ -4002,11 +4002,11 @@ plot 120ft 110ft
 // a column in the middle of the shop so the flat's walls have something to stand on,
 // and a balcony over the street.
 plot 34ft 66ft
-  setback 4ft 2ft 8ft
+  . setback 4ft 2ft 8ft
 
   building "Shop and flat"
-    construction concrete
-    cladding plaster cream
+    . construction concrete
+    . cladding plaster cream
     roof flat parapet 3ft6in
     columns 12in span 15ft
     column 16ft 17ft            // in the shop, under the flat's walls
@@ -4014,7 +4014,7 @@ plot 34ft 66ft
 
     floor "Shop" 30ft 40ft
       space "Shop" fill 26ft
-        kind store
+        . kind store
         finish terrazzo
         glass n 20ft at 1ft
         door n 6ft at 22ft entrance style double material glass
@@ -4032,7 +4032,7 @@ plot 34ft 66ft
           shelving fill against s
           shelving fill against e
       stair "Stair" 4ft fill
-        up s
+        . up s
         open n
       space "WC" 6ft 6ft
         finish tile
@@ -4041,7 +4041,7 @@ plot 34ft 66ft
           toilet against e
           vanity against e
       space "Utility" 6ft 6ft
-        kind laundry
+        . kind laundry
         door s 2ft6in at 1ft
         fixtures
           washer against n
@@ -4051,7 +4051,7 @@ plot 34ft 66ft
         door e 3ft
 
     floor "Flat" 30ft 40ft
-      cladding plaster cream
+      . cladding plaster cream
       space "Living" 14ft 13ft
         finish oak
           wall e walnut 6ft at 3ft height 8ft
@@ -4134,8 +4134,8 @@ plot 34ft 66ft
 // inset by setbacks that differ per side; rooms pack inside the outline and
 // the slivers along the angled wall are left as open floor.
 plot
-  dimensions 70ft 40ft 28.2843ft 50ft 60ft / 90deg 90deg 135deg 135deg 90deg
-  setback 6ft 5ft 6ft 5ft
+  . dimensions 70ft 40ft 28.2843ft 50ft 60ft / 90deg 90deg 135deg 135deg 90deg
+  . setback 6ft 5ft 6ft 5ft
   columns 12in span 16ft
 
   floor "Ground" shape plot
@@ -4196,13 +4196,13 @@ plot
 // and each corner's interior angle. Change one angle: the outline
 // stops closing and the gap is flagged.
 plot
-  dimensions 60ft 91ft 61ft 80ft / 90deg 90deg 79.61deg 100.39deg
+  . dimensions 60ft 91ft 61ft 80ft / 90deg 90deg 79.61deg 100.39deg
   columns 12in span 14ft
   column 40ft 37ft              // mid-span support for the 24ft dining room
 
   floor "Ground" 44ft 56ft
     roof hip pitch 6/12
-    at 8ft 8ft
+    . at 8ft 8ft
     space "Garage" 20ft 16ft
       finish concrete
       door n 16ft style garage // sectional overhead door

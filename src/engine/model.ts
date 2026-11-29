@@ -5,7 +5,7 @@ import { pitchOf } from './roof.ts';
 import type { StairOptions, StairType } from './stairs.ts';
 import {
   CEILING_MATERIALS, CLADDING_MATERIALS, DOCUMENT_SPEC, FACADE_MATERIALS, FLOOR_MATERIALS, GROUND_MATERIALS, ROOF_MATERIALS, ROOF_TYPES, ITEM_GROUPS, ITEM_KEYWORDS, WALL_MATERIALS, keywordSpec, findProp, SIDES,
-  type KeywordSpec, type PropSpec, valuesSpec,
+  type KeywordSpec, type PropSpec, valuesSpec, attributeOf, holdsChild,
 } from './schema.ts';
 import { formatDimension, parseAngle, parseLength, type DocUnits, type LengthUnit } from './units.ts';
 import { STAIR_MATERIALS, type StairMaterial } from './stairs.ts';
@@ -445,19 +445,27 @@ const valueLooksLike = (token: Token, spec: PropSpec, index: number, units: DocU
 
 /** Splits a statement into positional values, props (inline or on their own lines) and element children. */
 function readStatement(statement: Statement, spec: KeywordSpec, context: BuildContext): ReadStatement {
-  // A keyword without a label takes a quoted word as a value (columns base "Ground").
-  const inline = spec.label === 'none' && statement.labelToken
+  // A keyword without a label takes a quoted word as a value (columns base "Ground"); a `. name` line is not one.
+  const nameLine = statement.children.find(child => child.mark && child.keyword === 'name');
+  if (nameLine && spec.label === 'none') context.error(nameLine.line, `A ${spec.name} has no name.`);
+  const inline = spec.label === 'none' && statement.labelToken && statement.labelToken.line === statement.line
     ? [...statement.args, statement.labelToken].sort((a, b) => a.start - b.start)
     : [...statement.args];
   const streams: Token[][] = [inline];
   const elements: Statement[] = [];
   const nestedValues = new Map<string, readonly Statement[]>();
   for (const child of statement.children) {
-    const childProp = findProp(spec, child.keyword);
-    if (childProp) {
+    if (child === nameLine) continue;
+    const childProp = attributeOf(spec, child.keyword, !!child.mark, child.args[0]?.text);
+    const isElement = holdsChild(spec, child.keyword);
+    // A line starting with `.` sets attributes (several may share it); a line without one is a thing of its own.
+    if (child.mark && !childProp) {
+      context.error(child.line, `"${child.keyword}" is not an attribute of ${spec.name === 'document' ? 'the top level' : `a ${spec.name}`}.${isElement ? ` It is a thing of its own here: drop the ".".` : ` Its attributes: ${spec.props.map(p => p.name).join(', ')}.`}`);
+    } else if (childProp) {
+      if (!child.mark && spec.name !== 'document') context.warn(child.line, `An attribute line starts with ".":  . ${child.keyword}${child.args.length ? ' …' : ''}  (Beautify adds it).`);
       streams.push([child.keywordToken, ...(child.labelToken ? [child.labelToken] : []), ...child.args]);
       if (child.children.length) nestedValues.set(childProp.name, child.children);
-    } else if (spec.children.includes(child.keyword) || (keywordSpec(child.keyword) && spec.children.includes(keywordSpec(child.keyword)?.name ?? ''))) {
+    } else if (isElement) {
       elements.push(child);
     } else {
       const allowed = [...spec.children, ...spec.props.map(p => p.name)];
@@ -494,6 +502,15 @@ function readStatement(statement: Statement, spec: KeywordSpec, context: BuildCo
           continue;
         }
         if (!repeats && propSpec.values[slot]?.optional) { slot++; continue; }
+        // Quotes are for names only: kind bath, not kind "bath".
+        if (next.quoted && valueLooksLike({ ...next, quoted: false }, propSpec, at, context.units)) {
+          context.error(next.line, `Quotes are only for names: write  ${propSpec.name} ${next.text}`);
+          index++;
+          slot++;
+          named.set(propSpec.values[at]?.name ?? '', next);
+          values.push({ ...next, quoted: false });
+          continue;
+        }
         break;
       }
       const required = propSpec.values.filter(v => !v.optional && !v.repeat).length;
@@ -516,6 +533,7 @@ function readStatement(statement: Statement, spec: KeywordSpec, context: BuildCo
     const inner = valuesSpec(use.spec), named = new Map(use.named);
     for (const line of lines) {
       const value = findProp(inner, line.keyword);
+      if (value && !line.mark) context.warn(line.line, `A value line starts with ".":  . ${line.keyword} …  (Beautify adds it).`);
       if (!value) { context.error(line.line, `"${line.keyword}" is not part of "${name}". Under it: ${inner.props.map(each => each.name).join(', ')}.`); continue; }
       const token = line.args[0] ?? line.labelToken;
       const index = use.spec.values.findIndex(each => each.name === value.name);
@@ -599,7 +617,7 @@ export function buildDocument(statements: readonly Statement[]): { document: Flo
     each.children.forEach(checkQuotes);
   };
   statements.forEach(checkQuotes);
-  const root = readStatement({ keyword: 'document', keywordToken: { text: '', quoted: false, line: -1, start: 0, end: 0 }, line: -1, lastLine: -1, indentWidth: -1, label: null, labelToken: null, args: [], children: [...statements] }, DOCUMENT_SPEC, context);
+  const root = readStatement({ keyword: 'document', keywordToken: { text: '', quoted: false, line: -1, start: 0, end: 0 }, line: -1, lastLine: -1, indentWidth: -1, label: null, labelToken: null, args: [], children: [...statements], mark: null }, DOCUMENT_SPEC, context);
 
   for (const statement of root.elements) {
     const spec = keywordSpec(statement.keyword);
@@ -1046,7 +1064,7 @@ function buildSpace(statement: Statement, spec: KeywordSpec, context: BuildConte
   const solidWalls: Space['solidWalls'][number][] = [];
   let ownRoof: Roof | null = null;
   const halfWalls: Space['halfWalls'][number][] = [], ledges: Space['ledges'][number][] = [];
-  let openTop = false;
+  const openTop = read.props.has('open');
   const topText = read.props.get('top')?.values[0]?.text.toLowerCase();
   let ceiling: Space['ceiling'] = null;
   const stepsText = read.props.get('steps')?.values[0]?.text;
@@ -1094,8 +1112,6 @@ function buildSpace(statement: Statement, spec: KeywordSpec, context: BuildConte
       under = 'enclosed';
       continue;
     }
-    // open top: no wall to remove; the ceiling goes.
-    if (elementSpec.name === 'open' && element.args[0]?.text.toLowerCase() === 'top') { openTop = true; continue; }
     if (elementSpec.group === 'opening') { openings.push(buildOpening(element, elementSpec, context)); continue; }
     if (elementSpec.name === 'wall') {
       // A wall straight under the room: solid on that side; a material also finishes its inside face.

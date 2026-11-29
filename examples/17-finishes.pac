@@ -2,7 +2,7 @@
 # Floor materials and zones, painted and panelled walls, ceilings, half walls, and the outside face of a wall.
 
 plot 60ft 44ft
-  setback 8ft
+  . setback 8ft
 
   floor "Ground" 38ft 28ft
     space "Living" 22ft 15ft

@@ -4,7 +4,7 @@
 
 Top level: `units`, `preset`, `plot`.
 
-Every value on a main line can also be a line of its own under it, in any order (`stair "S"`, then `width 5ft`, `type l`).
+A line under another is a thing inside it, or, starting with `.`, its attributes (`stair "S"`, then `. width 5ft`, `. type l`; several may share a line). Every value on a main line can also be such a line, in any order.
 
 ## Document
 
@@ -101,7 +101,7 @@ A storey inside the plot. Its spaces fill it in order: each goes to the first sp
 
 | option | values | |
 |---|---|---|
-| `wall` | `n` `s` `e` `w` `all` THICKNESS HEIGHT | The outside walls: which sides (default all), their thickness (default 9in), and their height (the storey height). One line, wall all 9in 12ft, or a line each under it: sides, thickness, height. |
+| `wall` | `n` `s` `e` `w` `all` THICKNESS HEIGHT | The outside walls: which sides (default all), their thickness (default 9in), and their height (the storey height). One line, wall all 9in 12ft, or a line each under it: . sides, . thickness, . height. |
 | `inner` | THICKNESS | Partition thickness (default 4.5in). |
 | `at` | X Y | Offset from the plot corner (default: the plot setback). |
 | `height` | HEIGHT | Storey height for 3D (default 10ft). |
@@ -117,7 +117,7 @@ A storey below ground, under the floors of its building. Its spaces fill it in o
 
 | option | values | |
 |---|---|---|
-| `wall` | `n` `s` `e` `w` `all` THICKNESS HEIGHT | The outside walls: which sides (default all), their thickness (default 9in), and their height (the storey height). One line, wall all 9in 12ft, or a line each under it: sides, thickness, height. |
+| `wall` | `n` `s` `e` `w` `all` THICKNESS HEIGHT | The outside walls: which sides (default all), their thickness (default 9in), and their height (the storey height). One line, wall all 9in 12ft, or a line each under it: . sides, . thickness, . height. |
 | `inner` | THICKNESS | Partition thickness (default 4.5in). |
 | `at` | X Y | Offset from the plot corner (default: the plot setback). |
 | `height` | HEIGHT | Storey height for 3D (default 10ft). |
@@ -504,6 +504,7 @@ Also written: `room`.
 | `use` | PRESET | Takes a preset's finishes, openings and items ("preset" at the top of the file); lines written here add to them, and a material written here wins. |
 | `top` | `grill` `glass` `none` | What closes it above instead of the slab or roof: grill (an iron grating, open to air and light, like a wash area), glass (a skylight) or none (open to the sky). On a double-height room it closes the top of the upper storey. |
 | `double` | FLOORS | Double height: the floor above stays open over this room (a void is left there), so it rises through both storeys. double 2 rises through two floors above. Same as  open top. |
+| `open` | `top` | open top: no ceiling; the room rises into the floor above (one storey), or is open to the sky on the top floor. (open n, a line without the dot, opens a wall.) |
 | `raise` | HEIGHT | Raises this room's walls and flat roof by HEIGHT above the rest of the floor: a taller volume. (For a floor a step up or down, use level.) |
 | `level` | STEP | This room's floor a step up or down from the storey: level 6in (one step up), level -6in (sunken). Furniture and the walk follow it. |
 | `kind` | `kitchen` `bath` `bedroom` `living` `dining` `garage` `laundry` `office` `closet` `hall` `store` `other` | What the room is for; read from its name when not given ("Master bath" is a bath). Fixtures check it: a stove belongs in a kitchen. |
@@ -533,6 +534,7 @@ A stair: straight, L, U or spiral. Risers come from the storey height (at most 7
 | `at` | X Y | Pins it at x y from the floor’s top-left corner (or the corner named with "from") instead of the first spot it fits. |
 | `from` | `nw` `ne` `sw` `se` | The corner "at" is measured from: x in from its side, y from its end. nw (the top-left, default), ne, sw or se:  at 3ft 3ft from se  stands 3ft in from the bottom-right. |
 | `use` | PRESET | Takes a preset's finishes, openings and items ("preset" at the top of the file); lines written here add to them, and a material written here wins. |
+| `open` | `top` | open top: no ceiling; the room rises into the floor above (one storey), or is open to the sky on the top floor. (open n, a line without the dot, opens a wall.) |
 
 Inside: `finish`, `wall`, `halfwall`, `window`, `door`, `open`, `glass`, `furniture`, `fixtures`, `electrical`, `space`.
 
@@ -549,6 +551,7 @@ Open to below, or a courtyard: no floor drawn.
 | `use` | PRESET | Takes a preset's finishes, openings and items ("preset" at the top of the file); lines written here add to them, and a material written here wins. |
 | `top` | `grill` `glass` `none` | What closes it above instead of the slab or roof: grill (an iron grating, open to air and light, like a wash area), glass (a skylight) or none (open to the sky). On a double-height room it closes the top of the upper storey. |
 | `double` | FLOORS | Double height: the floor above stays open over this room (a void is left there), so it rises through both storeys. double 2 rises through two floors above. Same as  open top. |
+| `open` | `top` | open top: no ceiling; the room rises into the floor above (one storey), or is open to the sky on the top floor. (open n, a line without the dot, opens a wall.) |
 
 Inside: `finish`, `wall`, `halfwall`, `ledge`, `window`, `door`, `open`, `glass`, `furniture`, `fixtures`, `electrical`.
 
@@ -567,6 +570,7 @@ Outdoor space: a railing instead of an exterior wall, deck finish. With outside 
 | `from` | `nw` `ne` `sw` `se` | The corner "at" is measured from: x in from its side, y from its end. nw (the top-left, default), ne, sw or se:  at 3ft 3ft from se  stands 3ft in from the bottom-right. |
 | `use` | PRESET | Takes a preset's finishes, openings and items ("preset" at the top of the file); lines written here add to them, and a material written here wins. |
 | `top` | `grill` `glass` `none` | What closes it above instead of the slab or roof: grill (an iron grating, open to air and light, like a wash area), glass (a skylight) or none (open to the sky). On a double-height room it closes the top of the upper storey. |
+| `open` | `top` | open top: no ceiling; the room rises into the floor above (one storey), or is open to the sky on the top floor. (open n, a line without the dot, opens a wall.) |
 | `level` | STEP | This room's floor a step up or down from the storey: level 6in (one step up), level -6in (sunken). Furniture and the walk follow it. |
 | `kind` | `kitchen` `bath` `bedroom` `living` `dining` `garage` `laundry` `office` `closet` `hall` `store` `other` | What the room is for; read from its name when not given ("Master bath" is a bath). Fixtures check it: a stove belongs in a kitchen. |
 
@@ -622,7 +626,7 @@ A glass partition instead of the wall on that side (all of it, or WIDTH at OFFSE
 
 ### `open SIDE [WIDTH]`
 
-Removes the wall on that side (all of it, or the width given). open top removes the ceiling: the room rises into the floor above (one storey), or is open to the sky on the top floor.
+Removes the wall on that side (all of it, or the width given). For no ceiling, the room's attribute  . open top.
 
 | option | values | |
 |---|---|---|

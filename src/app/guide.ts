@@ -52,7 +52,7 @@ export class Guide {
     this.floor = 0;
     this.panel.hidden = false;
     // A blank sheet: the drawing shows the lot as soon as its size is confirmed.
-    this.host.commit(`plot ${feet(this.lot.width)} ${feet(this.lot.depth)}\n  setback ${feet(this.lot.setback)}\n`, 0);
+    this.host.commit(`plot ${feet(this.lot.width)} ${feet(this.lot.depth)}\n  . setback ${feet(this.lot.setback)}\n`, 0);
     this.render();
   }
 
@@ -98,7 +98,7 @@ export class Guide {
     const data = new FormData(form), value = (name: string): string => String(data.get(name) ?? ''), num = (name: string): number => Number(data.get(name));
     if (form.dataset['form'] === 'lot') {
       this.lot = { width: num('width'), depth: num('depth'), setback: num('setback'), ground: value('ground') };
-      this.host.commit(`plot ${feet(this.lot.width)} ${feet(this.lot.depth)}\n  setback ${feet(this.lot.setback)}\n  ground ${this.lot.ground}\n`, 0);
+      this.host.commit(`plot ${feet(this.lot.width)} ${feet(this.lot.depth)}\n  . setback ${feet(this.lot.setback)}\n  . ground ${this.lot.ground}\n`, 0);
       this.step = 2;
     } else {
       const width = num('width'), depth = num('depth'), count = num('floors');

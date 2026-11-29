@@ -2,10 +2,10 @@
 # Water and septic tanks, drain chambers, a borewell, a tank on a stand, a generator and an air conditioner's outdoor unit.
 
 plot 60ft 50ft
-  setback 6ft
+  . setback 6ft
 
   floor "Ground" 30ft 16ft
-    at 6ft 6ft
+    . at 6ft 6ft
     space "House" fill fill
       door s 3ft entrance
 

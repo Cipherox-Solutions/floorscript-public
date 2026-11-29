@@ -6,7 +6,7 @@ import { CATALOG, PAINT_COLORS } from '../engine/catalog.ts';
 import { insertChild, setAnchor, setLabel, setOption, setPositional, setSettingValue, settingValues, writtenValues, type EditResult } from '../engine/edits.ts';
 import type { Corner } from '../engine/model.ts';
 import type { Statement } from '../engine/parse.ts';
-import { findProp, ITEM_GROUPS, ITEM_KEYWORDS, keywordSpec, type KeywordSpec, type PropSpec, type ValueSpec } from '../engine/schema.ts';
+import { attributeOf, ITEM_GROUPS, ITEM_KEYWORDS, keywordSpec, type KeywordSpec, type PropSpec, type ValueSpec } from '../engine/schema.ts';
 import type { DocUnits } from '../engine/units.ts';
 
 const escape = (text: string): string => text.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char] ?? char);
@@ -20,7 +20,7 @@ export const nameOf = (spec: KeywordSpec): string => CATALOG.find(entry => entry
 export function settingAt(statements: readonly Statement[], target: Statement, parent: Statement | null = null): PropSpec | null {
   for (const statement of statements) {
     if (statement === target) {
-      const spec = parent ? keywordSpec(parent.keyword) : undefined, prop = spec ? findProp(spec, target.keyword) : undefined;
+      const spec = parent ? keywordSpec(parent.keyword) : undefined, prop = spec ? attributeOf(spec, target.keyword, !!target.mark, target.args[0]?.text) : undefined;
       return prop && prop.values.length ? prop : null;
     }
     const found = settingAt(statement.children, target, statement);

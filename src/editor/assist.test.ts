@@ -22,17 +22,21 @@ describe('autocomplete follows the grammar', () => {
     expect(labelsAt('')).not.toContain('floor');
   });
   it('offers floors, columns and site features inside the plot', () => {
-    expect(labelsAt('plot 40ft 30ft\n  ')).toEqual(expect.arrayContaining(['floor', 'columns', 'lawn', 'pool', 'porch', 'setback']));
+    expect(labelsAt('plot 40ft 30ft\n  ')).toEqual(expect.arrayContaining(['floor', 'columns', 'lawn', 'pool', 'porch']));
+    expect(labelsAt('plot 40ft 30ft\n  ')).not.toContain('setback');
+    expect(labelsAt('plot 40ft 30ft\n  . ')).toEqual(expect.arrayContaining(['setback']));
   });
   it('offers spaces inside a floor, and no rows', () => {
     const labels = labelsAt(`${FLOOR}    `);
-    expect(labels).toEqual(expect.arrayContaining(['space', 'stair', 'void', 'balcony', 'wall', 'inner']));
+    expect(labels).toEqual(expect.arrayContaining(['space', 'stair', 'void', 'balcony']));
+    expect(labelsAt(`${FLOOR}    . `)).toEqual(expect.arrayContaining(['wall', 'inner']));
     expect(labels).not.toContain('row');
     expect(labels).not.toContain('sofa');
   });
   it('offers openings and item groups inside a space, items inside their group', () => {
     const inSpace = labelsAt(`${ROOM}      `);
-    expect(inSpace).toEqual(expect.arrayContaining(['door', 'window', 'furniture', 'fixtures', 'electrical', 'finish', 'at']));
+    expect(inSpace).toEqual(expect.arrayContaining(['door', 'window', 'furniture', 'fixtures', 'electrical', 'finish']));
+    expect(inSpace).not.toContain('at');
     expect(inSpace).not.toContain('sofa');
     expect(labelsAt(`${ROOM}      furniture\n        `)).toEqual(expect.arrayContaining(['sofa', 'bed', 'table']));
     expect(labelsAt(`${ROOM}      fixtures\n        `)).toEqual(expect.arrayContaining(['toilet', 'stove', 'fridge']));
@@ -47,8 +51,20 @@ describe('autocomplete follows the grammar', () => {
     expect(signatureAt(EditorState.create({ doc }), doc.length)?.parts[0]?.text).toMatch(/^wall SIDES THICKNESS HEIGHT/);
   });
   it('offers the names of an option\'s values on the lines under it', () => {
-    expect(labelsAt(`${FLOOR}    wall\n      `)).toEqual(['sides', 'thickness', 'height']);
-    expect(labelsAt(`${FLOOR}    wall\n      sides `)).toEqual(expect.arrayContaining(['all', 'n', 's']));
+    expect(labelsAt(`${FLOOR}    . wall\n      . `)).toEqual(['sides', 'thickness', 'height']);
+    expect(labelsAt(`${FLOOR}    . wall\n      . sides `)).toEqual(expect.arrayContaining(['all', 'n', 's']));
+  });
+  it('offers only attributes after a dot, and more of them once one has its values', () => {
+    const afterDot = labelsAt(`${ROOM}      . `);
+    expect(afterDot).toEqual(expect.arrayContaining(['kind', 'at', 'open', 'double']));
+    expect(afterDot).not.toContain('door');
+    expect(labelsAt(`${ROOM}      `)).toEqual(expect.arrayContaining(['door']));
+    expect(labelsAt(`${ROOM}      `)).not.toContain('kind');
+    expect(labelsAt(`${FLOOR}    space\n      . `)).toContain('name');
+    expect(afterDot).not.toContain('name');
+    expect(labelsAt(`${ROOM}      . kind `)).toEqual(expect.arrayContaining(['kitchen', 'bath']));
+    expect(labelsAt(`${ROOM}      . kind kitchen `)).toEqual(expect.arrayContaining(['at', 'double']));
+    expect(labelsAt(`${ROOM}      . kind kitchen `)).not.toContain('kind');
   });
   it('offers wall sides after door, then the door options', () => {
     const base = `${ROOM}      door `;
@@ -68,7 +84,7 @@ describe('autocomplete follows the grammar', () => {
 describe('suggestions inside a stair', () => {
   const STAIR = 'plot 40ft 30ft\n  floor "G" 30ft 20ft\n    stair "S" 5ft 14ft up n\n      ';
   it('offers what a stair takes, not room things, and skips what is written', () => {
-    const labels = labelsAt(STAIR);
+    const labels = [...labelsAt(STAIR), ...labelsAt(`${STAIR}. `)];
     expect(labels).toEqual(expect.arrayContaining(['type', 'curve', 'winders', 'rail', 'under', 'door']));
     for (const never of ['roof', 'ledge', 'double', 'kind', 'floor', 'up', 'width', 'height']) expect(labels).not.toContain(never);
   });

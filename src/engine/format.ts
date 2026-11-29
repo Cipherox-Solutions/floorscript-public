@@ -3,6 +3,7 @@
  * lines; a block comment keeps its own shape, moved with its first line.
  */
 import { blankOut, commentSpans, parseSource, type Statement } from './parse.ts';
+import { DOCUMENT_SPEC, attributeOf, findProp, keywordSpec, valuesSpec, type KeywordSpec } from './schema.ts';
 
 const INDENT = 2;
 const BULLET = /^[*\-•](?=\s)/;
@@ -10,7 +11,43 @@ const leadingOf = (line: string): number => line.length - line.trimStart().lengt
 
 /** What the plan says, regardless of spacing: used to prove beautifying changed only that. */
 const meaningOf = (statements: readonly Statement[]): string =>
-  JSON.stringify(statements, (key, value: unknown) => (['line', 'lastLine', 'start', 'end', 'indentWidth'].includes(key) ? undefined : value));
+  JSON.stringify(statements, (key, value: unknown) => (['line', 'lastLine', 'start', 'end', 'indentWidth', 'mark'].includes(key) ? undefined : value));
+
+/** The lines that set attributes, and so start with `.`: an option of the line above, or a value of that option. */
+export function attributeLines(statements: readonly Statement[], parent: KeywordSpec = DOCUMENT_SPEC, found = new Set<number>()): Set<number> {
+  for (const statement of statements) {
+    const prop = parent === DOCUMENT_SPEC ? undefined : attributeOf(parent, statement.keyword, !!statement.mark, statement.args[0]?.text);
+    if (prop) {
+      found.add(statement.line);
+      const inner = valuesSpec(prop);
+      for (const value of statement.children) if (findProp(inner, value.keyword)) found.add(value.line);
+      continue;
+    }
+    const spec = keywordSpec(statement.keyword);
+    if (spec) attributeLines(statement.children, spec, found);
+  }
+  return found;
+}
+
+/** Adds the `.` to attribute lines written without it, changing nothing else. */
+export function markAttributes(source: string): string {
+  const tree = parseSource(source), attributes = attributeLines(tree.statements), lines = source.split('\n');
+  const walk = (statements: readonly Statement[]): void => {
+    for (const statement of statements) {
+      if (attributes.has(statement.line) && !statement.mark) {
+        const text = lines[statement.line] ?? '', at = statement.keywordToken.start;
+        // A comment lined up after the code keeps its column: the two spaces come out of the gap before it.
+        const comment = commentSpans(text, false).spans.find(span => span.start > at)?.start ?? -1;
+        const gap = comment > 0 && text.slice(comment - 3, comment) === '   ' ? 2 : 0;
+        const code = gap ? text.slice(0, comment - gap) + text.slice(comment) : text;
+        lines[statement.line] = `${code.slice(0, at)}. ${code.slice(at)}`;
+      }
+      walk(statement.children);
+    }
+  };
+  walk(tree.statements);
+  return lines.join('\n');
+}
 
 export function beautify(source: string): string {
   const tree = parseSource(source);
@@ -19,6 +56,7 @@ export function beautify(source: string): string {
     for (const statement of statements) { depths.set(statement.line, depth); walk(statement.children, depth + 1); }
   };
   walk(tree.statements, 0);
+  const attributes = attributeLines(tree.statements);
   const lines = source.replace(/\r/g, '').split('\n');
   const statementLines = [...depths.keys()].sort((a, b) => a - b);
 
@@ -48,6 +86,13 @@ export function beautify(source: string): string {
     const words = [...code.matchAll(/"[^"]*"?|\S+/g)].map(match => ({ at: match.index, text: match[0], comment: false }));
     const bulleted = BULLET.test(code.trimStart());
     if (bulleted) words.shift();
+    // An attribute line always carries its `.`, written once and followed by a space.
+    if (attributes.has(index) && words[0]) {
+      if (words[0].text === '.') words.shift();
+      else if (words[0].text.startsWith('.')) words[0] = { ...words[0], at: words[0].at + 1, text: words[0].text.slice(1) };
+      const first = words[0];
+      if (first) words.unshift({ at: first.at - 1, text: '.', comment: false });
+    }
     const parts = [...words, ...found.spans.map(span => ({ at: span.start, text: raw.slice(span.start, span.end).trimEnd(), comment: true }))].sort((a, b) => a.at - b.at);
     const lastWord = Math.max(...words.map(word => word.at));
     const text = parts.map((part, i) => (i === 0 ? '' : part.comment && part.at > lastWord ? '  ' : ' ') + part.text).join('');

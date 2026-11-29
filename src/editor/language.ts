@@ -4,7 +4,8 @@ import { tags } from '@lezer/highlight';
 import { blankOut, commentSpans } from '../engine/parse.ts';
 import { ALL_PROP_NAMES, CHOICE_DOCS, findProp, keywordSpec, type KeywordGroup } from '../engine/schema.ts';
 
-export interface LineState { atLineStart: boolean; keyword: string | null; inBlockComment: boolean }
+/** attribute: the line started with `.`, so its words are the attributes of the line above. */
+export interface LineState { atLineStart: boolean; keyword: string | null; inBlockComment: boolean; attribute: boolean }
 
 const TOKEN_FOR_GROUP: Readonly<Record<KeywordGroup, string>> = {
   document: 'keyword', structure: 'keyword', site: 'labelName', space: 'typeName', opening: 'tagName', finish: 'tagName',
@@ -15,9 +16,9 @@ const NUMBER = /^(\d*\.?\d+)(ft|mm|cm|m|in|'|"|deg|°|fr)?((\d*\.?\d+)(ft|mm|cm|
 /** The highlighter, also used for the code shown on the docs site. */
 export const floorscriptTokens: StreamParser<LineState> = {
   name: 'floorscript',
-  startState: () => ({ atLineStart: true, keyword: null, inBlockComment: false }),
+  startState: () => ({ atLineStart: true, keyword: null, inBlockComment: false, attribute: false }),
   token(stream: StringStream, state: LineState): string | null {
-    if (stream.sol()) { state.atLineStart = true; state.keyword = null; }
+    if (stream.sol()) { state.atLineStart = true; state.keyword = null; state.attribute = false; }
     if (state.inBlockComment || stream.match('/*')) {
       state.inBlockComment = !stream.skipTo('*/');
       if (state.inBlockComment) stream.skipToEnd(); else stream.match('*/');
@@ -26,6 +27,7 @@ export const floorscriptTokens: StreamParser<LineState> = {
     if (stream.eatSpace()) return null;
     if (stream.match('//') || stream.peek() === '#') { stream.skipToEnd(); return 'comment'; }
     if (state.atLineStart && stream.match(/^[*\-•](?=\s)/)) return 'meta';
+    if (state.atLineStart && !state.attribute && stream.match(/^\.(?=\s|$|[a-z])/i)) { state.attribute = true; return 'meta'; }
     if (stream.peek() === '"') {
       stream.next();
       stream.eatWhile(char => char !== '"');
@@ -38,6 +40,7 @@ export const floorscriptTokens: StreamParser<LineState> = {
     const match = stream.match(/^[^\s"]+/);
     const word = Array.isArray(match) ? (match[0] ?? '').toLowerCase() : '';
     if (!word) { stream.next(); return null; }
+    if (state.atLineStart && state.attribute) { state.atLineStart = false; return ALL_PROP_NAMES.has(word) ? 'propertyName' : 'invalid'; }
     if (state.atLineStart) {
       state.atLineStart = false;
       const spec = keywordSpec(word);
@@ -92,8 +95,9 @@ const smartIndent = indentService.of((context, position) => {
     const text = lineNumber === current.number ? full.slice(0, position - current.from) : full;
     const code = codeOf(text);
     if (!code.trim()) continue;
-    const word = code.trim().replace(/^[*\-•]\s+/, '').split(/\s+/)[0] ?? '';
-    const spec = keywordSpec(word);
+    const body = code.trim().replace(/^[*\-•]\s+/, '');
+    // An attribute line holds no things, so the next line stays level with it.
+    const spec = /^\.(?=\s|[a-z])/i.test(body) ? undefined : keywordSpec(body.split(/\s+/)[0] ?? '');
     return indentWidth(text) + (spec && spec.children.length ? TAB : 0);
   }
   return 0;

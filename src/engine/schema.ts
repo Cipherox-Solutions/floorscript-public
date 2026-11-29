@@ -119,6 +119,7 @@ const spaceProps: readonly PropSpec[] = [
   prop('use', [{ name: 'preset', kind: 'name' }], 'Takes a preset\'s finishes, openings and items ("preset" at the top of the file); lines written here add to them, and a material written here wins.'),
   prop('top', [{ name: 'top', kind: 'choice', choices: ['grill', 'glass', 'none'] }], 'What closes it above instead of the slab or roof: grill (an iron grating, open to air and light, like a wash area), glass (a skylight) or none (open to the sky). On a double-height room it closes the top of the upper storey.'),
   prop('double', [{ name: 'floors', kind: 'count', optional: true }], 'Double height: the floor above stays open over this room (a void is left there), so it rises through both storeys. double 2 rises through two floors above. Same as  open top.'),
+  prop('open', [{ name: 'top', kind: 'choice', choices: ['top'] }], 'open top: no ceiling; the room rises into the floor above (one storey), or is open to the sky on the top floor. (open n, a line without the dot, opens a wall.)'),
   prop('raise', [length('height')], 'Raises this room\'s walls and flat roof by HEIGHT above the rest of the floor: a taller volume. (For a floor a step up or down, use level.)'),
   prop('level', [{ name: 'step', kind: 'name' }], 'This room\'s floor a step up or down from the storey: level 6in (one step up), level -6in (sunken). Furniture and the walk follow it.'),
   prop('kind', [{ name: 'kind', kind: 'choice', choices: ROOM_KINDS }], 'What the room is for; read from its name when not given ("Master bath" is a bath). Fixtures check it: a stove belongs in a kitchen.'),
@@ -287,7 +288,7 @@ const GRAMMAR: readonly KeywordSpec[] = [
   { name: 'floor', group: 'structure', doc: 'A storey inside the plot. Its spaces fill it in order: each goes to the first spot where it fits; what is left shows as open areas. Width and depth are outer sizes.', label: 'required',
     snippet: 'floor "#{Ground}" #{40ft} #{30ft}', positional: [length('width'), length('depth')],
     props: [
-      prop('wall', [{ name: 'sides', kind: 'choice', choices: [...SIDES, 'all'], optional: true }, length('thickness', true), length('height', true)], 'The outside walls: which sides (default all), their thickness (default 9in), and their height (the storey height). One line, wall all 9in 12ft, or a line each under it: sides, thickness, height.'),
+      prop('wall', [{ name: 'sides', kind: 'choice', choices: [...SIDES, 'all'], optional: true }, length('thickness', true), length('height', true)], 'The outside walls: which sides (default all), their thickness (default 9in), and their height (the storey height). One line, wall all 9in 12ft, or a line each under it: . sides, . thickness, . height.'),
       prop('inner', [length('thickness')], 'Partition thickness (default 4.5in).'),
       prop('at', [length('x'), length('y')], 'Offset from the plot corner (default: the plot setback).'),
       prop('height', [length('height')], 'Storey height for 3D (default 10ft).'),
@@ -299,7 +300,7 @@ const GRAMMAR: readonly KeywordSpec[] = [
   { name: 'basement', group: 'structure', doc: 'A storey below ground, under the floors of its building. Its spaces fill it in order: each goes to the first spot where it fits; what is left shows as open areas. Width and depth are outer sizes.', label: 'required',
     snippet: 'basement "#{Basement}" #{40ft} #{30ft}', positional: [length('width'), length('depth')],
     props: [
-      prop('wall', [{ name: 'sides', kind: 'choice', choices: [...SIDES, 'all'], optional: true }, length('thickness', true), length('height', true)], 'The outside walls: which sides (default all), their thickness (default 9in), and their height (the storey height). One line, wall all 9in 12ft, or a line each under it: sides, thickness, height.'),
+      prop('wall', [{ name: 'sides', kind: 'choice', choices: [...SIDES, 'all'], optional: true }, length('thickness', true), length('height', true)], 'The outside walls: which sides (default all), their thickness (default 9in), and their height (the storey height). One line, wall all 9in 12ft, or a line each under it: . sides, . thickness, . height.'),
       prop('inner', [length('thickness')], 'Partition thickness (default 4.5in).'),
       prop('at', [length('x'), length('y')], 'Offset from the plot corner (default: the plot setback).'),
       prop('height', [length('height')], 'Storey height for 3D (default 10ft).'),
@@ -373,8 +374,8 @@ const GRAMMAR: readonly KeywordSpec[] = [
     positional: [side(), length('width', true)], props: openingProps('door'), children: [] },
   { name: 'glass', group: 'opening', doc: 'A glass partition instead of the wall on that side (all of it, or WIDTH at OFFSET).', label: 'none', snippet: 'glass #{e}',
     positional: [side(), length('width', true)], props: openingProps('glass'), children: [] },
-  { name: 'open', group: 'opening', doc: 'Removes the wall on that side (all of it, or the width given). open top removes the ceiling: the room rises into the floor above (one storey), or is open to the sky on the top floor.', label: 'none', snippet: 'open #{e}',
-    positional: [{ name: 'side', kind: 'choice', choices: [...SIDES, 'top'] }, length('width', true)], props: openingProps('open'), children: [] },
+  { name: 'open', group: 'opening', doc: 'Removes the wall on that side (all of it, or the width given). For no ceiling, the room\'s attribute  . open top.', label: 'none', snippet: 'open #{e}',
+    positional: [{ name: 'side', kind: 'choice', choices: SIDES }, length('width', true)], props: openingProps('open'), children: [] },
   ...ITEM_GROUPS.map((group): KeywordSpec => ({
     name: group, group, label: 'none', positional: [], props: [], ...(group === 'fixtures' ? { aliases: ['appliances'] } : {}),
     doc: group === 'furniture' ? 'Furniture in this room: sofa, bed, table…' : group === 'fixtures' ? 'Fixtures and appliances in this room: kitchen counter, stove, toilet, shower…' : 'Electrical points in this room: lights, outlets, switches.',
@@ -441,6 +442,20 @@ export const isKeyword = (word: string): boolean => SPEC_BY_WORD.has(word.toLowe
 export function findProp(spec: KeywordSpec, word: string): PropSpec | undefined {
   const lower = word.toLowerCase();
   return spec.props.find(candidate => candidate.name === lower || (candidate.aliases ?? []).includes(lower));
+}
+/** Whether `word` names a thing that may sit under `spec` (a stove under a counter). */
+export const holdsChild = (spec: KeywordSpec, word: string): boolean => spec.children.includes(word.toLowerCase()) || spec.children.includes(keywordSpec(word)?.name ?? '');
+
+/**
+ * The attribute a line under `parent` sets: a line marked `.` names one; an unmarked line too, where no thing of
+ * that name may sit there (it warns). The top level has no attribute lines.
+ */
+export function attributeOf(parent: KeywordSpec, word: string, marked: boolean, firstValue?: string): PropSpec | undefined {
+  const prop = findProp(parent, word);
+  if (!prop || marked || !holdsChild(parent, word)) return prop;
+  // Unmarked and also a thing's name (open top, open n): the attribute only when its word choice follows.
+  const value = prop.values[0];
+  return value?.kind === 'choice' && !!firstValue && !!value.choices?.includes(firstValue.toLowerCase()) ? prop : undefined;
 }
 export const ALL_PROP_NAMES: ReadonlySet<string> = new Set(KEYWORDS.flatMap(spec => spec.props.flatMap(p => [p.name, ...(p.aliases ?? [])])));
 

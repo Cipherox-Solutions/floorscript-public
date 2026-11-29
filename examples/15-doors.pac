@@ -2,7 +2,7 @@
 # Every door style, with hinge, swing, height, leaf material, colour, canopy and surround.
 
 plot 80ft 44ft
-  setback 8ft
+  . setback 8ft
 
   floor "Ground" 60ft 15ft
     space "Doors" fill fill

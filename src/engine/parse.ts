@@ -17,16 +17,21 @@ export interface Statement {
   /** Last line of this statement's block, nested lines included. */
   lastLine: number;
   readonly indentWidth: number;
-  readonly label: string | null;
-  readonly labelToken: Token | null;
+  /** Its "name": on its own line, or from a `. name "…"` line under it (that line stays among its children). */
+  label: string | null;
+  labelToken: Token | null;
   readonly args: readonly Token[];
   readonly children: Statement[];
+  /** The `.` that starts an attribute line (`. width 14ft`); null on a line that is a thing of its own. */
+  readonly mark: Token | null;
 }
 
 export interface SourceTree {
   readonly statements: Statement[];
   /** The line of a /* comment that is never closed. */
   readonly unclosedComment: number | null;
+  /** What is wrong in the lines themselves: a `.` with nothing after it, a name given twice. */
+  readonly problems: readonly { readonly line: number; readonly message: string }[];
 }
 
 export interface CommentSpan { readonly start: number; readonly end: number }
@@ -68,11 +73,14 @@ export const blankOut = (line: string, spans: readonly CommentSpan[]): string =>
 
 const TAB_WIDTH = 2;
 const BULLET = /^[*\-•]\s+/;
+/** A `.` and the spaces after it: the start of an attribute line (a number like .5ft is not one). */
+export const ATTRIBUTE_MARK = /^\.(?=\s|$|[a-z])\s*/i;
 
 export function parseSource(source: string): SourceTree {
   const lines = source.split('\n');
   const root: Statement[] = [];
   const stack: Statement[] = [];
+  const problems: { line: number; message: string }[] = [];
   // A block comment begun after a statement belongs to it: lines added under the statement go after the comment.
   let open = false, openedAt = 0, holders: Statement[] = [];
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
@@ -92,6 +100,9 @@ export function parseSource(source: string): SourceTree {
     while (code[position] === ' ' || code[position] === '\t') position++;
     const bullet = BULLET.exec(code.slice(position));
     if (bullet) { indentWidth += bullet[0].length; position += bullet[0].length; }
+    const marked = ATTRIBUTE_MARK.exec(code.slice(position));
+    const mark: Token | null = marked ? { text: '.', quoted: false, line: lineIndex, start: position, end: position + 1 } : null;
+    if (marked) position += marked[0].length;
 
     const tokens: Token[] = [];
     const wordOrLabel = /"([^"]*)"?|\S+/g;
@@ -102,18 +113,24 @@ export function parseSource(source: string): SourceTree {
       tokens.push({ text: quoted ? (match[1] ?? '') : match[0], quoted, unclosed, line: lineIndex, start: match.index, end: match.index + match[0].length });
     }
     const [keywordToken, ...rest] = tokens;
-    if (!keywordToken) continue;
+    if (!keywordToken) { if (mark) problems.push({ line: lineIndex, message: 'A "." starts an attribute line: write the attribute after it (. width 14ft).' }); continue; }
     const labelToken = rest.find(token => token.quoted) ?? null;
     const statement: Statement = {
       keyword: keywordToken.text.toLowerCase(), keywordToken, line: lineIndex, lastLine: lineIndex, indentWidth,
-      label: labelToken ? labelToken.text : null, labelToken, args: rest.filter(token => token !== labelToken), children: [],
+      label: labelToken ? labelToken.text : null, labelToken, args: rest.filter(token => token !== labelToken), children: [], mark,
     };
     while (stack.length && (stack[stack.length - 1]?.indentWidth ?? -1) >= indentWidth) stack.pop();
     const parent = stack[stack.length - 1];
     (parent ? parent.children : root).push(statement);
+    // `. name "Living"` is the long form of the label on the line above.
+    if (mark && statement.keyword === 'name' && parent) {
+      if (!labelToken || statement.args.length) problems.push({ line: lineIndex, message: 'name takes one name in quotes:  . name "Living"' });
+      else if (parent.labelToken) problems.push({ line: lineIndex, message: `"${parent.keywordToken.text}" already has the name "${parent.label ?? ''}": give it once, on its line or as  . name.` });
+      else { parent.label = labelToken.text; parent.labelToken = labelToken; }
+    }
     stack.push(statement);
     for (const each of stack) each.lastLine = lineIndex;
     if (found.open) holders = [...stack];
   }
-  return { statements: root, unclosedComment: open ? openedAt : null };
+  return { statements: root, unclosedComment: open ? openedAt : null, problems };
 }

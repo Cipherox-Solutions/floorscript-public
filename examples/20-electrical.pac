@@ -2,7 +2,7 @@
 # Wall things sit on a wall at an offset, inside or out; ceiling things go where you put them.
 
 plot 50ft 40ft
-  setback 8ft
+  . setback 8ft
 
   floor "Ground" 26ft 15ft
     space "Room" fill fill

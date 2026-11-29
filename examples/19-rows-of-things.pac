@@ -2,7 +2,7 @@
 # Items along a wall in the order written, with gaps and repeats; clear sets the free space a thing wants.
 
 plot 50ft 40ft
-  setback 5ft
+  . setback 5ft
 
   floor "Ground" 28ft 16ft
     space "Office" fill fill

@@ -3,7 +3,7 @@
 
 units m
 plot 15 12
-  setback 1.5
+  . setback 1.5
 
   floor "Ground" 10 8
     space "Living" 6 4.5

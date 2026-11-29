@@ -12,7 +12,7 @@ const lines: string[] = [
   '',
   `Top level: ${DOCUMENT_SPEC.children.map(name => `\`${name}\``).join(', ')}.`,
   '',
-  'Every value on a main line can also be a line of its own under it, in any order (`stair "S"`, then `width 5ft`, `type l`).',
+  'A line under another is a thing inside it, or, starting with `.`, its attributes (`stair "S"`, then `. width 5ft`, `. type l`; several may share a line). Every value on a main line can also be such a line, in any order.',
   '',
 ];
 for (const group of Object.keys(KEYWORD_GROUP_TITLES) as KeywordGroup[]) {

@@ -4,7 +4,7 @@ Declare a house in text; get the floor plan in 2D and 3D.
 
 ```
 plot 60ft 50ft
-  setback 5ft
+  . setback 5ft
   columns 12in span 15ft
 
   floor "Ground" 40ft 32ft

@@ -5,7 +5,7 @@
  */
 import type { Compiled } from '../engine/compile.ts';
 import type { Statement } from '../engine/parse.ts';
-import { keywordSpec, type KeywordSpec } from '../engine/schema.ts';
+import { keywordSpec, type KeywordSpec, attributeOf } from '../engine/schema.ts';
 import { GROUPING, statementTitle } from './statementForm.ts';
 
 export interface BuilderHost {
@@ -57,7 +57,7 @@ export class Builder {
       for (const statement of statements) {
         const spec = keywordSpec(statement.keyword);
         // An option on its own line (width 12ft) belongs to its statement's settings.
-        if (!spec || (inside && inside.props.some(prop => prop.name === statement.keyword.toLowerCase()))) continue;
+        if (!spec || (inside && attributeOf(inside, statement.keyword, !!statement.mark, statement.args[0]?.text))) continue;
         if (GROUPING.has(spec.name) && !statement.args.length) { walk(statement.children, depth, parent, spec); continue; }
         nodes.push({ statement, spec, depth, parent });
         walk(statement.children, depth + 1, statement.line, spec);
@@ -97,6 +97,6 @@ export class Builder {
       this.selected = Number(line);
       this.host.select(this.selected);
       this.render();
-    } else if (act === 'new-plot') this.host.commit(`plot 50ft 60ft\n  setback 5ft\n  floor "Ground" 30ft 24ft\n    space "Living" fill fill\n${this.host.source()}`, 0);
+    } else if (act === 'new-plot') this.host.commit(`plot 50ft 60ft\n  . setback 5ft\n  floor "Ground" 30ft 24ft\n    space "Living" fill fill\n${this.host.source()}`, 0);
   }
 }
