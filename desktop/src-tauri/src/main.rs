@@ -69,7 +69,7 @@ async fn save_export(app: AppHandle, request: Request<'_>) -> Result<Option<Stri
         .and_then(|value| value.to_str().ok())
         .ok_or("save_export needs an x-file-name header")?;
     let extension = name.rsplit_once('.').map(|(_, extension)| extension.to_owned()).unwrap_or_default();
-    let mut dialog = app.dialog().file().set_file_name(&name);
+    let mut dialog = app.dialog().file().set_file_name(name);
     if !extension.is_empty() {
         dialog = dialog.add_filter(extension.to_uppercase(), &[extension.as_str()]);
     }

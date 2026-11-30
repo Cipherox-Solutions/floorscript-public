@@ -1,0 +1,32 @@
+# Advisories in the desktop app's Rust lockfile that have no fix on the Tauri 2 / GTK3 stack (D-0010).
+# Each one expires: on that day CI fails again and it is looked at afresh.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0429"
+ignoreUntil = 2027-03-01
+reason = "glib 0.18 VariantStrIter unsoundness: fixed in glib 0.20, which Tauri's Linux webview (gtk 0.18) cannot take; Floorscript's own code does not use VariantStrIter."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-03-01
+reason = "chrono is unmaintained (notice, no flaw); pulled in by Tauri."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0370"
+ignoreUntil = 2027-03-01
+reason = "proc-macro-error is unmaintained (notice, no flaw); a build-time macro under gtk 0.18."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+ignoreUntil = 2027-03-01
+reason = "zbus_names is unmaintained (notice, no flaw); pulled in by the dialog plugin's D-Bus portal."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+ignoreUntil = 2027-03-01
+reason = "zvariant is unmaintained (notice, no flaw); pulled in by the dialog plugin's D-Bus portal."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+ignoreUntil = 2027-03-01
+reason = "zvariant_derive is unmaintained (notice, no flaw); pulled in by the dialog plugin's D-Bus portal."

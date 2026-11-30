@@ -27,6 +27,12 @@
     "license": "Apache-2.0",
     "fileAssociations": [
       { "ext": ["pac"], "name": "Floorscript plan", "description": "Floorscript house plan", "mimeType": "text/x-floorscript", "role": "Editor" }
-    ]
+    ],
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/floorscript.desktop",
+        "files": { "/usr/share/mime/packages/floorscript.xml": "linux/floorscript-mime.xml" }
+      }
+    }
   }
 }

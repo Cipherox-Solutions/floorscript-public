@@ -60,7 +60,7 @@ npm run build:package                                # packages/floorscript/dist
 
 Problems go to stderr as `file:line: severity: message`; `lint --format github` writes CI annotations and `--format json` a report.
 
-Desktop app: `npm run desktop` (window on the dev server) and `npm run build:desktop` (installers in `desktop/src-tauri/target/release/bundle/`) need Rust and, on Linux, WebKitGTK ([Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)). Build on each OS for its installers. On Windows and Linux a double-clicked `.pac` opens in the app; on macOS the app opens and the file is then opened with 📂 (Finder's open-file event is not handled yet).
+Desktop app: `npm run desktop` (window on the dev server) and `npm run build:desktop` (installers in `desktop/src-tauri/target/release/bundle/`) need Rust and, on Linux, WebKitGTK ([Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)). Build on each OS for its installers. On Linux a double-clicked `.pac` opens in the app (the .deb registers the file type; checked); the Windows installers register `.pac` the same way (not yet checked on a Windows build); on macOS the app opens and the file is then opened with 📂 (Finder's open-file event is not handled yet).
 
 ## Site
 

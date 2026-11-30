@@ -498,6 +498,8 @@ let planPath: string | null = null;
 const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path;
 function openedPlan(opened: desktop.OpenedPlan): void {
   planPath = opened.path;
+  // A plan opened at launch replaces the first-run "Start a project" choice.
+  if (templatesDialog.open) templatesDialog.close();
   editor.replaceAll(opened.text);
   plan.fit();
   document.title = `${fileName(opened.path)} · Floorscript`;
