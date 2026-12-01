@@ -1,19 +1,20 @@
 /**
- * Spacing tips: whether the free space an item needs (to pull a chair, open a door, walk round) is there.
- * Rules of thumb; reported as `info`, never as errors. `clear LENGTH` on an item overrides its numbers.
+ * Spacing tips: whether the free space an item needs (to pull a chair, walk round) is there, as `info`; and
+ * the door rule (`DOOR_ZONE`, `rules.ts`): nothing stands in a door's swing, a `warn`. `clear LENGTH` on an
+ * item overrides its numbers.
  */
 import type { Diagnostic, Side } from './model.ts';
 import type { PlacedItem, PlacedOpening, PlacedSpace, Rect } from './layout.ts';
 import { formatDimension, type DocUnits } from './units.ts';
 import { standingRects } from './cuts.ts';
+import { baseHeight, takesRoom } from './clash.ts';
+import { DOOR_ZONE } from './rules.ts';
 
 /** A strip of floor that should be free and is not, floor coordinates. */
 export interface TightZone extends Rect { readonly line: number }
 
 const SIDES: readonly Side[] = ['n', 'e', 's', 'w'];
 const SIDE_WORD: Readonly<Record<Side, string>> = { n: 'north', e: 'east', s: 'south', w: 'west' };
-/** Doors swing and people stand: this much stays free inside every door. */
-const DOOR_CLEAR = 2.5;
 
 /** Items that belong at one another: a chair at its table is not in the way. */
 const COMPANIONS: Readonly<Record<string, readonly string[]>> = {
@@ -23,7 +24,27 @@ const COMPANIONS: Readonly<Record<string, readonly string[]>> = {
 /** Kitchen and laundry runs: two of them meeting in a corner do not block each other. */
 const RUN = new Set(['counter', 'sink', 'stove', 'dishwasher', 'fridge', 'oven', 'pantry', 'washer', 'dryer', 'laundrysink', 'freezer', 'winecooler', 'barcounter', 'wetbar']);
 /** Lie flat or hang high: nothing walks into them. */
-const flat = (placed: PlacedItem): boolean => ['rug', 'prayermat'].includes(placed.item.entry.keyword) || (placed.item.entry.elevation ?? 0) > 3 || placed.item.entry.mount !== 'floor';
+const flat = (placed: PlacedItem): boolean => !takesRoom(placed) || baseHeight(placed) > DOOR_ZONE.above;
+
+/** How deep the floor inside a door must stay free: its leaf's swing, and room to stand unless it is a reach-in closet. */
+export function doorZoneDepth(opening: PlacedOpening, room: PlacedSpace): number {
+  const swing = opening.opening.swing === 'in' ? opening.width * DOOR_ZONE.swing[opening.opening.style] : 0;
+  const behind = opening.band.horizontal ? room.clear.height : room.clear.width;
+  return behind < DOOR_ZONE.reachIn ? swing : Math.max(DOOR_ZONE.clear, swing);
+}
+
+/** The floor a door keeps free inside its room, floor coordinates; null when nothing needs to be. */
+export function doorZone(opening: PlacedOpening, room: PlacedSpace): Rect | null {
+  const band = opening.band, inner = band.innerFace, depth = doorZoneDepth(opening, room);
+  if (depth <= 0) return null;
+  return band.horizontal
+    ? { x: opening.start, y: band.inward > 0 ? inner : inner - depth, width: opening.end - opening.start, height: depth }
+    : { x: band.inward > 0 ? inner : inner - depth, y: opening.start, width: depth, height: opening.end - opening.start };
+}
+
+/** Whether a placed thing stands in a door's zone; a shower tray or a car behind its door is meant to be there. */
+export const blocksDoor = (item: PlacedItem, zone: Rect): boolean =>
+  !flat(item) && !(DOOR_ZONE.exempt as readonly string[]).includes(item.item.entry.keyword) && item.item.clearOverride !== 0 && standingRects(item).some(rect => overlap(zone, rect));
 
 const overlap = (a: Rect, b: Rect): boolean => a.x < b.x + b.width - 0.05 && b.x < a.x + a.width - 0.05 && a.y < b.y + b.height - 0.05 && b.y < a.y + a.height - 0.05;
 
@@ -102,18 +123,15 @@ export function checkClearances(spaces: readonly PlacedSpace[], items: readonly 
       const where = short.map(each => `${dim(each.free)} on the ${SIDE_WORD[each.side]} side (${each.by})`).join(', ');
       tip(item.item.line, `Tight around "${item.item.label}": ${where}; allow ${dim(Math.max(...short.map(each => each.need)))} ${rule.why}.`);
     }
-    // Nothing stands just inside a door.
+    // Nothing stands in a door's swing or just inside it.
     for (const opening of openings) {
       if (opening.spaceIndex !== spaceIndex || opening.opening.type !== 'door') continue;
-      const band = opening.band, inner = band.innerFace;
-      const zone: Rect = band.horizontal
-        ? { x: opening.start, y: band.inward > 0 ? inner : inner - DOOR_CLEAR, width: opening.end - opening.start, height: DOOR_CLEAR }
-        : { x: band.inward > 0 ? inner : inner - DOOR_CLEAR, y: opening.start, width: DOOR_CLEAR, height: opening.end - opening.start };
+      const zone = doorZone(opening, placed), depth = doorZoneDepth(opening, placed);
+      if (!zone) continue;
       for (const item of mine) {
-        // A shower tray is what a shower door opens onto, and a car what a garage door opens onto.
-        if (flat(item) || item.item.entry.keyword === 'shower' || item.item.entry.keyword === 'car' || item.item.clearOverride === 0 || !standingRects(item).some(rect => overlap(zone, rect))) continue;
+        if (!blocksDoor(item, zone)) continue;
         tight.push({ ...zone, line: item.item.line });
-        tip(item.item.line, `"${item.item.label}" stands in the way of the door on the ${SIDE_WORD[band.side]} wall of "${placed.space.label}"; keep ${dim(DOOR_CLEAR)} free inside it.`);
+        diagnostics.push({ severity: 'warn', code: 'door-zone', line: item.item.line, message: `"${item.item.label}" stands in the way of the door on the ${SIDE_WORD[opening.band.side]} wall of "${placed.space.label}": keep ${dim(depth)} free inside it${depth > DOOR_ZONE.clear ? ' (the door swings that far)' : ''}.` });
       }
     }
   });

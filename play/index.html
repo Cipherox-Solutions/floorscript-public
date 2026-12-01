@@ -8,7 +8,7 @@
 </head>
 <body data-mode="2d">
   <header class="topbar">
-    <h1><a class="home" href="/">Floorscript</a></h1>
+    <h1><a class="home" href="https://floorscript.cipherox.com/">Floorscript</a></h1>
     <span class="tagline">declare a house, see the plan</span>
     <button type="button" class="text-btn" id="templates" title="Start a blank project or from a template">＋ New</button>
     <span class="spacer"></span>
@@ -18,7 +18,7 @@
     <button type="button" class="icon-btn" id="save-file" title="Save as .pac (Ctrl+S)" aria-label="Save file">💾</button>
     <button type="button" class="icon-btn" id="share" title="Copy a link to this plan" aria-label="Copy share link">🔗</button>
     <button type="button" class="icon-btn" id="help" title="Language reference (?)" aria-label="Language reference">?</button>
-    <nav class="topbar-links" aria-label="Documentation"><a class="text-btn" href="/docs/">Docs</a><a class="text-btn" href="/examples/">Examples</a><a class="text-btn" href="https://github.com/Cipherox-Solutions/floorscript-public">Source</a></nav>
+    <nav class="topbar-links" aria-label="Documentation"><a class="text-btn" href="https://floorscript.cipherox.com/docs/">Docs</a><a class="text-btn" href="https://floorscript.cipherox.com/examples/">Examples</a><a class="text-btn" href="https://github.com/Cipherox-Solutions/floorscript-public">Source</a></nav>
   </header>
 
   <main class="workspace">
@@ -110,7 +110,7 @@
 
   <dialog id="templates-dialog" class="dialog wide" aria-labelledby="templates-title">
     <div class="dialog-head"><h2 id="templates-title">Start a project</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
-    <ul id="template-grid" class="template-grid"></ul>
+    <div id="template-grid" class="template-groups"></div>
   </dialog>
 
   <dialog id="help-dialog" class="dialog wide" aria-labelledby="help-title">
@@ -136,6 +136,7 @@
       <h3>Catalog</h3>
       <p><span id="help-catalog-count"></span> items, each on a layer you can hide: furniture, fixtures, electrical. Place with <code>against SIDE</code> (back to that wall), <code>at X Y</code>, or <code>center</code>.</p>
       <div id="help-reference"></div>
+      <p class="muted">Floorscript is free and open source (Apache-2.0). If it helps you, <a href="https://cipherox.com/support/" target="_blank" rel="noopener">support its development</a>.</p>
     </div>
   </dialog>
 

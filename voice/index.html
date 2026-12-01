@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Floorscript voice demo: talk to design a floor plan, see it in 3D.">
+  <title>Floorscript Voice</title>
+</head>
+<body class="voice-page">
+  <header class="topbar">
+    <h1><a class="home" href="/play/">Floorscript</a></h1>
+    <span class="tagline">design by voice</span>
+    <span class="spacer"></span>
+    <a class="text-btn" href="/play/">Playground</a>
+  </header>
+
+  <main class="voice-workspace">
+    <aside class="voice-panel" aria-label="Voice call">
+      <form id="key-form" class="voice-section voice-key" autocomplete="off">
+        <label for="key">ElevenLabs API key</label>
+        <div class="voice-key-row">
+          <input type="password" id="key" name="key" spellcheck="false" autocapitalize="off" placeholder="sk_…" aria-describedby="key-note">
+          <button type="button" class="text-btn" id="forget" title="Forget the key: ends the call and clears it from this tab">Forget key</button>
+        </div>
+        <p id="key-note" class="voice-note">Kept in this tab only and sent only to api.elevenlabs.io. The first call creates an agent named “FloorScript voice designer v1” on your account; calls use your ElevenLabs minutes.</p>
+      </form>
+
+      <section class="voice-section voice-call" aria-label="Call">
+        <div class="voice-call-row">
+          <button type="button" class="voice-primary" id="call">Start call</button>
+          <button type="button" class="icon-btn" id="mute" aria-pressed="false" title="Mute the microphone (M)" aria-label="Mute the microphone" disabled>🎙</button>
+          <span id="call-state" class="voice-state" data-state="idle" role="status"><span class="voice-dot" aria-hidden="true"></span><span class="voice-state-text">Not connected</span></span>
+        </div>
+        <p id="call-error" class="voice-error" role="alert" hidden></p>
+      </section>
+
+      <section class="voice-section voice-rooms" aria-labelledby="rooms-title">
+        <h2 id="rooms-title">Rooms <span class="voice-note">say a name or number</span></h2>
+        <ol id="rooms" class="voice-room-list"></ol>
+      </section>
+
+      <section class="voice-section voice-transcript" aria-labelledby="transcript-title">
+        <h2 id="transcript-title">Transcript</h2>
+        <ol id="transcript" class="voice-lines" role="log" aria-live="polite"></ol>
+        <p id="transcript-empty" class="voice-empty">Start the call, then try: “Let’s design room number 1”, “Add a bed on the north wall”, “Two chairs side by side on the east side”, “A window at the top”.</p>
+      </section>
+    </aside>
+
+    <section class="voice-view" aria-label="Plan">
+      <div class="voice-scene">
+        <div id="scene" class="scene" aria-label="3D view of the plan. Drag to orbit, right-drag to pan, wheel to zoom."></div>
+        <div id="loading" class="loading" role="status"><span class="spinner" aria-hidden="true"></span><span class="loading-text">Building the 3D view…</span></div>
+        <button type="button" class="icon-btn voice-fit" id="scene-fit" title="Show the whole plan (F)" aria-label="Show the whole plan">⤢</button>
+        <svg id="compass" class="compass" role="img"></svg>
+        <div class="voice-selection" aria-live="polite">
+          <p id="selection-hint" class="voice-selection-hint">Double-click a room, wall or piece of furniture to select it, then say “make this bigger” or “remove it”.</p>
+          <div id="selection" class="voice-selection-card" hidden>
+            <span class="voice-note">Selected</span>
+            <span id="selection-text" class="voice-selection-text"></span>
+            <button type="button" class="icon-btn" id="selection-edit" title="Show it in the plan source" aria-label="Show the selection in the plan source">✎</button>
+            <button type="button" class="icon-btn" id="selection-remove" title="Remove it (Delete)" aria-label="Remove the selection">🗑</button>
+            <button type="button" class="icon-btn" id="selection-clear" title="Let go (Esc)" aria-label="Clear the selection">✕</button>
+          </div>
+        </div>
+      </div>
+      <div class="voice-code">
+        <div class="voice-code-head">
+          <h2>Plan source</h2>
+          <span id="problem-count" class="voice-note" aria-live="polite"></span>
+          <span class="spacer"></span>
+          <button type="button" class="text-btn" id="undo" title="Undo the last change (Ctrl+Z in the editor)" disabled>↶ Undo</button>
+        </div>
+        <div id="editor" class="editor"></div>
+      </div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/voice/main.ts"></script>
+</body>
+</html>

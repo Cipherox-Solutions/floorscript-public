@@ -11,13 +11,13 @@ plot 50ft 40ft
       furniture
         sofa 3seater against w color teal style chesterfield
         armchair against ne
-        bookshelf against en
+        bookshelf against es
         coffeetable at 5ft 6ft rotate 90
         rug center size 8ft 5ft color cream style bordered
-        sidetable at 2ft 2ft from se
+        sidetable at 2ft 1.5ft from se
         sideboard
           . width 7ft
           . depth 1ft6in
-          . against s
+          . against s at 12ft
         piano upright against e at 6ft 1ft
         plant at 1ft 1ft from sw style palm

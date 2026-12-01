@@ -28,7 +28,7 @@ No coordinates and no grid: spaces fill the floor in order, each going to the fi
 
 ```
 npm ci
-npm run dev        # site on http://localhost:5173, playground on /play/
+npm run dev        # site on http://localhost:5173, playground on /play/, voice demo on /voice/
 npm run check      # strict typecheck + tests + docs drift check
 npm run build      # static site in dist/: product pages, docs, examples, playground
 ```
@@ -46,6 +46,7 @@ The language stands on its own; the tools around it are separate, and each can b
 | CLI | `floorscript lint`, `fmt`, `export --to svg\|pdf\|png\|json\|dxf` | `cli/floorscript.ts` |
 | Web component | `<floor-plan src="house.pac">` on any page, one `<script>` | `src/lib/embed.ts` |
 | Playground | the editor on the web, `/play/` | `src/app/`, `src/editor/`, `src/view3d/` |
+| Voice demo | design by talking: paste your own ElevenLabs API key, the call edits the plan and moves the 3D view (local demo, D-0013) | `src/voice/`, `/voice/` |
 | Desktop app | the playground as a Windows, macOS and Linux app that opens `.pac` files | `desktop/` (Tauri) |
 
 CLI from this checkout (the npm package installs it as `floorscript`):
@@ -64,17 +65,11 @@ Desktop app: `npm run desktop` (window on the dev server) and `npm run build:des
 
 ## Site
 
-The public site (`floorscript.cipherox.com`) is built from this repository, so it cannot drift from the language:
-
-| address | made from |
-|---|---|
-| `/`, `/how-it-works/` | `site/`: live demos that run the engine, drawings rendered at build |
-| `/docs/` | `docs/language.md` |
-| `/docs/reference/` | `src/engine/schema.ts` and the catalog |
-| `/examples/` | `examples/*.pac`, galleries written from the catalog, the playground templates |
-| `/play/` | the playground |
-
-A new keyword or attribute fails `npm test` until an example writes it: add `examples/NN-name.pac` (first comment line: title; the next: description).
+The public site ([floorscript.cipherox.com](https://floorscript.cipherox.com/)) is its own repository,
+`Cipherox-Solutions/floorscript-web`. It is built from a tagged release of this code, so its guide,
+reference and examples are made from `docs/`, `src/engine/schema.ts`, the catalog and `examples/*.pac`.
+A new keyword or attribute needs an example that writes it: add `examples/NN-name.pac` (first comment line:
+title; the next: description), or the site's check fails on the release that adds it.
 
 ## Playground
 
@@ -99,8 +94,7 @@ src/lib/       the library: lint, exports (SVG, JSON, DXF; PDF and PNG in node.t
 cli/           floorscript (lint, fmt, export), build-package, docs (reference generator)
 packages/      floorscript: the npm package's manifest; its dist is built from src/
 desktop/       the desktop app (Tauri): native open/save, .pac file association
-site/          the public site around the playground
-examples/      the plans the site shows
+examples/      the plans the site shows, one per feature
 play/          the playground page
 docs/          language.md (concepts), reference.md (generated)
 ```
@@ -108,6 +102,10 @@ docs/          language.md (concepts), reference.md (generated)
 The schema (`src/engine/schema.ts`) is the one grammar: the compiler, autocomplete, hover, the help dialog and `docs/reference.md` all read it.
 
 See [docs/language.md](docs/language.md) and [ROADMAP.md](ROADMAP.md).
+
+## Support
+
+Floorscript is free and open source. If it helps you, you can support its development at [cipherox.com/support](https://cipherox.com/support/).
 
 ## Licence
 

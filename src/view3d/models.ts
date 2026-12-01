@@ -355,6 +355,15 @@ export function modelParts(placed: PlacedItem): Part[] | null {
     case 'hood': return [soft(0, 0, w, d, 0, h * 0.28, C.chrome, 0.03), p(w * 0.12, d * 0.08, w * 0.88, d * 0.7, h * 0.28, h * 0.5, C.chrome), p(w * 0.32, 0, w * 0.68, d * 0.5, h * 0.5, h + 1.2, C.chrome), p(0.15, 0.15, w - 0.15, d - 0.15, -0.03, 0, C.dark), soft(w * 0.35, d, w * 0.65, d + 0.02, 0.08, 0.18, C.black, 0.01)];
     case 'watercooler': return [soft(0, 0, w, d, 0, 3, C.ceramic, 0.12), p(w * 0.2, d - 0.04, w * 0.8, d + 0.02, 1.7, 2.6, C.dark), post(w * 0.38, d + 0.04, 0.05, 2.3, 2.45, 0x3a76c4), post(w * 0.62, d + 0.04, 0.05, 2.3, 2.45, 0xc0443a), p(w * 0.14, d * 0.14, w * 0.86, d * 0.86, 3, h, C.water, { round: true, opacity: 0.55 })];
     case 'car': return car(w, d);
+    case 'bay': return [p(0, 0, 0.33, d, 0, 0.02, C.white), p(w - 0.33, 0, w, d, 0, 0.02, C.white), p(0.33, 0, w - 0.33, 0.33, 0, 0.02, C.white)];
+    case 'checkout': return [soft(0, 0, w, d, 0, h - 0.1, C.white, 0.08), p(-0.05, -0.05, w + 0.05, d + 0.05, h - 0.1, h, C.dark),
+      p(w * 0.1, d * 0.2, w * 0.45, d * 0.8, h, h + 0.05, C.black), soft(w * 0.6, d * 0.25, w * 0.8, d * 0.6, h, h + 0.9, C.dark, 0.04)];
+    case 'gondola': return [p(w * 0.02, d * 0.46, w * 0.98, d * 0.54, 0, h, C.chrome), p(0, 0, w, d, 0, 0.4, C.dark),
+      ...Array.from({ length: 4 }, (_, i) => 0.9 + i * (h - 1.1) / 3).flatMap(y => [0, 1].map(back => p(0.05, back ? d * 0.54 : 0.05, w - 0.05, back ? d - 0.05 : d * 0.46, y, y + 0.06, C.white))),
+      ...Array.from({ length: 3 }, (_, i) => 1.0 + i * (h - 1.1) / 3).flatMap((y, row) => [0, 1].map(back => p(0.15, back ? d * 0.6 : 0.15, w - 0.15, back ? d - 0.15 : d * 0.4, y, y + 0.7, [C.terracotta, C.navy, C.lightLeaf][row] ?? C.linen)))];
+    case 'rack': return [post(0.15, d / 2, 0.06, 0, h, C.chrome), post(w - 0.15, d / 2, 0.06, 0, h, C.chrome), p(0.1, d / 2 - 0.04, w - 0.1, d / 2 + 0.04, h - 0.1, h, C.chrome),
+      ...Array.from({ length: count(w - 0.6, 0.35) }, (_, i) => 0.3 + i * (w - 0.6) / count(w - 0.6, 0.35)).map((x, i) => soft(x, 0.15, x + 0.28, d - 0.15, h - 2.8, h - 0.2, [C.navy, C.fabric, C.terracotta, C.linen][i % 4] ?? C.fabric, 0.05))];
+    case 'display': return [soft(0, 0, w, d, 0, h - 1.1, C.white, 0.05), p(0.05, 0.05, w - 0.05, d - 0.05, h - 1.1, h - 0.06, C.mirror, { opacity: 0.35 }), p(0, 0, w, d, h - 0.06, h, C.mirror, { opacity: 0.45 })];
     default: return null;
   }
 }

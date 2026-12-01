@@ -26,6 +26,9 @@ export interface Statement {
   readonly mark: Token | null;
 }
 
+/** Whether `inner` is written somewhere under `outer`. */
+export const holds = (outer: Statement, inner: Statement): boolean => outer.children.some(child => child === inner || holds(child, inner));
+
 export interface SourceTree {
   readonly statements: Statement[];
   /** The line of a /* comment that is never closed. */

@@ -82,13 +82,15 @@ Building columns, shared by every floor: placed on the base floor's wall junctio
 | `span` | SPAN | Longest wall run without a column. |
 | `base` | FLOOR | Floor whose walls place the columns (default: the first). |
 | `maxspan` | SPAN | Longest slab span between supports before the structure check warns (default 16ft). |
+| `grid` | X Y | A regular grid instead: a column at every crossing, X apart east–west and Y north–south (default X), evened out to end on the outside walls. Beams run on the grid lines, so slabs may span the grid. Crossings in a stair, escalator, ramp or lift are left out. Grid lines are numbered 1, 2, 3… west to east and lettered A, B, C… north to south (no I or O); a crossing is B3. |
 
-### `column ["NAME"] X Y`
+### `column ["NAME"] [X] [Y]`
 
-One column (pillar) at x y, on every floor. Give it a name to run beams to it.
+One column (pillar) at x y, on every floor. Give it a name to run beams to it. Without x y, a size resizes grid columns by name: "B3" one crossing, "B" or "3" a whole grid line (a later line wins).
 
 | option | values | |
 |---|---|---|
+| `size` | SIZE | Its own size instead of the building's column size: a larger column where loads are high. |
 | `from` | `plot` `building` | Where x y are measured from: the plot corner (default) or the building's corner. |
 
 ### `beam FROM COLUMN TO COLUMN`
@@ -107,9 +109,11 @@ A storey inside the plot. Its spaces fill it in order: each goes to the first sp
 | `height` | HEIGHT | Storey height for 3D (default 10ft). |
 | `cladding` | `wood` `concrete` `stone` `plaster` `brick` `glass` `metal` `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Outside finish of the exterior walls, and its colour. |
 | `shape` | `rectangle` `plot` | plot: follow the plot outline, inset by the setbacks (angled walls on an irregular plot). |
+| `use` | FLOOR | Takes the named floor of this building as its preset: its size, settings and every room, stair and void. Settings and size written here win; a room written here with the same name overrides that room (with no size, it keeps the room and adds its lines); remove "NAME" leaves one out. |
+| `repeat` | STOREYS | Stacks this floor N times: the copies above it take its lines and are named on from its name (L2 repeat 3 = L2, L3, L4). |
 | `cantilever` | — | What reaches past the floor below hangs on an engineered frame (steel, or a truss in its walls): up to 12ft needs no columns under it. |
 
-Inside: `space`, `stair`, `void`, `balcony`, `block`, `roof`.
+Inside: `space`, `stair`, `void`, `balcony`, `block`, `roof`, `remove`.
 
 ### `basement "NAME" WIDTH DEPTH`
 
@@ -123,8 +127,14 @@ A storey below ground, under the floors of its building. Its spaces fill it in o
 | `height` | HEIGHT | Storey height for 3D (default 10ft). |
 | `cladding` | `wood` `concrete` `stone` `plaster` `brick` `glass` `metal` `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Outside finish of the exterior walls, and its colour. |
 | `shape` | `rectangle` `plot` | plot: follow the plot outline, inset by the setbacks (angled walls on an irregular plot). |
+| `use` | FLOOR | Takes the named floor of this building as its preset: its size, settings and every room, stair and void. Settings and size written here win; a room written here with the same name overrides that room (with no size, it keeps the room and adds its lines); remove "NAME" leaves one out. |
+| `repeat` | STOREYS | Stacks this floor N times: the copies above it take its lines and are named on from its name (L2 repeat 3 = L2, L3, L4). |
 
-Inside: `space`, `stair`, `void`, `balcony`, `block`, `roof`.
+Inside: `space`, `stair`, `void`, `balcony`, `block`, `roof`, `remove`.
+
+### `remove "NAME"`
+
+In a floor that uses another (use "L2"): leaves out that floor’s room, stair, void, balcony or block of this name.
 
 ### `block ["NAME"] [WIDTH] [DEPTH]`
 
@@ -507,18 +517,19 @@ Also written: `room`.
 | `open` | `top` | open top: no ceiling; the room rises into the floor above (one storey), or is open to the sky on the top floor. (open n, a line without the dot, opens a wall.) |
 | `raise` | HEIGHT | Raises this room's walls and flat roof by HEIGHT above the rest of the floor: a taller volume. (For a floor a step up or down, use level.) |
 | `level` | STEP | This room's floor a step up or down from the storey: level 6in (one step up), level -6in (sunken). Furniture and the walk follow it. |
-| `kind` | `kitchen` `bath` `bedroom` `living` `dining` `garage` `laundry` `office` `closet` `hall` `store` `other` | What the room is for; read from its name when not given ("Master bath" is a bath). Fixtures check it: a stove belongs in a kitchen. |
+| `kind` | `kitchen` `bath` `bedroom` `living` `dining` `garage` `laundry` `office` `closet` `hall` `store` `retail` `food` `plant` `lift` `other` | What the room is for; read from its name when not given ("Master bath" is a bath). Fixtures check it: a stove belongs in a kitchen. |
 
 Inside: `finish`, `wall`, `halfwall`, `ledge`, `roof`, `window`, `door`, `open`, `glass`, `furniture`, `fixtures`, `electrical`.
 
 ### `stair "NAME" [WIDTH] [DEPTH]`
 
-A stair: straight, L, U or spiral. Risers come from the storey height (at most 7¾″ each, treads at least 10″); a stair too short for its climb is flagged.
+A stair: straight, L, U, spiral, an escalator or a ramp. Risers come from the storey height (at most 7¾″ each, treads at least 10″); a stair or ramp too short for its climb is flagged.
 
 | option | values | |
 |---|---|---|
 | `up` | `n` `s` `e` `w` | Direction of travel going up (the first flight). |
-| `type` | `straight` `l` `u` `spiral` | Shape: straight (default), l (quarter turn with a landing), u (half turn), spiral. |
+| `type` | `straight` `l` `u` `spiral` `escalator` `ramp` | Shape: straight (default), l (quarter turn with a landing), u (half turn), spiral, escalator (a 30° moving stair with a level run at each end and glass balustrades; it needs the climb × 1.73 plus 16ft of length, 4 to 5½ft wide), or ramp (a slope up one storey, level 5ft at each end, metal rails on its open sides; see for). |
+| `for` | `people` `cars` | Who a ramp is for: people (default: at most 1:12, a 5ft rest landing after every 2ft6in of rise, 3ft wide) or cars (at most 1:6, an 8ft transition at half the slope at each end when steeper than 1:8, 10ft wide per lane). Its slope comes from its length. |
 | `steps` | STEPS | Number of risers (default: the storey height ÷ 7¾″). |
 | `turn` | `start` `end` | Where an L stair turns: at the end (default, near the top) or at the start. |
 | `hand` | `right` `left` | Which way an L, U or curved stair turns going up (default right). |
@@ -572,7 +583,7 @@ Outdoor space: a railing instead of an exterior wall, deck finish. With outside 
 | `top` | `grill` `glass` `none` | What closes it above instead of the slab or roof: grill (an iron grating, open to air and light, like a wash area), glass (a skylight) or none (open to the sky). On a double-height room it closes the top of the upper storey. |
 | `open` | `top` | open top: no ceiling; the room rises into the floor above (one storey), or is open to the sky on the top floor. (open n, a line without the dot, opens a wall.) |
 | `level` | STEP | This room's floor a step up or down from the storey: level 6in (one step up), level -6in (sunken). Furniture and the walk follow it. |
-| `kind` | `kitchen` `bath` `bedroom` `living` `dining` `garage` `laundry` `office` `closet` `hall` `store` `other` | What the room is for; read from its name when not given ("Master bath" is a bath). Fixtures check it: a stove belongs in a kitchen. |
+| `kind` | `kitchen` `bath` `bedroom` `living` `dining` `garage` `laundry` `office` `closet` `hall` `store` `retail` `food` `plant` `lift` `other` | What the room is for; read from its name when not given ("Master bath" is a bath). Fixtures check it: a stove belongs in a kitchen. |
 
 Inside: `finish`, `wall`, `halfwall`, `window`, `door`, `open`, `glass`, `furniture`, `fixtures`, `electrical`.
 
@@ -722,6 +733,7 @@ Sofa; its back goes against the wall you name. A sectional is L-shaped. Default 
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `classic` `lshape` `lshapeleft` `ushape` `loveseat` `chesterfield` `modern` | Its look: classic (arms and a back), lshape (L-shaped, the chaise on the right), lshapeleft (L-shaped, the chaise on the left), ushape (U-shaped, seats on three sides), loveseat (two seats), chesterfield (deep buttoned, arms as high as the back), modern (low and armless, on thin legs). |
 
@@ -741,6 +753,7 @@ Reclining armchair. Default 3ft × 3.2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `ottoman [WIDTH] [DEPTH]`
@@ -759,6 +772,7 @@ Ottoman or pouf. Default 2ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `sideboard [WIDTH] [DEPTH]`
@@ -777,6 +791,7 @@ Sideboard or console. Default 6ft × 1.6ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `bench [WIDTH] [DEPTH]`
@@ -795,6 +810,7 @@ Bench. Default 4ft × 1.4ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `crib [WIDTH] [DEPTH]`
@@ -813,6 +829,7 @@ Baby crib. Default 2.5ft × 4.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `bunkbed [WIDTH] [DEPTH]`
@@ -831,6 +848,7 @@ Bunk bed. Default 3.5ft × 6.7ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `shelving [WIDTH] [DEPTH]`
@@ -849,6 +867,7 @@ Open shelving; `fill` width makes a full wall of it. Default 4ft × 1.2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `armchair [WIDTH] [DEPTH]`
@@ -867,6 +886,7 @@ Single armchair. Default 2.8ft × 2.8ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `classic` `wingback` `modern` | Its look: classic (arms and a back), wingback (a tall back with side wings), modern (a shell on thin legs). |
 
@@ -886,6 +906,7 @@ Bed; the headboard goes against the wall you name. Default 5ft × 6.67ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `classic` `platform` `canopy` `storage` | Its look: classic (frame and headboard), platform (a low platform), canopy (four posts and a frame above), storage (drawers in the base). |
 
@@ -905,6 +926,7 @@ Bedside table. Default 1.6ft × 1.4ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `wardrobe [WIDTH] [DEPTH]`
@@ -923,6 +945,7 @@ Wardrobe, drawers and hanging; `wardrobe fill against e` turns the whole wall in
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `fronts` | `door` `doors` `glass` `mirror` `hanging` `drawers` `open` `shoes` `carousel` `blank` | The wardrobe, bay by bay from left to right as you face it: door, doors (a pair), glass, mirror, hanging (a rail of clothes, a drawer and shoes), drawers, open (shelves), shoes, carousel (round turning shelves, for an end) or blank. Without it, a door about every 2ft. |
 | `loft` | HEIGHT | Cupboards above, to the top: the wardrobe stops at door height (7ft) and a second row of doors HEIGHT tall (default 2ft) runs over it, across any door it is cut around. |
@@ -944,6 +967,7 @@ Chest of drawers. Default 5ft × 1.6ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `desk [WIDTH] [DEPTH]`
@@ -962,6 +986,7 @@ Desk. Default 4ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `simple` `drawers` `lshape` | Its look: simple (a plain top), drawers (with a drawer unit), lshape (an L-shaped desk). |
 
@@ -981,6 +1006,7 @@ Single chair. Default 1.6ft × 1.6ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `dining` `lounge` `office` `stool` | Its look: dining (upright chair), lounge (low lounge chair), office (on a central post), stool (a round seat, no back). |
 
@@ -1000,6 +1026,7 @@ Dining table, drawn with its chairs. Default 6ft × 3ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `wood` `glass` `marble` `round` | Its look: wood (wooden top), glass (glass top), marble (marble top), round (round, four chairs). |
 
@@ -1019,6 +1046,7 @@ Low table in front of a sofa. Default 4ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `block` `round` `oval` `glass` `nesting` `storage` | Its look: block (a wooden block), round (round), oval (oval), glass (glass top), nesting (two tables, one under the other), storage (with a shelf below). |
 
@@ -1038,6 +1066,7 @@ TV console. Default 5ft × 1.4ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `console` `large` `stand` `wall` | Its look: console (screen on a low console), large (a big screen on a wide console), stand (screen on a slim stand), wall (screen hung on the wall, no furniture). |
 
@@ -1057,6 +1086,7 @@ Bookshelf. Default 3ft × 1ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `sidetable [WIDTH] [DEPTH]`
@@ -1075,6 +1105,7 @@ Small table beside a sofa or chair. Default 1.8ft × 1.8ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `stool [WIDTH] [DEPTH]`
@@ -1093,6 +1124,7 @@ Stool at a counter or breakfast bar. Default 1.3ft × 1.3ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `beanbag [WIDTH] [DEPTH]`
@@ -1111,6 +1143,7 @@ Bean bag seat. Default 3ft × 3ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `floorlamp [WIDTH] [DEPTH]`
@@ -1129,6 +1162,7 @@ Standing lamp. Default 1.3ft × 1.3ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `fireplace [WIDTH] [DEPTH]`
@@ -1147,6 +1181,7 @@ Fireplace or electric fire with its mantel. Default 5ft × 1.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `classic` `modern` | Its look: classic (with a mantel), modern (a long low flame in a dark surround). |
 
@@ -1166,6 +1201,7 @@ Fish tank on a stand. Default 4ft × 1.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `piano [SIZE]`
@@ -1184,6 +1220,7 @@ Piano: upright against a wall, or a grand. Default 4.9ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `pooltable [WIDTH] [DEPTH]`
@@ -1202,6 +1239,7 @@ Billiards table; keep about 5ft clear round it. Default 8ft × 4.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `pingpong [WIDTH] [DEPTH]`
@@ -1220,6 +1258,7 @@ Table tennis table. Default 9ft × 5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `swing [WIDTH] [DEPTH]`
@@ -1238,6 +1277,7 @@ Indoor or verandah swing (jhoola). Default 5ft × 2.2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `shoerack [WIDTH] [DEPTH]`
@@ -1256,6 +1296,7 @@ Shoe cabinet by the entrance. Default 3ft × 1.2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `coatrack [WIDTH] [DEPTH]`
@@ -1274,6 +1315,7 @@ Coat and hat stand. Default 1.5ft × 1.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `dressingtable [WIDTH] [DEPTH]`
@@ -1292,6 +1334,7 @@ Dressing table with a mirror. Default 3.5ft × 1.6ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `mirror [WIDTH] [DEPTH]`
@@ -1310,6 +1353,7 @@ Full length mirror. Default 2ft × 0.6ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `standing` `wall` | Its look: standing (free-standing, full length), wall (hung on the wall). |
 
@@ -1329,6 +1373,7 @@ Desk chair on castors. Default 2.1ft × 2.1ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `filecabinet [WIDTH] [DEPTH]`
@@ -1347,6 +1392,7 @@ Filing cabinet. Default 1.5ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `toybox [WIDTH] [DEPTH]`
@@ -1365,6 +1411,7 @@ Toy chest. Default 3ft × 1.6ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `treadmill [WIDTH] [DEPTH]`
@@ -1383,6 +1430,7 @@ Running machine. Default 2.8ft × 6.2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `exercisebike [WIDTH] [DEPTH]`
@@ -1401,6 +1449,7 @@ Exercise bike. Default 2ft × 3.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `weightbench [WIDTH] [DEPTH]`
@@ -1419,6 +1468,7 @@ Bench with a bar and weights. Default 4.5ft × 4.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `prayermat [WIDTH] [DEPTH]`
@@ -1437,6 +1487,7 @@ Prayer mat. Default 2.2ft × 3.8ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `stairshelves [WIDTH] [DEPTH]`
@@ -1455,6 +1506,7 @@ Shelves built to the slope under a stair: put it in the stair. Default 8ft × 1.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `planterbox [WIDTH] [DEPTH]`
@@ -1473,6 +1525,7 @@ A long planter with greenery, by a door or along a porch. Default 4ft × 1.4ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `painting [WIDTH] [DEPTH]`
@@ -1491,6 +1544,7 @@ A picture on the wall: landscape, portrait or a gallery of three. Default 4ft ×
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `landscape` `portrait` `gallery` | Its look: landscape (one wide picture), portrait (one tall picture), gallery (a row of three frames). |
 
@@ -1510,6 +1564,7 @@ Rug. Default 8ft × 5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `plain` `bordered` `striped` | Its look: plain (one colour), bordered (with a border), striped (striped). |
 
@@ -1529,6 +1584,7 @@ Potted plant. Default 1.6ft × 1.6ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `bush` `palm` | Its look: bush (a leafy bush), palm (a tall palm). |
 
@@ -1540,7 +1596,7 @@ Fixtures and appliances in this room: kitchen counter, stove, toilet, shower…
 
 Also written: `appliances`.
 
-Inside: `counter`, `island`, `stove`, `fridge`, `sink`, `toilet`, `vanity`, `shower`, `tub`, `washer`, `uppercabinet`, `pantry`, `dishwasher`, `barcounter`, `freezer`, `oven`, `microwave`, `winecooler`, `watercooler`, `wetbar`, `dryer`, `laundrysink`, `ironingboard`, `dryingrack`, `waterheater`, `basin`, `bidet`, `towelrail`, `jacuzzi`, `trashbin`, `car`, `hood`.
+Inside: `counter`, `island`, `stove`, `fridge`, `sink`, `toilet`, `vanity`, `shower`, `tub`, `washer`, `uppercabinet`, `pantry`, `dishwasher`, `barcounter`, `freezer`, `oven`, `microwave`, `winecooler`, `watercooler`, `wetbar`, `dryer`, `laundrysink`, `ironingboard`, `dryingrack`, `waterheater`, `basin`, `bidet`, `towelrail`, `jacuzzi`, `trashbin`, `car`, `bay`, `checkout`, `gondola`, `rack`, `display`, `hood`.
 
 ### `counter [WIDTH] [DEPTH]`
 
@@ -1558,6 +1614,7 @@ Kitchen counter run with base cabinets. Default 8ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `fronts` | `door` `doors` `drawers` `open` `glass` `oven` `microwave` `vent` `blank` | The cabinet front, bay by bay from left to right as you face it: door, doors (a pair), drawers, open (shelves), glass, oven, microwave, vent (a stove exhaust hidden in the cupboard) or blank. Without it, a door about every 2ft. |
 | `style` | `flat` `shaker` `slatted` | Its look: flat (plain fronts), shaker (framed fronts with a recessed middle), slatted (fronts with vertical grooves). |
@@ -1580,6 +1637,7 @@ Kitchen island. Default 6ft × 3ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `fronts` | `door` `doors` `drawers` `open` `glass` `oven` `microwave` `vent` `blank` | The cabinet front, bay by bay from left to right as you face it: door, doors (a pair), drawers, open (shelves), glass, oven, microwave, vent (a stove exhaust hidden in the cupboard) or blank. Without it, a door about every 2ft. |
 | `style` | `flat` `shaker` `slatted` | Its look: flat (plain fronts), shaker (framed fronts with a recessed middle), slatted (fronts with vertical grooves). |
@@ -1602,6 +1660,7 @@ Cooktop / range. Default 2.5ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `fridge [SIZE]`
@@ -1620,6 +1679,7 @@ Refrigerator, anywhere: single, double (freezer on top), sidebyside (two doors),
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `sink [WIDTH] [DEPTH]`
@@ -1638,6 +1698,7 @@ Kitchen sink in a counter. Default 2.5ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `toilet [WIDTH] [DEPTH]`
@@ -1656,6 +1717,7 @@ Toilet; the tank goes against the wall. Default 1.7ft × 2.4ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `vanity [SIZE]`
@@ -1674,6 +1736,7 @@ Bathroom vanity with one basin, or double. Default 3ft × 1.8ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `framed` `backlit` `round` `plain` | Its look: framed (cabinet and a framed mirror), backlit (floating, the mirror lit from behind), round (cabinet and a round mirror), plain (no mirror). |
 
@@ -1693,6 +1756,7 @@ Shower tray. Default 3ft × 3ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `tub [SIZE]`
@@ -1711,6 +1775,7 @@ Bathtub: standard, freestanding or corner. Default 5ft × 2.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `washer [WIDTH] [DEPTH]`
@@ -1729,6 +1794,7 @@ Washer and dryer. Default 2.5ft × 2.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `uppercabinet [WIDTH] [DEPTH]`
@@ -1747,6 +1813,7 @@ Wall cabinets above a counter (drawn dashed in plan); `fill` width runs the whol
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `fronts` | `door` `doors` `drawers` `open` `glass` `oven` `microwave` `vent` `blank` | The cabinet front, bay by bay from left to right as you face it: door, doors (a pair), drawers, open (shelves), glass, oven, microwave, vent (a stove exhaust hidden in the cupboard) or blank. Without it, a door about every 2ft. |
 | `style` | `flat` `shaker` `slatted` | Its look: flat (plain fronts), shaker (framed fronts with a recessed middle), slatted (fronts with vertical grooves). |
@@ -1769,6 +1836,7 @@ Tall pantry or oven cabinet. Default 2.5ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `fronts` | `door` `doors` `drawers` `open` `glass` `oven` `microwave` `vent` `blank` | The cabinet front, bay by bay from left to right as you face it: door, doors (a pair), drawers, open (shelves), glass, oven, microwave, vent (a stove exhaust hidden in the cupboard) or blank. Without it, a door about every 2ft. |
 | `style` | `flat` `shaker` `slatted` | Its look: flat (plain fronts), shaker (framed fronts with a recessed middle), slatted (fronts with vertical grooves). |
@@ -1791,6 +1859,7 @@ Dishwasher under the counter. Default 2ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `barcounter [WIDTH] [DEPTH]`
@@ -1809,6 +1878,7 @@ Raised counter to eat or serve at; put stools along it. Default 6ft × 1.8ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 Inside: `stove`, `sink`, `dishwasher`, `microwave`, `oven`, `hood`, `fridge`, `winecooler`, `washer`, `dryer`, `laundrysink`, `basin`, `trashbin`.
@@ -1829,6 +1899,7 @@ Chest or upright freezer. Default 2.5ft × 2.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `oven [WIDTH] [DEPTH]`
@@ -1847,6 +1918,7 @@ Built-in oven in a tall cabinet. Default 2.5ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `microwave [WIDTH] [DEPTH]`
@@ -1865,6 +1937,7 @@ Microwave on a shelf above the counter. Default 2ft × 1.4ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `winecooler [WIDTH] [DEPTH]`
@@ -1883,6 +1956,7 @@ Under-counter drinks or wine cooler. Default 2ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `watercooler [WIDTH] [DEPTH]`
@@ -1901,6 +1975,7 @@ Water cooler or dispenser. Default 1.2ft × 1.2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `wetbar [WIDTH] [DEPTH]`
@@ -1919,6 +1994,7 @@ Bar cabinet with a small sink. Default 5ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `dryer [WIDTH] [DEPTH]`
@@ -1937,6 +2013,7 @@ Clothes dryer. Default 2.5ft × 2.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `laundrysink [WIDTH] [DEPTH]`
@@ -1955,6 +2032,7 @@ Deep sink for washing by hand. Default 2ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `ironingboard [WIDTH] [DEPTH]`
@@ -1973,6 +2051,7 @@ Ironing board. Default 4.5ft × 1.3ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `dryingrack [WIDTH] [DEPTH]`
@@ -1991,6 +2070,7 @@ Clothes drying rack. Default 4ft × 2.2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `waterheater [WIDTH] [DEPTH]`
@@ -2009,6 +2089,7 @@ Geyser or water heater tank. Default 1.8ft × 1.8ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `basin [WIDTH] [DEPTH]`
@@ -2027,6 +2108,7 @@ Hand wash basin. Default 1.8ft × 1.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 | `style` | `pedestal` `wall` `counter` `plain` | Its look: pedestal (on a pedestal, a mirror over it), wall (hung on the wall, with a mirror), counter (a bowl on a wooden shelf, a round mirror), plain (no mirror). |
 
@@ -2046,6 +2128,7 @@ Bidet. Default 1.4ft × 2ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `towelrail [WIDTH] [DEPTH]`
@@ -2064,6 +2147,7 @@ Towel rail on the wall. Default 2ft × 0.4ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `jacuzzi [WIDTH] [DEPTH]`
@@ -2082,6 +2166,7 @@ Hot tub or jacuzzi. Default 6.5ft × 6.5ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `trashbin [WIDTH] [DEPTH]`
@@ -2100,6 +2185,7 @@ Bin. Default 1.1ft × 1.1ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `car [WIDTH] [DEPTH]`
@@ -2118,6 +2204,102 @@ A parked car: on a driveway, parking bay, porch or patio, or in a garage’s fix
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
+| `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
+
+### `bay [WIDTH] [DEPTH]`
+
+A painted parking bay, 9 × 18ft; its front opens onto the drive aisle. Rows: bay against n align start count 10, and a car on it. Default 9ft × 18ft.
+
+| option | values | |
+|---|---|---|
+| `against` | `n` `s` `e` `w` `ne` `nw` `se` `sw` `en` `es` `wn` `ws` | Puts its back against that wall, centred; add "at" to slide it along. A corner (ne, en, sw…) pushes it into that corner: the first letter is the wall at its back, the second the end it goes to (ne: back to the north wall, in the east corner). |
+| `at` | X Y | With against: offset along the wall, then (optionally) how far out from it. Alone: x y from the room's inside top-left corner (or the corner named with "from"). |
+| `from` | `nw` `ne` `sw` `se` | The corner "at" is measured from: x in from its side, y from its end. nw (the top-left, default), ne, sw or se:  at 3ft 3ft from se  stands 3ft in from the bottom-right. |
+| `center` | — | Centre of the room. |
+| `rotate` | `0` `90` `180` `270` | Turn clockwise; 0 = back to the north. |
+| `size` | WIDTH DEPTH | Width and depth. |
+| `align` | `start` `center` `end` | With against: line up along that wall in the order written. start: from the north or west end; end: from the other end; center: the group centred together. |
+| `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
+| `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
+| `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
+| `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
+
+### `checkout [WIDTH] [DEPTH]`
+
+A checkout or cash counter with a till; the cashier stands at its back. Default 6ft × 3ft.
+
+| option | values | |
+|---|---|---|
+| `against` | `n` `s` `e` `w` `ne` `nw` `se` `sw` `en` `es` `wn` `ws` | Puts its back against that wall, centred; add "at" to slide it along. A corner (ne, en, sw…) pushes it into that corner: the first letter is the wall at its back, the second the end it goes to (ne: back to the north wall, in the east corner). |
+| `at` | X Y | With against: offset along the wall, then (optionally) how far out from it. Alone: x y from the room's inside top-left corner (or the corner named with "from"). |
+| `from` | `nw` `ne` `sw` `se` | The corner "at" is measured from: x in from its side, y from its end. nw (the top-left, default), ne, sw or se:  at 3ft 3ft from se  stands 3ft in from the bottom-right. |
+| `center` | — | Centre of the room. |
+| `rotate` | `0` `90` `180` `270` | Turn clockwise; 0 = back to the north. |
+| `size` | WIDTH DEPTH | Width and depth. |
+| `align` | `start` `center` `end` | With against: line up along that wall in the order written. start: from the north or west end; end: from the other end; center: the group centred together. |
+| `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
+| `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
+| `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
+| `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
+
+### `gondola [WIDTH] [DEPTH]`
+
+Free-standing double-sided shop shelving; rows of them with count make the aisles. Default 8ft × 4ft.
+
+| option | values | |
+|---|---|---|
+| `against` | `n` `s` `e` `w` `ne` `nw` `se` `sw` `en` `es` `wn` `ws` | Puts its back against that wall, centred; add "at" to slide it along. A corner (ne, en, sw…) pushes it into that corner: the first letter is the wall at its back, the second the end it goes to (ne: back to the north wall, in the east corner). |
+| `at` | X Y | With against: offset along the wall, then (optionally) how far out from it. Alone: x y from the room's inside top-left corner (or the corner named with "from"). |
+| `from` | `nw` `ne` `sw` `se` | The corner "at" is measured from: x in from its side, y from its end. nw (the top-left, default), ne, sw or se:  at 3ft 3ft from se  stands 3ft in from the bottom-right. |
+| `center` | — | Centre of the room. |
+| `rotate` | `0` `90` `180` `270` | Turn clockwise; 0 = back to the north. |
+| `size` | WIDTH DEPTH | Width and depth. |
+| `align` | `start` `center` `end` | With against: line up along that wall in the order written. start: from the north or west end; end: from the other end; center: the group centred together. |
+| `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
+| `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
+| `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
+| `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
+
+### `rack [WIDTH] [DEPTH]`
+
+A rail of hanging clothes on a stand. Default 4ft × 2ft.
+
+| option | values | |
+|---|---|---|
+| `against` | `n` `s` `e` `w` `ne` `nw` `se` `sw` `en` `es` `wn` `ws` | Puts its back against that wall, centred; add "at" to slide it along. A corner (ne, en, sw…) pushes it into that corner: the first letter is the wall at its back, the second the end it goes to (ne: back to the north wall, in the east corner). |
+| `at` | X Y | With against: offset along the wall, then (optionally) how far out from it. Alone: x y from the room's inside top-left corner (or the corner named with "from"). |
+| `from` | `nw` `ne` `sw` `se` | The corner "at" is measured from: x in from its side, y from its end. nw (the top-left, default), ne, sw or se:  at 3ft 3ft from se  stands 3ft in from the bottom-right. |
+| `center` | — | Centre of the room. |
+| `rotate` | `0` `90` `180` `270` | Turn clockwise; 0 = back to the north. |
+| `size` | WIDTH DEPTH | Width and depth. |
+| `align` | `start` `center` `end` | With against: line up along that wall in the order written. start: from the north or west end; end: from the other end; center: the group centred together. |
+| `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
+| `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
+| `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
+| `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
+
+### `display [WIDTH] [DEPTH]`
+
+A glass-topped display counter. Default 4ft × 2ft.
+
+| option | values | |
+|---|---|---|
+| `against` | `n` `s` `e` `w` `ne` `nw` `se` `sw` `en` `es` `wn` `ws` | Puts its back against that wall, centred; add "at" to slide it along. A corner (ne, en, sw…) pushes it into that corner: the first letter is the wall at its back, the second the end it goes to (ne: back to the north wall, in the east corner). |
+| `at` | X Y | With against: offset along the wall, then (optionally) how far out from it. Alone: x y from the room's inside top-left corner (or the corner named with "from"). |
+| `from` | `nw` `ne` `sw` `se` | The corner "at" is measured from: x in from its side, y from its end. nw (the top-left, default), ne, sw or se:  at 3ft 3ft from se  stands 3ft in from the bottom-right. |
+| `center` | — | Centre of the room. |
+| `rotate` | `0` `90` `180` `270` | Turn clockwise; 0 = back to the north. |
+| `size` | WIDTH DEPTH | Width and depth. |
+| `align` | `start` `center` `end` | With against: line up along that wall in the order written. start: from the north or west end; end: from the other end; center: the group centred together. |
+| `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
+| `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
+| `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ### `hood [WIDTH] [DEPTH]`
@@ -2136,6 +2318,7 @@ Range hood over the stove. Default 3ft × 1.6ft.
 | `gap` | GAP | With against: space before it, from the corner for the first item on that wall, from the item before it for the rest. |
 | `count` | COUNT | Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3. |
 | `clear` | SPACE | Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off. |
+| `overlap` | `ok` | overlap ok: it stands in or over another item on purpose, so that overlap is not warned about. |
 | `color` | `white` `ivory` `cream` `beige` `greige` `grey` `charcoal` `black` `sage` `olive` `teal` `navy` `sky` `blush` `terracotta` `mustard` | Its colour: a palette name or hex. |
 
 ## Electrical
@@ -2231,6 +2414,17 @@ Light switch on a side, at an offset.
 | `at` | OFFSET | Offset along the wall from the room's inside corner. |
 | `outside` | — | On the outside face of an exterior wall. |
 
+## Design rules
+
+The compiler warns when a plan breaks one; the name in brackets is the diagnostic’s `code`.
+
+- Furniture and fixtures never overlap on a floor (item-overlap). Fine: a rug or mat under things, something hung above another (upper cabinets over a counter, a painting over a sofa), a stove, sink or fridge set into a counter run, two runs meeting in a corner, seats tucked under a table, desk or counter, and a coffee table inside an L- or U-shaped sofa. Write `. overlap ok` on an item to keep an overlap on purpose. An item written `against SIDE` without `at` slides along that wall to the nearest spot clear of other items and doors by itself; `at` pins it.
+- Nothing stands in a door's keep-clear zone: the swing of its leaf, and at least 2ft6in just inside it (door-zone). A closet shallower than 5ft keeps only the swing free; a shower tray behind a shower door and a car behind a garage door are fine; `clear 0` on an item allows it.
+- A bathroom, WC or laundry is never reached only through a kitchen or a dining room: give it a door from a hall, the entry or another room (adjacency-inside).
+- A kitchen is never reached only through a bedroom: give it a door from a hall, the entry or another room (adjacency-inside).
+- A bathroom or WC door never opens straight onto a kitchen (adjacency-opens-onto).
+- Fine: a pantry or store reached through a kitchen; a walk-in closet or en-suite bath reached through a bedroom.
+
 ## Catalog sizes
 
 | item | layer | default size (ft) | presets |
@@ -2311,6 +2505,11 @@ Light switch on a side, at an offset.
 | `jacuzzi` | fixtures | 6.5 × 6.5, 2.5 high |  |
 | `trashbin` | fixtures | 1.1 × 1.1, 2 high |  |
 | `car` | fixtures | 6.5 × 15, 4.8 high |  |
+| `bay` | fixtures | 9 × 18, 0.02 high |  |
+| `checkout` | fixtures | 6 × 3, 3.2 high |  |
+| `gondola` | fixtures | 8 × 4, 5.5 high |  |
+| `rack` | fixtures | 4 × 2, 5 high |  |
+| `display` | fixtures | 4 × 2, 3.5 high |  |
 | `hood` | fixtures | 3 × 1.6, 1.2 high |  |
 | `ceilingfan` | electrical | 4 × 4, 0.8 high |  |
 | `chandelier` | electrical | 2.5 × 2.5, 2.5 high |  |

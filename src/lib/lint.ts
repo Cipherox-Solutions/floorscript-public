@@ -1,6 +1,7 @@
 import { compile, type Compiled } from '../engine/compile.ts';
 import { beautify } from '../engine/format.ts';
 import type { Severity } from '../engine/model.ts';
+import type { DiagnosticCode } from '../engine/rules.ts';
 
 /** `compiler`: the plan is wrong or doubtful. `format`: the text is not in its Beautified form. */
 export type LintRule = 'compiler' | 'format';
@@ -11,6 +12,8 @@ export interface LintProblem {
   /** 1-based, as editors and CI annotations count. */
   readonly line: number;
   readonly message: string;
+  /** A design rule's name (`item-overlap`…), on compiler problems that come from one. */
+  readonly code?: DiagnosticCode;
 }
 
 export interface LintResult {
@@ -28,7 +31,7 @@ export interface LintOptions {
 /** Everything the compiler reports, plus the first line Beautify would change. */
 export function lint(source: string, options: LintOptions = {}): LintResult {
   const compiled = compile(source);
-  const problems: LintProblem[] = compiled.diagnostics.map(diagnostic => ({ rule: 'compiler', severity: diagnostic.severity, line: diagnostic.line + 1, message: diagnostic.message }));
+  const problems: LintProblem[] = compiled.diagnostics.map(diagnostic => ({ rule: 'compiler', severity: diagnostic.severity, line: diagnostic.line + 1, message: diagnostic.message, ...(diagnostic.code ? { code: diagnostic.code } : {}) }));
   if (options.format ?? true) {
     const formatted = beautify(source);
     if (formatted !== source) {

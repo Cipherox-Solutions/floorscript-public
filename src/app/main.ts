@@ -9,7 +9,7 @@ import { formatArea, formatDimension } from '../engine/units.ts';
 import { signatureAt } from '../editor/assist.ts';
 import { SourceEditor } from '../editor/setup.ts';
 import { LIGHT_PALETTE, renderStandalone } from '../render/svg.ts';
-import { DEFAULT_TEMPLATE_ID, TEMPLATES } from '../templates.ts';
+import { DEFAULT_TEMPLATE_ID, TEMPLATE_GROUPS, TEMPLATES, type Template } from '../templates.ts';
 import type { PlanScene } from '../view3d/scene.ts';
 import { Inspector } from './inspector.ts';
 import { Builder } from './builder.ts';
@@ -68,12 +68,33 @@ let scene: PlanScene | null = null;
 
 // ------------------------------------------------------------------ editor + plan
 
+/** Typing on a plan that takes long to compile and draw waits for a pause; small plans and plan drags redraw at once. */
+const recompile = (() => {
+  const SLOW_MS = 40, PAUSE_MS = 250;
+  let lastCost = 0, timer: ReturnType<typeof setTimeout> | null = null, pending: string | null = null;
+  const run = (source: string): void => {
+    pending = null;
+    const started = performance.now();
+    compiled = compile(source);
+    refresh().catch(failed);
+    lastCost = performance.now() - started;
+  };
+  return {
+    request(source: string, typed: boolean): void {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      if (!typed || lastCost < SLOW_MS) { run(source); return; }
+      pending = source;
+      timer = setTimeout(() => { timer = null; if (pending !== null) run(pending); }, PAUSE_MS);
+    },
+  };
+})();
+
 const editor = new SourceEditor(element('editor'), compiled.source, {
   getCompiled: () => compiled,
-  onChange: source => {
-    compiled = compile(source);
-    refresh();
+  onChange: (source, typed) => {
     writeStore(STORE.source, source);
+    recompile.request(source, typed);
   },
   onCaretLine: line => { plan.showLine(line); builder.show(line); renderSignature(); },
 });
@@ -547,13 +568,27 @@ element('share').addEventListener('click', async () => {
 // ------------------------------------------------------------------ templates
 
 const templatesDialog = element<HTMLDialogElement>('templates-dialog');
+/** A thumbnail shows the lowest floors only: a tower's twelve would be specks. */
+const THUMBNAIL_FLOORS = 3;
 function renderTemplates(): void {
-  const furniture = new Set<Layer>(['site', 'structure', 'openings', 'labels', 'finishes', 'furniture', 'fixtures']);
   const blank = '<li><button type="button" class="template-card blank" data-template="new"><span class="thumb">＋</span><span class="name">New blank project</span><span class="desc">Start from an empty lot, step by step: the lot, the building, then rooms.</span></button></li>';
-  element('template-grid').innerHTML = blank + TEMPLATES.map(template => {
-    const thumbnail = renderStandalone(compile(template.source), furniture, LIGHT_PALETTE, 4);
-    return `<li><button type="button" class="template-card" data-template="${template.id}"><span class="thumb">${thumbnail}</span><span class="name">${escapeHtml(template.name)}</span><span class="desc">${escapeHtml(template.description)}</span></button></li>`;
-  }).join('');
+  const card = (template: Template): string => `<li><button type="button" class="template-card" data-template="${template.id}"><span class="thumb" aria-hidden="true"></span><span class="name">${escapeHtml(template.name)}</span><span class="desc">${escapeHtml(template.description)}</span></button></li>`;
+  element('template-grid').innerHTML = TEMPLATE_GROUPS.map((group, index) => `<section aria-labelledby="template-group-${group.id}">
+    <h3 id="template-group-${group.id}" class="template-group">${escapeHtml(group.name)}</h3>
+    <ul class="template-grid">${index === 0 ? blank : ''}${TEMPLATES.filter(template => template.group === group.id).map(card).join('')}</ul>
+  </section>`).join('');
+  drawTemplateThumbnails().catch(failed);
+}
+/** One thumbnail per task, after the dialog is open: the large buildings take a few hundred ms each. */
+async function drawTemplateThumbnails(): Promise<void> {
+  const layers = new Set<Layer>(['site', 'structure', 'openings', 'labels', 'finishes', 'furniture', 'fixtures']);
+  for (const template of TEMPLATES) {
+    await new Promise(resolve => setTimeout(resolve));
+    const thumb = element('template-grid').querySelector(`[data-template="${template.id}"] .thumb`);
+    if (!thumb) throw new Error(`The start dialog has no card for the template "${template.id}".`);
+    const compiled = compile(template.source);
+    thumb.innerHTML = renderStandalone(compiled, layers, LIGHT_PALETTE, 4, compiled.floors.slice(0, THUMBNAIL_FLOORS).map((_, index) => index));
+  }
 }
 const snapButton = element('snap-toggle');
 function setSnapping(on: boolean): void {

@@ -5,7 +5,7 @@
 import { wallBehind } from './cuts.ts';
 import { nearestWall, SITS_ON_TOP, TOPS, type FloorLayout, type PlacedItem, type PlacedSpace, type Rect } from './layout.ts';
 import { hangsOnWall, type Rotation, type Side } from './model.ts';
-import type { Statement } from './parse.ts';
+import { holds } from './parse.ts';
 
 export type Bond =
   | { readonly kind: 'host'; readonly host: PlacedItem }
@@ -19,7 +19,6 @@ export interface Spot { readonly rect: Rect; readonly side: Side | null; readonl
 export const ROTATION_OF: Readonly<Record<Side, Rotation>> = { n: 0, e: 90, s: 180, w: 270 };
 
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(Math.max(low, high), value));
-const holds = (outer: Statement, inner: Statement): boolean => outer.children.some(child => child === inner || holds(child, inner));
 const overlap = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
 
 /** The rect kept inside `area`; one wider than the area sits in its middle. */

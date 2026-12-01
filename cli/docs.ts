@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { CATALOG } from '../src/engine/catalog.ts';
 import { CHOICE_DOCS, DOCUMENT_SPEC, KEYWORD_GROUP_TITLES, KEYWORDS, signatureOf, type KeywordGroup } from '../src/engine/schema.ts';
 import { LAYERS, SHEETS } from '../src/engine/sheets.ts';
+import { designRules } from '../src/engine/rules.ts';
 
 const lines: string[] = [
   '# Language reference',
@@ -30,6 +31,7 @@ for (const group of Object.keys(KEYWORD_GROUP_TITLES) as KeywordGroup[]) {
     if (spec.children.length) lines.push(`Inside: ${spec.children.map(name => `\`${name}\``).join(', ')}.`, '');
   }
 }
+lines.push('## Design rules', '', 'The compiler warns when a plan breaks one; the name in brackets is the diagnostic’s `code`.', '', ...designRules().map(rule => `- ${rule}`), '');
 lines.push('## Catalog sizes', '', '| item | layer | default size (ft) | presets |', '|---|---|---|---|');
 for (const entry of CATALOG) lines.push(`| \`${entry.keyword}\` | ${entry.layer} | ${entry.width} × ${entry.depth}, ${entry.height} high | ${entry.presets ? Object.keys(entry.presets).join(', ') : ''} |`);
 lines.push('', '## Values', '', '| value | meaning |', '|---|---|');

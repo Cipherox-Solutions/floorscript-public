@@ -4,11 +4,12 @@ import { facing, insetPolygon } from './geometry.ts';
 import { pitchOf } from './roof.ts';
 import type { StairOptions, StairType } from './stairs.ts';
 import {
-  CEILING_MATERIALS, CLADDING_MATERIALS, DOCUMENT_SPEC, FACADE_MATERIALS, FLOOR_MATERIALS, GROUND_MATERIALS, ROOF_MATERIALS, ROOF_TYPES, ITEM_GROUPS, ITEM_KEYWORDS, WALL_MATERIALS, keywordSpec, findProp, SIDES,
+  CEILING_MATERIALS, CLADDING_MATERIALS, DOCUMENT_SPEC, FACADE_MATERIALS, FLOOR_MATERIALS, GROUND_MATERIALS, ROOF_MATERIALS, ROOF_TYPES, ITEM_GROUPS, ITEM_KEYWORDS, WALL_MATERIALS, keywordSpec, findProp, SIDES, SPACE_KEYWORDS,
   type KeywordSpec, type PropSpec, valuesSpec, attributeOf, holdsChild,
 } from './schema.ts';
 import { formatDimension, parseAngle, parseLength, type DocUnits, type LengthUnit } from './units.ts';
-import { STAIR_MATERIALS, type StairMaterial } from './stairs.ts';
+import { STAIR_MATERIALS, STAIR_TYPES, type StairMaterial } from './stairs.ts';
+import type { DiagnosticCode } from './rules.ts';
 
 /** info: a spacing tip; nothing is wrong with the plan. */
 /** Whether an item lives on a wall: wall devices, cabinets and hoods, a hung TV or mirror. */
@@ -19,6 +20,8 @@ export interface Diagnostic {
   readonly severity: Severity;
   readonly line: number;
   readonly message: string;
+  /** Set on design-rule findings (`rules.ts`), so a repair loop can tell them from the rest. */
+  readonly code?: DiagnosticCode;
 }
 
 export type Side = (typeof SIDES)[number];
@@ -117,8 +120,13 @@ export interface ColumnGrid {
   readonly baseFloorLabel: string | null;
   /** Longest slab span between supports before the structure check warns. */
   readonly maxSpan: number | null;
+  /** A regular grid, x and y spacing: columns at every crossing instead of on the walls. */
+  readonly grid: { readonly x: number; readonly y: number } | null;
 }
-export interface ExtraColumn { readonly line: number; readonly x: number; readonly y: number; readonly name: string | null }
+/** size null: the building's column size. */
+export interface ExtraColumn { readonly line: number; readonly x: number; readonly y: number; readonly name: string | null; readonly size: number | null }
+/** A size for grid columns by name: one crossing ("B3") or a whole grid line ("B", "3"). */
+export interface ColumnResize { readonly line: number; readonly grid: string; readonly size: number }
 /** A beam between two named columns of a building. */
 export interface Beam { readonly line: number; readonly from: string; readonly to: string }
 
@@ -199,6 +207,8 @@ export interface Item {
   /** Free space it wants (spacing tips); null: none. `clearOverride` is what `clear` wrote. */
   readonly clearance: Clearance | null;
   readonly clearOverride: number | null;
+  /** `. overlap ok`: an overlap with it is meant, not a fault. */
+  readonly overlapOk: boolean;
 }
 
 export interface Space {
@@ -294,6 +304,8 @@ export interface Building {
   readonly construction: Construction;
   readonly columns: ColumnGrid | null;
   readonly extraColumns: readonly ExtraColumn[];
+  /** Grid columns given their own size, in order: a later one wins. */
+  readonly resized: readonly ColumnResize[];
   readonly beams: readonly Beam[];
   /** Slab span the structure check allows. */
   readonly maxSpan: number;
@@ -651,6 +663,7 @@ export function buildDocument(statements: readonly Statement[]): { document: Flo
     let columns: ColumnGrid | null = null;
     let roof: Roof | null = null;
     const extraColumns: ExtraColumn[] = [];
+    const resized: ColumnResize[] = [];
     const beams: Beam[] = [];
     const above: Floor[] = [], below: Floor[] = [];
     for (const statement of children) {
@@ -662,10 +675,18 @@ export function buildDocument(statements: readonly Statement[]): { document: Flo
       } else if (spec.name === 'column') {
         const read = readStatement(statement, spec, context);
         const [xToken, yToken] = read.positional;
+        const sizeUse = read.props.get('size');
+        const size = sizeUse ? context.length(sizeUse.values[0], 'size', sizeUse.key.line) : null;
+        extraPositional(context, read.positional, 2, 'column');
+        // No x y: the name is a grid column or grid line to resize.
+        if (!xToken && statement.label !== null && sizeUse) {
+          if (size !== null) resized.push({ line: statement.line, grid: statement.label, size });
+          continue;
+        }
+        if (!xToken && statement.label !== null) { context.error(statement.line, `column "${statement.label}" needs x y, or a size to resize grid column or line "${statement.label}":  column "${statement.label}" size 36in`); continue; }
         const x = context.length(xToken, 'column x', statement.line), y = context.length(yToken, 'column y', statement.line);
         const local = read.props.get('from')?.values[0]?.text.toLowerCase() === 'building';
-        if (x !== null && y !== null) extraColumns.push({ line: statement.line, x: x + (local ? at.x : 0), y: y + (local ? at.y : 0), name: statement.label });
-        extraPositional(context, read.positional, 2, 'column');
+        if (x !== null && y !== null) extraColumns.push({ line: statement.line, x: x + (local ? at.x : 0), y: y + (local ? at.y : 0), name: statement.label, size });
       } else if (spec.name === 'beam') {
         const read = readStatement(statement, spec, context);
         const [from, to] = read.positional;
@@ -675,8 +696,11 @@ export function buildDocument(statements: readonly Statement[]): { document: Flo
       } else if (spec.name === 'roof') {
         if (roof) context.warn(statement.line, 'This building already has a roof; this one wins.');
         roof = buildRoof(statement, context);
-      } else if (spec.name === 'floor') above.push(buildFloor(statement, spec, { index, at, construction, level: above.length, cladding }, plot, context));
-      else if (spec.name === 'basement') below.push(buildFloor(statement, spec, { index, at, construction, level: -(below.length + 1), cladding }, plot, context));
+      }
+    }
+    for (const storey of expandStoreys(children.filter(statement => isStorey(statement)), context)) {
+      if (storey.spec.name === 'floor') above.push(buildFloor(storey.statement, storey.spec, { index, at, construction, level: above.length, cladding }, plot, context, storey.read, storey.label));
+      else below.push(buildFloor(storey.statement, storey.spec, { index, at, construction, level: -(below.length + 1), cladding }, plot, context, storey.read, storey.label));
     }
     if (!above.length && !below.length) context.warn(line, `"${label}" has no floor yet:  floor "Ground" 40ft 30ft`);
     if (columns?.baseFloorLabel && ![...above, ...below].some(floor => floor.label === columns?.baseFloorLabel)) {
@@ -684,7 +708,7 @@ export function buildDocument(statements: readonly Statement[]): { document: Flo
     }
     const defaults = CONSTRUCTION_DEFAULTS[construction];
     if (defaults.needsColumns && !columns && above.length) context.warn(line, `A ${construction} frame carries its floors on columns: add  columns 12in span 15ft  to "${label}".`);
-    buildings.push({ line, label, construction, columns, extraColumns, beams, maxSpan: columns?.maxSpan ?? defaults.maxSpan, plinth });
+    buildings.push({ line, label, construction, columns, extraColumns, resized, beams, maxSpan: columns?.maxSpan ?? (columns?.grid ? Math.max(defaults.maxSpan, columns.grid.x, columns.grid.y) : defaults.maxSpan), plinth });
     // The building's roof covers its top floor, unless that floor has its own.
     const top = above[above.length - 1];
     if (roof && top) above[above.length - 1] = { ...top, roof: top.roof ?? roof };
@@ -888,14 +912,115 @@ function buildColumns(statement: Statement, read: ReadStatement, context: BuildC
   extraPositional(context, read.positional, 1, 'columns');
   const maxSpanUse = read.props.get('maxspan');
   const maxSpan = maxSpanUse ? context.length(maxSpanUse.values[0], 'maxspan', maxSpanUse.key.line) : null;
-  return { line: statement.line, size, span: Math.max(span, size * 2), baseFloorLabel: baseUse?.values[0]?.text ?? null, maxSpan };
+  const gridUse = read.props.get('grid');
+  const gridX = gridUse ? context.length(gridUse.values[0], 'grid', gridUse.key.line) : null;
+  const gridY = gridUse?.values[1] ? context.length(gridUse.values[1], 'grid', gridUse.key.line) : gridX;
+  if (gridUse && !(gridX && gridX > size * 2 && gridY && gridY > size * 2)) context.error(gridUse.key.line, `grid needs a spacing wider than two columns (more than ${size * 2}ft).`);
+  const grid = gridX && gridY && gridX > size * 2 && gridY > size * 2 ? { x: gridX, y: gridY } : null;
+  return { line: statement.line, size, span: Math.max(span, size * 2), baseFloorLabel: baseUse?.values[0]?.text ?? null, maxSpan, grid };
 }
 
 interface FloorPlace { readonly index: number; readonly at: { x: number; y: number }; readonly construction: Construction; readonly level: number; readonly cladding: { readonly material: Finish | null; readonly color: string | null } }
 
-function buildFloor(statement: Statement, spec: KeywordSpec, place: FloorPlace, plot: Plot | null, context: BuildContext): Floor {
-  const read = readStatement(statement, spec, context);
-  const label = statement.label ?? (place.level < 0 ? 'Basement' : `Floor ${place.level + 1}`);
+const isStorey = (statement: Statement): boolean => ['floor', 'basement'].includes(keywordSpec(statement.keyword)?.name ?? '');
+/** What a floor holds that another floor's line of the same name overrides or `remove` leaves out. */
+const MEMBERS: ReadonlySet<string> = new Set([...SPACE_KEYWORDS, 'block']);
+/** Most storeys one `repeat` may stack: a typo of 1000 would otherwise build a thousand floors. */
+const MAX_REPEAT = 200;
+
+interface Storey { readonly statement: Statement; readonly spec: KeywordSpec; readonly read: ReadStatement; readonly label: string | null }
+
+/** The name of the n-th storey stacked by `repeat`: L2 → L3, L4…; a name without a number gains one (Office → Office 2). */
+function repeatedLabel(label: string | null, step: number): string | null {
+  if (label === null || step === 0) return label;
+  const numbered = /^(.*?)(\d+)$/.exec(label);
+  return numbered ? `${numbered[1]}${Number(numbered[2]) + step}` : `${label} ${step + 1}`;
+}
+
+/** A floor's rooms over the rooms of the floor it uses: same name overrides (no size: keeps the room and adds lines), remove leaves out. */
+function overlayMembers(inherited: readonly Statement[], own: readonly Statement[], context: BuildContext): Statement[] {
+  const result = [...inherited];
+  const memberNamed = (label: string | null): number => label === null ? -1 : result.findIndex(each => each.label === label && MEMBERS.has(keywordSpec(each.keyword)?.name ?? ''));
+  for (const statement of own) {
+    const name = keywordSpec(statement.keyword)?.name ?? '';
+    if (name === 'remove') {
+      const index = memberNamed(statement.label);
+      if (index < 0) context.error(statement.line, `Nothing named "${statement.label ?? ''}" to remove here. Named: ${result.filter(each => each.label && MEMBERS.has(keywordSpec(each.keyword)?.name ?? '')).map(each => `"${each.label}"`).join(', ') || 'none'}.`);
+      else result.splice(index, 1);
+      continue;
+    }
+    const index = MEMBERS.has(name) ? memberNamed(statement.label) : -1;
+    const base = result[index];
+    if (!base) { result.push(statement); continue; }
+    const first = statement.args[0];
+    const sized = !!first && !first.quoted && (first.text.toLowerCase() === 'fill' || first.text.endsWith('%') || parseLength(first.text, context.units) !== null);
+    if (sized || keywordSpec(base.keyword)?.name !== name) { result[index] = statement; continue; }
+    // Its own attribute lines win: the inherited line of the same attribute is dropped, not warned about twice.
+    const overridden = new Set(statement.children.filter(child => child.mark).map(child => child.keyword.toLowerCase()));
+    result[index] = { ...base, args: [...base.args, ...statement.args], children: [...base.children.filter(child => !(child.mark && overridden.has(child.keyword.toLowerCase()))), ...statement.children] };
+  }
+  return result;
+}
+
+/**
+ * A building's storeys as built: a floor with `use "L2"` takes L2's size, settings and members under its own,
+ * and `repeat N` stacks N copies of it. Copies keep the lines they came from, so an edit to one changes them all.
+ */
+function expandStoreys(statements: readonly Statement[], context: BuildContext): Storey[] {
+  const written = statements.map(statement => {
+    const spec = keywordSpec(statement.keyword);
+    if (!spec) throw new Error(`expandStoreys: "${statement.keyword}" is not a storey keyword.`);
+    return { statement, spec, read: readStatement(statement, spec, context) };
+  });
+  type Written = (typeof written)[number];
+  const byLabel = new Map<string, Written>();
+  for (const each of written) {
+    const label = each.statement.label;
+    if (label === null) continue;
+    if (byLabel.has(label)) context.warn(each.statement.line, `Two floors are named "${label}"; use "${label}" takes the first.`);
+    else byLabel.set(label, each);
+  }
+  const resolved = new Map<Written, ReadStatement>();
+  const resolve = (entry: Written, chain: readonly Written[]): ReadStatement => {
+    const known = resolved.get(entry);
+    if (known) return known;
+    const use = entry.read.props.get('use');
+    const removes = entry.read.elements.filter(element => keywordSpec(element.keyword)?.name === 'remove');
+    let read: ReadStatement;
+    const source = use ? byLabel.get(use.values[0]?.text ?? '') : undefined;
+    if (!use || !source || chain.includes(source)) {
+      if (use && !use.values[0]) context.error(use.key.line, 'use needs a floor name:  use "L2"');
+      else if (use && !source) {
+        const name = use.values[0]?.text ?? '';
+        context.error(use.key.line, `No floor "${name}" in this building to use.${context.presets.has(name) ? ` "${name}" is a room preset: a space takes it.` : ` Floors: ${[...byLabel.keys()].map(label => `"${label}"`).join(', ') || 'none'}.`}`);
+      } else if (use && source) context.error(use.key.line, `"${entry.statement.label ?? ''}" and "${source.statement.label ?? ''}" use each other in a loop.`);
+      for (const remove of use ? [] : removes) context.error(remove.line, `remove works in a floor that uses another:  . use "L2"`);
+      read = { ...entry.read, elements: entry.read.elements.filter(element => !removes.includes(element)) };
+    } else {
+      const base = resolve(source, [...chain, entry]);
+      const props = new Map(base.props);
+      props.delete('repeat');
+      for (const [name, value] of entry.read.props) props.set(name, value);
+      props.delete('use');
+      read = { positional: entry.read.positional.length ? entry.read.positional : base.positional, props, elements: overlayMembers(base.elements, entry.read.elements, context) };
+    }
+    resolved.set(entry, read);
+    return read;
+  };
+  return written.flatMap(entry => {
+    const read = resolve(entry, []);
+    const repeat = entry.read.props.get('repeat');
+    const count = repeat ? Number(repeat.values[0]?.text) : 1;
+    if (repeat && !(Number.isInteger(count) && count >= 1 && count <= MAX_REPEAT)) {
+      context.error(repeat.key.line, `repeat needs a whole number of storeys from 1 to ${MAX_REPEAT}${repeat.values[0] ? ` (got "${repeat.values[0].text}")` : ''}.`);
+      return [{ ...entry, read, label: entry.statement.label }];
+    }
+    return Array.from({ length: count }, (_, step): Storey => ({ ...entry, read, label: repeatedLabel(entry.statement.label, step) }));
+  });
+}
+
+function buildFloor(statement: Statement, spec: KeywordSpec, place: FloorPlace, plot: Plot | null, context: BuildContext, read: ReadStatement = readStatement(statement, spec, context), name: string | null = statement.label): Floor {
+  const label = name ?? (place.level < 0 ? 'Basement' : `Floor ${place.level + 1}`);
   const defaults = CONSTRUCTION_DEFAULTS[place.construction];
   const optionalLength = (name: string, fallback: number): number => {
     const use = read.props.get(name);
@@ -1071,7 +1196,7 @@ function buildSpace(statement: Statement, spec: KeywordSpec, context: BuildConte
   const steps = stepsText ? parseInt(stepsText, 10) : null;
   if (stepsText && !(steps && steps > 1)) context.error(statement.line, 'steps needs a whole number above 1.');
   const typeText = read.props.get('type')?.values[0]?.text.toLowerCase();
-  const stairType: StairType = typeText === 'l' || typeText === 'u' || typeText === 'spiral' ? typeText : 'straight';
+  const stairType: StairType = STAIR_TYPES.find(each => each === typeText) ?? 'straight';
   const landingsText = read.props.get('landings')?.values[0]?.text, curveText = read.props.get('curve')?.values[0]?.text.toLowerCase(), windersText = read.props.get('winders')?.values[0]?.text;
   const stairOptions: StairOptions = {
     turn: read.props.get('turn')?.values[0]?.text.toLowerCase() === 'start' ? 'start' : 'end',
@@ -1079,7 +1204,10 @@ function buildSpace(statement: Statement, spec: KeywordSpec, context: BuildConte
     landings: landingsText ? Math.max(0, parseInt(landingsText, 10) || 0) : 0,
     curve: curveText === 'start' || curveText === 'end' || curveText === 'both' ? curveText : null,
     winders: windersText === '2' ? 2 : windersText === '4' ? 4 : 3,
+    users: read.props.get('for')?.values[0]?.text.toLowerCase() === 'cars' ? 'cars' : 'people',
   };
+  if (read.props.has('for') && stairType !== 'ramp') context.warn(statement.line, 'for is for a ramp: type ramp.');
+  if (stepsText && stairType === 'ramp') context.warn(statement.line, 'A ramp has no steps; its slope comes from its length.');
   if (stairOptions.curve && stairType !== 'straight') context.warn(statement.line, 'curve is for a straight stair; an L or U stair already turns.');
   if (stairOptions.landings && stairType !== 'straight') context.warn(statement.line, 'Rest landings are for a straight stair; an L or U stair has its landing at the turn.');
   if (read.props.has('turn') && stairType !== 'l') context.warn(statement.line, 'turn is for an L stair.');
@@ -1087,7 +1215,7 @@ function buildSpace(statement: Statement, spec: KeywordSpec, context: BuildConte
   let under: Space['under'] = underText === 'open' || underText === 'enclosed' ? underText : 'solid';
   let below: Space | null = null;
   const railText = read.props.get('rail')?.values[0]?.text.toLowerCase();
-  const stairRail = railText === 'glass' || railText === 'metal' || railText === 'grill' ? railText : null;
+  const stairRail = railText === 'glass' || railText === 'metal' || railText === 'grill' ? railText : stairType === 'escalator' ? 'glass' : stairType === 'ramp' ? 'metal' : null;
   const materialText = read.props.get('material')?.values[0]?.text.toLowerCase();
   // An unknown word is already refused by the grammar.
   const stairMaterial = STAIR_MATERIALS.find(each => each === materialText) ?? null;
@@ -1392,6 +1520,6 @@ function buildItem(statement: Statement, spec: KeywordSpec, context: BuildContex
   return {
     entry, statement, line: statement.line, label: statement.label ?? entry.name, width, depth, fillWidth, variant, placement, rotation,
     placementTokens: tokensOf('against', 'at', 'center', 'from'), rotationTokens: tokensOf('rotate'), outside: read.props.has('outside'),
-    align, gap, count, clearance, clearOverride, style, color, setIn: !!host, fronts, loft,
+    align, gap, count, clearance, clearOverride, style, color, setIn: !!host, fronts, loft, overlapOk: read.props.has('overlap'),
   };
 }

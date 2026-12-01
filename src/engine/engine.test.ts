@@ -694,9 +694,10 @@ describe('spacing tips', () => {
     expect(tipsOf(hall('table at 1ft 5ft clear 1ft'))).toEqual([]);
     expect(tipsOf(hall('table at 1ft 5ft clear 0'))).toEqual([]);
   });
-  it('nothing stands just inside a door', () => {
+  it('nothing stands just inside a door: a warning, not a tip', () => {
     const source = floorOf('space "A" fill fill\n  door s 3ft at 1ft\n  furniture\n    armchair at 1ft 12ft', '20ft 16ft');
-    expect(tipsOf(source).join(' ')).toMatch(/"Armchair" stands in the way of the door on the south wall/);
+    expect(tipsOf(source).join(' ')).not.toMatch(/stands in the way/);
+    expect(compile(source).diagnostics.find(d => d.code === 'door-zone')?.message).toMatch(/"Armchair" stands in the way of the door on the south wall/);
   });
 });
 

@@ -12,14 +12,16 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { surfaceMaterial, tinted } from './textures.ts';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import type { Compiled } from '../engine/compile.ts';
+import { baseHeight } from '../engine/clash.ts';
 import { sharedSides, standsAlone, openAreasOf, openingOf, porchPosts, wallBand, type Rect, type Boundary, type FloorLayout, type PlacedItem, type PlacedOpening, type PlacedSpace, type PlacedWallFinish, type PlacedSiteItem, type WallBand } from '../engine/layout.ts';
 import type { Construction, Finish, Point, Side } from '../engine/model.ts';
 import type { Layer } from '../engine/sheets.ts';
 import { isHandHeld, typing } from '../app/hand.ts';
 import { roofFaces, type Point3 } from '../engine/roof.ts';
-import { headroomUnder, SOFFIT, type StairMaterial, type StairPlan } from '../engine/stairs.ts';
+import { ESCALATOR_TRUSS, headroomUnder, SOFFIT, type Incline, type StairMaterial, type StairPlan } from '../engine/stairs.ts';
 import { levelElevations } from '../render/elevation.ts';
 import { standingStretches } from '../engine/cuts.ts';
+import { batch, BatchMesh, liftOut, pickOf, pieceGeometry, putBack, type Lifted } from './batch.ts';
 
 /** Plan (x right, y down) maps to three (x, z); y is up. Units are feet. */
 export interface SceneOptions {
@@ -53,6 +55,8 @@ export type Pick =
 interface Collider { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number }
 /** Eye height of a standing adult, walking pace, and how close a wall may come. */
 const EYE = 5.5, WALK_SPEED = 4.5, BODY = 0.7, ORBIT_FOV = 40;
+/** Toward the sun: from the north-west, high. */
+const SUN_DIRECTION = new THREE.Vector3(-0.6, 1.4, -0.4).normalize();
 /** Walking shows about 85° across, whatever the shape of the pane, without stretching it past 75° up and down. */
 const walkFov = (aspect: number): number => Math.min(75, Math.max(55, 2 * Math.atan(Math.tan(85 * Math.PI / 360) / aspect) * 180 / Math.PI));
 
@@ -90,7 +94,16 @@ function glowLight(group: THREE.Object3D, x: number, y: number, z: number, inten
   light.position.set(x, y, z);
   group.add(light);
 }
-const lamp = (evening: boolean): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color: 0xfff3d6, emissive: 0xffd89a, emissiveIntensity: evening ? 1.8 : 0.25, roughness: 0.3 });
+/** One material per look, made once: a batch draws each material once, so a material per lamp would be a draw per lamp. */
+const shared = (() => {
+  const cache = new Map<string, THREE.MeshStandardMaterial>();
+  return (key: string, make: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
+    let found = cache.get(key);
+    if (!found) { found = make(); cache.set(key, found); }
+    return found;
+  };
+})();
+const lamp = (evening: boolean): THREE.MeshStandardMaterial => shared(`lamp|${evening}`, () => new THREE.MeshStandardMaterial({ color: 0xfff3d6, emissive: 0xffd89a, emissiveIntensity: evening ? 1.8 : 0.25, roughness: 0.3 }));
 
 const glass = new THREE.MeshPhysicalMaterial({ color: 0xcfe3ee, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.28, depthWrite: false, envMapIntensity: 1.4 });
 
@@ -430,7 +443,7 @@ export function addItem(group: THREE.Group, placed: PlacedItem, storeyHeight: nu
       cord.position.set(cx, ceilingY - drop / 2, cz);
       group.add(tag(cord, pick));
     }
-    const glow = new THREE.MeshStandardMaterial({ color: 0xfff6dd, emissive: 0xffe9b0, emissiveIntensity: 0.8 });
+    const glow = shared('ceiling-light', () => new THREE.MeshStandardMaterial({ color: 0xfff6dd, emissive: 0xffe9b0, emissiveIntensity: 0.8 }));
     const put = (geometry: THREE.BufferGeometry, look: THREE.Material, dx: number, dy: number, dz: number): void => {
       const mesh = new THREE.Mesh(geometry, look);
       mesh.position.set(cx + dx, ceilingY - drop + dy, cz + dz);
@@ -465,7 +478,7 @@ export function addItem(group: THREE.Group, placed: PlacedItem, storeyHeight: nu
   const holder = new THREE.Group();
   const inner = new THREE.Group();
   for (const part of styledParts(placed)) box(inner, part);
-  inner.position.set(-placed.width / 2, placed.stands ?? (item.style ? entry.styles?.[item.style]?.elevation : undefined) ?? entry.elevation ?? 0, -placed.depth / 2);
+  inner.position.set(-placed.width / 2, baseHeight(placed), -placed.depth / 2);
   holder.add(inner);
   holder.position.set(cx, 0, cz);
   holder.rotation.y = -rotation * Math.PI / 180;
@@ -659,6 +672,23 @@ function step(group: THREE.Group, outline: readonly Point[], y0: number, y1: num
   group.add(tag(mesh, pick));
 }
 
+/** Thickness of a ramp's concrete slab. */
+const RAMP_SLAB = 1;
+
+/** A stretch of ramp: a slab whose top runs from the low edge at h0 to the high edge at h1. */
+function rampSlab(group: THREE.Group, incline: Incline, color: number, pick: Pick): void {
+  const [p0, p1, p2, p3] = incline.outline;
+  if (!p0 || !p1 || !p2 || !p3) return;
+  const low = new THREE.Vector3((p0[0] + p1[0]) / 2, incline.h0, (p0[1] + p1[1]) / 2), high = new THREE.Vector3((p2[0] + p3[0]) / 2, incline.h1, (p2[1] + p3[1]) / 2);
+  const along = high.clone().sub(low).normalize(), across = along.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), normal = across.clone().cross(along);
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(low.distanceTo(high), RAMP_SLAB, Math.hypot(p1[0] - p0[0], p1[1] - p0[1])), material(color));
+  mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(along, normal, across));
+  mesh.position.copy(low.add(high).multiplyScalar(0.5).addScaledVector(normal, -RAMP_SLAB / 2));
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(tag(mesh, pick));
+}
+
 /** A floating stair's central steel spine, under the middle of each step. */
 function stringer(group: THREE.Group, plan: StairPlan, pick: Pick): void {
   const points = plan.treads.map(tread => {
@@ -767,8 +797,14 @@ function aroundOpenings(start: number, end: number, bottom: number, top: number,
   return pieces;
 }
 
-export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Compiled, options: SceneOptions, colliders: Collider[]): THREE.Group {
-  const group = new THREE.Group();
+/**
+ * How much of a floor to build: everything, or its shell (slabs, outside walls with their doors and windows,
+ * facades, porches and columns), what a floor of a large building shows when it is not the one looked into.
+ */
+export type FloorDetail = 'full' | 'shell';
+
+export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Compiled, options: SceneOptions, colliders: Collider[], detail: FloorDetail = 'full'): THREE.Group {
+  const group = new THREE.Group(), full = detail === 'full';
   group.userData['wallTag'] = { floorIndex } satisfies WallTag;
   const block = (x0: number, z0: number, x1: number, z1: number): void => { colliders.push({ x0: x0 + layout.floor.at.x, z0: z0 + layout.floor.at.y, x1: x1 + layout.floor.at.x, z1: z1 + layout.floor.at.y }); };
   const floor = layout.floor;
@@ -792,12 +828,12 @@ export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Co
   for (const piece of layout.outline ? [] : openAreasOf({ x: 0, y: 0, width: floor.width, height: floor.depth }, [...voids.map(openingOf), ...covers.map(cover => cover.rect), ...sunken.map(placed => placed.clear)])) {
     box(group, { x0: piece.x, z0: piece.y, x1: piece.x + piece.width, z1: piece.y + piece.height, y0: -SLAB, y1: 0, color: 0xcfccc6 }, { kind: 'line', line: floor.line });
   }
-  for (const cover of covers) if (options.roof && cover.kind !== 'none') topCover(group, cover.kind, cover.rect.x, cover.rect.y, cover.rect.x + cover.rect.width, cover.rect.y + cover.rect.height, 0, { kind: 'line', line: cover.line });
+  for (const cover of covers) if (full && options.roof && cover.kind !== 'none') topCover(group, cover.kind, cover.rect.x, cover.rect.y, cover.rect.x + cover.rect.width, cover.rect.y + cover.rect.height, 0, { kind: 'line', line: cover.line });
   // Balconies hanging off the floor carry their own slab.
   for (const placed of layout.spaces) if (placed.space.outside) box(group, { x0: placed.x, z0: placed.y, x1: placed.x + placed.width, z1: placed.y + placed.height, y0: -SLAB * 0.6, y1: 0, color: 0xcfccc6 }, floorPick(placed.space.line));
   // Ledges round a void: their floor is the slab; a rail runs along each inner edge.
   for (const placed of voids) {
-    if (!placed.space.ledges.length) continue;
+    if (!full || !placed.space.ledges.length) continue;
     const opening = openingOf(placed), pick = floorPick(placed.space.line);
     for (const strip of openAreasOf(placed.clear, [opening])) texturedSlab(group, 'wood', strip.x, strip.y, strip.x + strip.width, strip.y + strip.height, 0, 0.03, pick);
     for (const ledge of placed.space.ledges) {
@@ -824,7 +860,7 @@ export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Co
     texturedSlab(group, finish, x, y, x + width, y + height, level + lift, level + lift + 0.03, pick);
   }
   for (const area of layout.openAreas) texturedSlab(group, 'wood', area.x, area.y, area.x + area.width, area.y + area.height, 0, 0.02, { kind: 'line', line: floor.line });
-  if (options.ceilings) {
+  if (full && options.ceilings) {
     for (const placed of layout.spaces) {
       if (placed.space.kind === 'void' || placed.space.kind === 'balcony' || placed.space.rises > 0 || placed.cover || !standsAlone(placed)) continue;
       const raised = floor.storeyHeight - SLAB + placed.space.raise;
@@ -855,7 +891,7 @@ export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Co
       mesh.castShadow = true;
       group.add(mesh);
     }
-    for (const run of layout.walls) for (const [a, b] of run.pieces) {
+    for (const run of layout.walls) for (const [a, b] of full || run.exterior ? run.pieces : []) {
       if (run.horizontal) block(a, run.near, b, run.far); else block(run.near, a, run.far, b);
       const height = heightOf(run.rail);
       if (run.rail) {
@@ -873,6 +909,7 @@ export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Co
       wallBox(group, run.horizontal, a, b, run.near, run.far, 0, height, facesFor(run.exterior, run.horizontal, run.near, run.far, b - a, height));
     }
     for (const half of layout.halfWalls) {
+      if (!full && !half.exterior) continue;
       const pick: Pick = { kind: 'line', line: half.line };
       if (half.horizontal) block(half.start, half.near, half.end, half.far); else block(half.near, half.start, half.far, half.end);
       const low = Math.min(half.height, wallTop), mid = (half.near + half.far) / 2;
@@ -890,7 +927,7 @@ export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Co
       for (let i = 0; i <= bars; i++) { const at = half.start + (half.end - half.start) * i / bars; across(bar, low + 0.1, wallTop - 0.1, Math.max(half.start, at - bar), Math.min(half.end, at + bar), metal); }
     }
     // Wall finishes: a thin skin on the inside face, minus the doors and windows in it.
-    for (const finish of layout.wallFinishes) {
+    for (const finish of full ? layout.wallFinishes : []) {
       const band = finish.band, skin = 0.06, top = Math.min(finish.height ?? wallTop, wallTop);
       const pick: Pick = { kind: 'line', line: finish.line };
       // A whole-height finish goes on up a taller room's walls.
@@ -908,10 +945,10 @@ export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Co
         }
       }
     }
-    for (const zone of layout.flooring) texturedSlab(group, zone.material, zone.x, zone.y, zone.x + zone.width, zone.y + zone.height, 0, 0.04, { kind: 'line', line: zone.line });
+    for (const zone of full ? layout.flooring : []) texturedSlab(group, zone.material, zone.x, zone.y, zone.x + zone.width, zone.y + zone.height, 0, 0.04, { kind: 'line', line: zone.line });
     for (const opening of layout.openings) {
       const band = opening.band, height = heightOf(band.rail), pick: Pick = { kind: 'opening', floorIndex, line: opening.opening.line };
-      if (band.rail) continue;
+      if (band.rail || (!full && !band.exterior)) continue;
       const faces = facesFor(band.exterior, band.horizontal, band.near, band.far, opening.width, height);
       if (!options.layers.has('openings')) { wallBox(group, band.horizontal, opening.start, opening.end, band.near, band.far, 0, height, faces); continue; }
       if (opening.opening.type === 'door') { addDoor(group, opening, faces, height, pick); continue; }
@@ -1014,12 +1051,13 @@ export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Co
         }
       }
     }
-    const size = compiled.document.buildings[floor.building]?.columns?.size ?? 1;
-    const concrete = surfaceMaterial('concrete', size, wallTop);
-    for (const [x, z] of layout.columns) box(group, { x0: x - size / 2, x1: x + size / 2, z0: z - size / 2, z1: z + size / 2, y0: 0, y1: wallTop + 0.02, color: 0 }, undefined, concrete);
-    for (const { plan, spaceIndex, enclosure } of layout.stairs) {
+    layout.columns.forEach(([x, z], index) => {
+      const size = layout.columnSizes[index] ?? 1;
+      box(group, { x0: x - size / 2, x1: x + size / 2, z0: z - size / 2, z1: z + size / 2, y0: 0, y1: wallTop + 0.02, color: 0 }, undefined, surfaceMaterial('concrete', size, wallTop));
+    });
+    for (const { plan, spaceIndex, enclosure } of full ? layout.stairs : []) {
       const stairMaterial = layout.spaces[spaceIndex]?.space.stairMaterial ?? null;
-      const color = stairMaterial ? STAIR_COLORS[stairMaterial] : 0xb9ab97, pick = floorPick(layout.spaces[spaceIndex]?.space.line ?? floor.line), stairSpace = layout.spaces[spaceIndex]?.space;
+      const color = stairMaterial ? STAIR_COLORS[stairMaterial] : plan.type === 'ramp' ? STAIR_COLORS.concrete : 0xb9ab97, pick = floorPick(layout.spaces[spaceIndex]?.space.line ?? floor.line), stairSpace = layout.spaces[spaceIndex]?.space;
       for (const tread of plan.treads) {
         const top = tread.index * plan.riserHeight;
         if (plan.spiral && tread.outline.length === 3) {
@@ -1036,9 +1074,10 @@ export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Co
         }
         // Open risers and open stairs float; an enclosed one keeps a solid underside; a solid one reaches the floor.
         const floating = (stairSpace?.openRisers ?? false) || stairSpace?.under === 'open';
-        const bottom = floating ? top - 0.22 : stairSpace?.under === 'enclosed' ? Math.max(0, top - SOFFIT) : 0;
+        const bottom = plan.type === 'escalator' ? Math.max(0, top - ESCALATOR_TRUSS) : floating ? top - 0.22 : stairSpace?.under === 'enclosed' ? Math.max(0, top - SOFFIT) : 0;
         step(group, tread.outline, bottom, top, floating && !stairMaterial ? 0x8a6a46 : color, pick, stairMaterial === 'glass' ? 0.45 : 1);
       }
+      for (const incline of plan.inclines) rampSlab(group, incline, color, pick);
       if (stairSpace?.under === 'open') stringer(group, plan, pick);
       if (enclosure && stairSpace) {
         const room = layout.spaces.findIndex(placed => placed.beneath === spaceIndex);
@@ -1064,7 +1103,7 @@ export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Co
         };
         const metal = material(0x26272a), H = 3;
         for (const edge of plan.edges) {
-          if (onWall(edge)) continue;
+          if (plan.type !== 'escalator' && onWall(edge)) continue;
           const [ax, az] = edge.from, [bx, bz] = edge.to, length = Math.hypot(bx - ax, bz - az);
           if (length < 0.3) continue;
           const at = (t: number): [number, number, number] => [ax + (bx - ax) * t, edge.h0 + (edge.h1 - edge.h0) * t, az + (bz - az) * t];
@@ -1087,8 +1126,8 @@ export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Co
       }
       for (const landing of plan.landings) {
         const xs = landing.outline.map(p => p[0]), zs = landing.outline.map(p => p[1]);
-        const low = stairSpace?.under === 'open' ? landing.height - 0.25 : stairSpace?.under === 'enclosed' ? Math.max(0, landing.height - SOFFIT) : 0;
-        box(group, { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), y0: low, y1: landing.height, color }, pick);
+        const low = plan.type === 'escalator' ? Math.max(0, landing.height - ESCALATOR_TRUSS) : plan.type === 'ramp' ? Math.max(0, landing.height - RAMP_SLAB) : stairSpace?.under === 'open' ? landing.height - 0.25 : stairSpace?.under === 'enclosed' ? Math.max(0, landing.height - SOFFIT) : 0;
+        box(group, { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), y0: low, y1: Math.max(landing.height, 0.05), color }, pick);
       }
       if (plan.spiral) {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, floor.storeyHeight, 16), material(0x6b6e73));
@@ -1097,7 +1136,7 @@ export function buildFloor(layout: FloorLayout, floorIndex: number, compiled: Co
       }
     }
   }
-  for (const placed of layout.items) {
+  for (const placed of full ? layout.items : []) {
     // Ceiling lights would float above cut walls.
     if (options.cutaway && placed.item.entry.mount === 'ceiling') continue;
     if (!options.layers.has(placed.item.entry.layer)) continue;
@@ -1177,7 +1216,7 @@ function addBoundary(group: THREE.Group, boundary: Boundary, evening: boolean): 
     const [x, z] = [lamp.at[0] + lamp.inward[0] * boundary.thickness / 2, lamp.at[1] + lamp.inward[1] * boundary.thickness / 2];
     const base = -SLAB + boundary.height;
     box(group, { x0: x - 0.35, x1: x + 0.35, z0: z - 0.35, z1: z + 0.35, y0: base, y1: base + 0.15, color: 0x26272a }, { kind: 'line', line: lamp.line });
-    const globe = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.5), new THREE.MeshStandardMaterial({ color: 0xfff3d6, emissive: 0xffd89a, emissiveIntensity: evening ? 1.6 : 0.3, roughness: 0.3 }));
+    const globe = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.5), shared(`globe|${evening}`, () => new THREE.MeshStandardMaterial({ color: 0xfff3d6, emissive: 0xffd89a, emissiveIntensity: evening ? 1.6 : 0.3, roughness: 0.3 })));
     globe.position.set(x, base + 0.5, z);
     group.add(tag(globe, { kind: 'line', line: lamp.line }));
     if (evening && index < 12) {
@@ -1195,7 +1234,7 @@ export function addSiteFeature(group: THREE.Group, placed: PlacedSiteItem, pick:
   const ground = -SLAB + Math.max(0, standsOn), cx = rect.x + rect.width / 2, cz = rect.y + rect.height / 2;
   const post = (x: number, z: number, height: number, tint = 0x6e4f33, size = 0.35): void => { box(group, { x0: x - size / 2, x1: x + size / 2, z0: z - size / 2, z1: z + size / 2, y0: ground, y1: ground + height, color: tint }, pick); };
   const blob = (radius: number, x: number, y: number, z: number, tint: number): void => {
-    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(radius, 1), new THREE.MeshStandardMaterial({ color: tint, roughness: 0.95, flatShading: true }));
+    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(radius, 1), shared(`foliage|${tint}`, () => new THREE.MeshStandardMaterial({ color: tint, roughness: 0.95, flatShading: true })));
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
     group.add(tag(mesh, pick));
@@ -1268,7 +1307,7 @@ export function addSiteFeature(group: THREE.Group, placed: PlacedSiteItem, pick:
       const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, feature.elevation, 24, 1, true), material(0x8f8c89));
       ring.position.set(cx, ground + feature.elevation / 2, cz);
       group.add(tag(ring, pick));
-      const fire = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.8, radius * 0.8, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0x3a2a20, emissive: 0xff7a2a, emissiveIntensity: 0.6 }));
+      const fire = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.8, radius * 0.8, 0.1, 24), shared('fire', () => new THREE.MeshStandardMaterial({ color: 0x3a2a20, emissive: 0xff7a2a, emissiveIntensity: 0.6 })));
       fire.position.set(cx, ground + feature.elevation * 0.6, cz);
       group.add(tag(fire, pick));
       return;
@@ -1369,6 +1408,29 @@ function faceMesh(points: readonly Point3[], base: number, faces: THREE.Material
   return tag(mesh, pick);
 }
 
+/** Above this many rooms, doors, windows and things on the floors shown, only the floor looked into is built in full. */
+const LARGE_BUILDING = 500;
+
+/** A floor as built, with what building it left behind: the walls to walk into and the evening lights it took. */
+interface BuiltFloor { readonly group: THREE.Group; readonly colliders: readonly Collider[]; readonly lights: number }
+
+/** Everything buildFloor reads, as text: the same text builds the same floor. */
+function floorKey(layout: FloorLayout, floorIndex: number, compiled: Compiled, options: SceneOptions, detail: FloorDetail, walkable: boolean, lightsLeft: number): string {
+  const building = compiled.document.buildings[layout.floor.building];
+  const read = [floorIndex, detail, walkable, lightsLeft, [...options.layers].sort(), options.cutaway, options.evening, options.ceilings, options.roof,
+    building?.construction ?? null, building?.columns?.size ?? null, coversFromBelow(layout, compiled), layout];
+  // Parsed statements and the floor's own copy of its spaces repeat what the placed spaces already say.
+  return JSON.stringify(read, (key, value: unknown) => {
+    if (key === 'statement') return undefined;
+    if (value === layout.floor) { const { spaces: _spaces, order: _order, ...rest } = layout.floor; return rest; }
+    return value instanceof Map || value instanceof Set ? [...value] : value;
+  });
+}
+
+function disposeMeshes(root: THREE.Object3D): void {
+  root.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
+}
+
 export class PlanScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly composer: EffectComposer;
@@ -1417,6 +1479,10 @@ export class PlanScene {
   onWallDrag: (floorIndex: number, line: number, side: Side, delta: number) => void = () => undefined;
   private wallDrag: { floorIndex: number; line: number; side: Side; plane: THREE.Plane; from: THREE.Vector3; ghost: THREE.Mesh; delta: number; x: number; y: number } | null = null;
   private itemDrag: { object: THREE.Object3D; floorIndex: number; line: number; plane: THREE.Plane; from: THREE.Vector3; start: THREE.Vector3; x: number; y: number; constrain: boolean; turned: number; delta: { dx: number; dz: number } } | null = null;
+  /** Floors built by the last update, by what they were built from: an edit rebuilds only the floors it changed. */
+  private floors = new Map<string, BuiltFloor>();
+  /** A batched item lifted out for the drag in progress. */
+  private lifted: Lifted | null = null;
   private readonly resizeObserver: ResizeObserver;
   private framed = false;
   private readonly container: HTMLElement;
@@ -1440,7 +1506,6 @@ export class PlanScene {
     this.scene.add(this.sky, this.fill);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(4096, 4096);
-    this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.04;
     this.sun.shadow.radius = 3;
     this.scene.add(this.sun, this.sun.target, this.content, this.highlights);
@@ -1504,6 +1569,7 @@ export class PlanScene {
       }
       const drag = this.itemDrag;
       this.itemDrag = null;
+      if (this.lifted) { putBack(this.lifted); this.lifted = null; }
       if (drag) {
         this.controls.enabled = true;
         if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 4) {
@@ -1537,9 +1603,11 @@ export class PlanScene {
     this.sky.intensity = options.evening ? 0.12 : 0.55;
     this.sun.intensity = options.evening ? 0.1 : 2.6;
     this.fill.intensity = options.ceilings ? (options.evening ? 0.12 : 0.35) : 0;
+    if (this.lifted) { putBack(this.lifted); this.lifted = null; }
+    const cached = new Set<THREE.Object3D>([...this.floors.values()].map(built => built.group));
     for (const child of [...this.content.children]) {
       this.content.remove(child);
-      child.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
+      if (!cached.has(child)) disposeMeshes(child);
     }
     this.clearHighlights();
     const plot = compiled.document.plot?.polygon;
@@ -1576,29 +1644,49 @@ export class PlanScene {
       ground.receiveShadow = true;
       this.content.add(ground);
     }
+    // Everything outside the floors (site, roofs, plinths, beams, posts) is batched as one more root.
+    const outside = new THREE.Group();
+    this.content.add(outside);
     const elevations = levelElevations(compiled);
     if (options.frame) {
-      this.buildFrame(compiled, options, elevations);
+      this.buildFrame(compiled, options, elevations, outside);
+      batch(outside);
+      this.keepFloors(new Map());
       this.finishUpdate();
       return;
     }
     if (options.layers.has('site')) {
       const onGround = new THREE.Group();
       onGround.position.y = -SLAB;
-      this.content.add(onGround);
+      outside.add(onGround);
       compiled.site.forEach((placed, index) => {
         const host = placed.parent === null ? undefined : compiled.site[placed.parent];
-        addSiteFeature(this.content, placed, { kind: 'site', index, line: placed.item.line }, host ? Math.max(0, host.item.feature.elevation) : 0, options.evening);
+        addSiteFeature(outside, placed, { kind: 'site', index, line: placed.item.line }, host ? Math.max(0, host.item.feature.elevation) : 0, options.evening);
         for (const car of placed.items) addItem(onGround, car, 10, { kind: 'car', line: car.item.line });
       });
     }
-    if (options.layers.has('site') && compiled.boundary) addBoundary(this.content, compiled.boundary, options.evening);
-    compiled.floors.forEach((layout, index) => {
-      if (layout.floor.level > options.topLevel || !(layout.floor.width > 0) || (options.only && layout.floor.level !== options.topLevel)) return;
-      const group = buildFloor(layout, index, compiled, options, layout.floor.level === options.topLevel ? this.colliders : []);
-      group.position.set(layout.floor.at.x, options.only ? 0 : elevations[index] ?? 0, layout.floor.at.y);
-      this.content.add(group);
-    });
+    if (options.layers.has('site') && compiled.boundary) addBoundary(outside, compiled.boundary, options.evening);
+    const shown = compiled.floors.map((layout, index) => ({ layout, index }))
+      .filter(({ layout }) => layout.floor.level <= options.topLevel && layout.floor.width > 0 && (!options.only || layout.floor.level === options.topLevel));
+    // A large building shows the floor looked into (the top one shown) in full and the others as shells.
+    const large = shown.reduce((sum, { layout }) => sum + layout.spaces.length + layout.openings.length + layout.items.length, 0) > LARGE_BUILDING;
+    const kept = new Map<string, BuiltFloor>();
+    for (const { layout, index } of shown) {
+      const focused = layout.floor.level === options.topLevel, detail: FloorDetail = large && !focused ? 'shell' : 'full';
+      const key = floorKey(layout, index, compiled, options, detail, focused, lightBudget);
+      let built = this.floors.get(key);
+      if (built) lightBudget -= built.lights;
+      else {
+        const colliders: Collider[] = [], budget = lightBudget, group = buildFloor(layout, index, compiled, options, colliders, detail);
+        batch(group);
+        built = { group, colliders, lights: budget - lightBudget };
+      }
+      kept.set(key, built);
+      if (focused) this.colliders.push(...built.colliders);
+      built.group.position.set(layout.floor.at.x, options.only ? 0 : elevations[index] ?? 0, layout.floor.at.y);
+      this.content.add(built.group);
+    }
+    this.keepFloors(kept);
     // Roofs sit on the walls of the floor they cover; a dollhouse cut leaves them off.
     if (!options.cutaway && options.roof && !options.only && options.layers.has('structure')) compiled.floors.forEach((layout, index) => {
       const floor = layout.floor, roof = floor.roof;
@@ -1610,25 +1698,25 @@ export class PlanScene {
         // The roof slab, open where a top-floor room has a grating or a skylight instead.
         const holes = layout.spaces.filter(placed => placed.cover).map(placed => ({ x: placed.clear.x, y: placed.clear.y, width: placed.clear.width, height: placed.clear.height }));
         for (const piece of openAreasOf({ x: 0, y: 0, width: floor.width, height: floor.depth }, holes)) {
-          box(this.content, { x0: floor.at.x + piece.x, x1: floor.at.x + piece.x + piece.width, z0: floor.at.y + piece.y, z1: floor.at.y + piece.y + piece.height, y0: base, y1: base + SLAB, color: 0 }, pick, faceMaterial(roof.material, roof.color));
+          box(outside, { x0: floor.at.x + piece.x, x1: floor.at.x + piece.x + piece.width, z0: floor.at.y + piece.y, z1: floor.at.y + piece.y + piece.height, y0: base, y1: base + SLAB, color: 0 }, pick, faceMaterial(roof.material, roof.color));
         }
-        for (const placed of layout.spaces) if (placed.cover && placed.cover !== 'none') topCover(this.content, placed.cover, floor.at.x + placed.clear.x, floor.at.y + placed.clear.y, floor.at.x + placed.clear.x + placed.clear.width, floor.at.y + placed.clear.y + placed.clear.height, base + SLAB, { kind: 'line', line: placed.space.line });
+        for (const placed of layout.spaces) if (placed.cover && placed.cover !== 'none') topCover(outside, placed.cover, floor.at.x + placed.clear.x, floor.at.y + placed.clear.y, floor.at.x + placed.clear.x + placed.clear.width, floor.at.y + placed.clear.y + placed.clear.height, base + SLAB, { kind: 'line', line: placed.space.line });
         base += SLAB;
       }
       const gable = faceMaterial(floor.cladding ?? CONSTRUCTION_FINISH[construction], floor.claddingColor), cover = faceMaterial(roof.material, roof.color);
       const roofOver = (rect: { x: number; y: number; width: number; height: number }, at: number): void => {
         for (const face of roofFaces(roof, rect)) {
           if (roof.type === 'flat' && (face.kind === 'roof' || roof.rail)) continue;
-          this.content.add(faceMesh(face.points, at, face.kind === 'roof' ? cover : face.kind === 'glass' ? glass : gable, pick));
+          outside.add(faceMesh(face.points, at, face.kind === 'roof' ? cover : face.kind === 'glass' ? glass : gable, pick));
         }
         if (roof.type === 'flat' && roof.rail) {
           // A roof terrace: a railing round the edge instead of a parapet.
           const faces = roof.rail === 'glass' ? glass : material(0x26272a), metal = material(0x26272a);
           const { x, y, width, height } = rect;
           for (const [x0, z0, x1, z1] of [[x, y, x + width, y + 0.1], [x, y + height - 0.1, x + width, y + height], [x, y, x + 0.1, y + height], [x + width - 0.1, y, x + width, y + height]] as const) {
-            if (roof.rail === 'glass') box(this.content, { x0, z0, x1, z1, y0: at, y1: at + 3.3, color: 0 }, pick, faces);
-            else for (let i = 0; i < 3; i++) box(this.content, { x0, z0, x1, z1, y0: at + 1 + i * 1.1, y1: at + 1.08 + i * 1.1, color: 0 }, pick, metal);
-            box(this.content, { x0, z0, x1, z1, y0: at + 3.3, y1: at + 3.45, color: 0 }, pick, metal);
+            if (roof.rail === 'glass') box(outside, { x0, z0, x1, z1, y0: at, y1: at + 3.3, color: 0 }, pick, faces);
+            else for (let i = 0; i < 3; i++) box(outside, { x0, z0, x1, z1, y0: at + 1 + i * 1.1, y1: at + 1.08 + i * 1.1, color: 0 }, pick, metal);
+            box(outside, { x0, z0, x1, z1, y0: at + 3.3, y1: at + 3.45, color: 0 }, pick, metal);
           }
         }
       };
@@ -1639,11 +1727,11 @@ export class PlanScene {
         const rect = { x: floor.at.x + placed.x, y: floor.at.y + placed.y, width: placed.width, height: placed.height };
         if (roof.type !== 'flat') {
           // A raised room under a pitched roof gets its own roof of the same kind, higher up.
-          for (const face of roofFaces({ ...roof, extras: [] }, rect)) this.content.add(faceMesh(face.points, base + placed.space.raise, face.kind === 'roof' ? cover : gable, pick));
+          for (const face of roofFaces({ ...roof, extras: [] }, rect)) outside.add(faceMesh(face.points, base + placed.space.raise, face.kind === 'roof' ? cover : gable, pick));
           continue;
         }
         const top = base - SLAB + placed.space.raise;
-        box(this.content, { x0: rect.x, x1: rect.x + rect.width, z0: rect.y, z1: rect.y + rect.height, y0: top, y1: top + SLAB, color: 0 }, pick, faceMaterial(roof.material, roof.color));
+        box(outside, { x0: rect.x, x1: rect.x + rect.width, z0: rect.y, z1: rect.y + rect.height, y0: top, y1: top + SLAB, color: 0 }, pick, faceMaterial(roof.material, roof.color));
         roofOver(rect, top + SLAB);
       }
     });
@@ -1652,7 +1740,7 @@ export class PlanScene {
       const floor = layout.floor, plinth = compiled.document.buildings[floor.building]?.plinth ?? 0;
       if (!(plinth > 0) || floor.level !== 0 || !(floor.width > 0) || options.only) return;
       const base = (elevations[index] ?? 0) - SLAB, ground = base - plinth, stone = surfaceMaterial('stone', floor.width, plinth), pick: Pick = { kind: 'line', line: floor.line };
-      box(this.content, { x0: floor.at.x - 0.1, x1: floor.at.x + floor.width + 0.1, z0: floor.at.y - 0.1, z1: floor.at.y + floor.depth + 0.1, y0: ground, y1: base, color: 0 }, pick, stone);
+      box(outside, { x0: floor.at.x - 0.1, x1: floor.at.x + floor.width + 0.1, z0: floor.at.y - 0.1, z1: floor.at.y + floor.depth + 0.1, y0: ground, y1: base, color: 0 }, pick, stone);
       for (const placed of layout.openings) {
         const band = placed.band;
         if (!band.exterior || !placed.opening.entrance) continue;
@@ -1661,14 +1749,14 @@ export class PlanScene {
         if (access?.way === 'ramp') {
           const wide = 0.5, height = plinth + SLAB;
           const end = (along: number): Point => (band.horizontal ? [floor.at.x + along, floor.at.y + band.outerFace] : [floor.at.x + band.outerFace, floor.at.y + along]);
-          slope(this.content, end(placed.start - wide), end(placed.end + wide), band.horizontal ? [0, outward] : [outward, 0], access.reach ?? height * 8, height, ground, stone, pick);
+          slope(outside, end(placed.start - wide), end(placed.end + wide), band.horizontal ? [0, outward] : [outward, 0], access.reach ?? height * 8, height, ground, stone, pick);
           continue;
         }
         const tread = access?.reach ? access.reach / steps : 1;
         for (let i = 0; i < steps; i++) {
           const reach = (steps - i) * tread, top = ground + rise * (i + 1), wide = 0.5 + (steps - i - 1) * 0.3;
           const across = [band.outerFace, band.outerFace + outward * reach].sort((m, n) => m - n) as [number, number];
-          box(this.content, band.horizontal
+          box(outside, band.horizontal
             ? { x0: floor.at.x + placed.start - wide, x1: floor.at.x + placed.end + wide, z0: floor.at.y + across[0], z1: floor.at.y + across[1], y0: ground, y1: top, color: 0 }
             : { x0: floor.at.x + across[0], x1: floor.at.x + across[1], z0: floor.at.y + placed.start - wide, z1: floor.at.y + placed.end + wide, y0: ground, y1: top, color: 0 }, pick, stone);
         }
@@ -1685,23 +1773,24 @@ export class PlanScene {
         const rect = { x: floor.at.x + placed.x, y: floor.at.y + placed.y, width: placed.width, height: placed.height };
         const top = (elevations[index] ?? 0) + floor.storeyHeight - SLAB + placed.space.raise;
         const walls = faceMaterial(floor.cladding ?? CONSTRUCTION_FINISH[construction], floor.claddingColor), cover = faceMaterial(roof.material, roof.color);
-        if (roof.type === 'flat') box(this.content, { x0: rect.x, x1: rect.x + rect.width, z0: rect.y, z1: rect.y + rect.height, y0: top, y1: top + SLAB, color: 0 }, { kind: 'line', line: roof.line }, cover);
-        for (const face of roofFaces(roof, rect)) if (!(roof.type === 'flat' && face.kind === 'roof')) this.content.add(faceMesh(face.points, roof.type === 'flat' ? top + SLAB : top, face.kind === 'roof' ? cover : face.kind === 'glass' ? glass : walls, { kind: 'line', line: roof.line }));
+        if (roof.type === 'flat') box(outside, { x0: rect.x, x1: rect.x + rect.width, z0: rect.y, z1: rect.y + rect.height, y0: top, y1: top + SLAB, color: 0 }, { kind: 'line', line: roof.line }, cover);
+        for (const face of roofFaces(roof, rect)) if (!(roof.type === 'flat' && face.kind === 'roof')) outside.add(faceMesh(face.points, roof.type === 'flat' ? top + SLAB : top, face.kind === 'roof' ? cover : face.kind === 'glass' ? glass : walls, { kind: 'line', line: roof.line }));
       }
     });
     // Written beams run under every floor (and the roof) that covers both their ends.
-    if (options.layers.has('structure') && !options.only && !options.cutaway) this.addBeams(compiled, options, elevations, surfaceMaterial('concrete', 10, 1));
+    if (options.layers.has('structure') && !options.only && !options.cutaway) this.addBeams(compiled, options, elevations, surfaceMaterial('concrete', 10, 1), outside);
     // Posts: from the ground to the underside of the floor they carry.
     if (options.layers.has('structure') && !options.only) for (const post of compiled.posts) {
       const carried = compiled.floors[post.carries];
       if (carried && carried.floor.level > options.topLevel) continue;
       const top = carried ? (elevations[post.carries] ?? 10) - SLAB : 9;
-      box(this.content, { x0: post.x - post.size / 2, x1: post.x + post.size / 2, z0: post.y - post.size / 2, z1: post.y + post.size / 2, y0: -SLAB, y1: top, color: 0 }, { kind: 'line', line: post.line }, surfaceMaterial('concrete', post.size, top + SLAB));
+      box(outside, { x0: post.x - post.size / 2, x1: post.x + post.size / 2, z0: post.y - post.size / 2, z1: post.y + post.size / 2, y0: -SLAB, y1: top, color: 0 }, { kind: 'line', line: post.line }, surfaceMaterial('concrete', post.size, top + SLAB));
     }
+    batch(outside);
     this.finishUpdate();
   }
 
-  private addBeams(compiled: Compiled, options: SceneOptions, elevations: readonly number[], faces: THREE.Material): void {
+  private addBeams(compiled: Compiled, options: SceneOptions, elevations: readonly number[], faces: THREE.Material, target: THREE.Group): void {
     compiled.floors.forEach((layout, index) => {
       const floor = layout.floor;
       if (floor.level > options.topLevel || !(floor.width > 0)) return;
@@ -1714,7 +1803,7 @@ export class PlanScene {
         mesh.position.set((beam.from[0] + beam.to[0]) / 2, top - 0.55, (beam.from[1] + beam.to[1]) / 2);
         mesh.rotation.y = -Math.atan2(dz, dx);
         mesh.castShadow = true;
-        this.content.add(tag(mesh, { kind: 'line', line: beam.line }));
+        target.add(tag(mesh, { kind: 'line', line: beam.line }));
       }
     });
   }
@@ -1723,7 +1812,7 @@ export class PlanScene {
    * The bare frame: a column at every grid point from its floor to the next, posts under overhangs, a beam on
    * every wall line under each slab, see-through slabs, and a footing under every column that reaches the ground.
    */
-  private buildFrame(compiled: Compiled, options: SceneOptions, elevations: readonly number[]): void {
+  private buildFrame(compiled: Compiled, options: SceneOptions, elevations: readonly number[], target: THREE.Group): void {
     const concrete = material(0x9ea3a6), steel = material(0x6f7f7a), slab = material(0xb9bdc1, 0.35), footing = material(0x8d8f93);
     compiled.floors.forEach((layout, index) => {
       const floor = layout.floor;
@@ -1732,48 +1821,65 @@ export class PlanScene {
       const size = building?.columns?.size ?? 1, base = elevations[index] ?? 0, top = base + floor.storeyHeight - SLAB, beam = Math.max(1, size);
       const x = (value: number): number => floor.at.x + value, z = (value: number): number => floor.at.y + value;
       const pick: Pick = { kind: 'line', line: building?.columns?.line ?? floor.line };
-      box(this.content, { x0: x(0), x1: x(floor.width), z0: z(0), z1: z(floor.depth), y0: base - SLAB, y1: base, color: 0 }, { kind: 'line', line: floor.line }, slab);
-      for (const placed of layout.spaces) if (placed.space.outside) box(this.content, { x0: x(placed.x), x1: x(placed.x + placed.width), z0: z(placed.y), z1: z(placed.y + placed.height), y0: base - SLAB * 0.6, y1: base, color: 0 }, { kind: 'line', line: placed.space.line }, slab);
+      box(target, { x0: x(0), x1: x(floor.width), z0: z(0), z1: z(floor.depth), y0: base - SLAB, y1: base, color: 0 }, { kind: 'line', line: floor.line }, slab);
+      for (const placed of layout.spaces) if (placed.space.outside) box(target, { x0: x(placed.x), x1: x(placed.x + placed.width), z0: z(placed.y), z1: z(placed.y + placed.height), y0: base - SLAB * 0.6, y1: base, color: 0 }, { kind: 'line', line: placed.space.line }, slab);
       for (const [cx, cz] of layout.columns) {
-        box(this.content, { x0: x(cx) - size / 2, x1: x(cx) + size / 2, z0: z(cz) - size / 2, z1: z(cz) + size / 2, y0: base, y1: top, color: 0 }, pick, member);
+        box(target, { x0: x(cx) - size / 2, x1: x(cx) + size / 2, z0: z(cz) - size / 2, z1: z(cz) + size / 2, y0: base, y1: top, color: 0 }, pick, member);
         if (floor.level === Math.min(...compiled.floors.filter(other => other.floor.building === floor.building).map(other => other.floor.level))) {
-          box(this.content, { x0: x(cx) - size * 1.4, x1: x(cx) + size * 1.4, z0: z(cz) - size * 1.4, z1: z(cz) + size * 1.4, y0: base - SLAB - 1.2, y1: base - SLAB, color: 0 }, pick, footing);
+          box(target, { x0: x(cx) - size * 1.4, x1: x(cx) + size * 1.4, z0: z(cz) - size * 1.4, z1: z(cz) + size * 1.4, y0: base - SLAB - 1.2, y1: base - SLAB, color: 0 }, pick, footing);
         }
       }
       // Beams: under the slab above, along every wall line, the full length of the line.
       for (const run of layout.walls) {
         if (run.rail || !run.pieces.length) continue;
         const from = Math.min(...run.pieces.map(([a]) => a)), to = Math.max(...run.pieces.map(([, b]) => b)), middle = (run.near + run.far) / 2;
-        box(this.content, run.horizontal
+        box(target, run.horizontal
           ? { x0: x(from), x1: x(to), z0: z(middle) - beam / 2, z1: z(middle) + beam / 2, y0: top - beam * 1.4, y1: top, color: 0 }
           : { x0: x(middle) - beam / 2, x1: x(middle) + beam / 2, z0: z(from), z1: z(to), y0: top - beam * 1.4, y1: top, color: 0 }, pick, member);
       }
       // The roof slab (flat roof) or the top of the frame.
       if (!compiled.floors.some(other => other.floor.building === floor.building && other.floor.level === floor.level + 1)) {
-        box(this.content, { x0: x(0), x1: x(floor.width), z0: z(0), z1: z(floor.depth), y0: top, y1: top + SLAB, color: 0 }, { kind: 'line', line: floor.roof?.line ?? floor.line }, slab);
+        box(target, { x0: x(0), x1: x(floor.width), z0: z(0), z1: z(floor.depth), y0: top, y1: top + SLAB, color: 0 }, { kind: 'line', line: floor.roof?.line ?? floor.line }, slab);
       }
     });
-    this.addBeams(compiled, options, elevations, concrete);
+    this.addBeams(compiled, options, elevations, concrete, target);
     for (const post of compiled.posts) {
       const carried = compiled.floors[post.carries];
       if (carried && carried.floor.level > options.topLevel) continue;
       const height = carried ? (elevations[post.carries] ?? 10) - SLAB : 9;
-      box(this.content, { x0: post.x - post.size / 2, x1: post.x + post.size / 2, z0: post.y - post.size / 2, z1: post.y + post.size / 2, y0: -SLAB, y1: height, color: 0 }, { kind: 'line', line: post.line }, concrete);
-      box(this.content, { x0: post.x - post.size * 1.4, x1: post.x + post.size * 1.4, z0: post.y - post.size * 1.4, z1: post.y + post.size * 1.4, y0: -SLAB - 1.2, y1: -SLAB, color: 0 }, { kind: 'line', line: post.line }, footing);
+      box(target, { x0: post.x - post.size / 2, x1: post.x + post.size / 2, z0: post.y - post.size / 2, z1: post.y + post.size / 2, y0: -SLAB, y1: height, color: 0 }, { kind: 'line', line: post.line }, concrete);
+      box(target, { x0: post.x - post.size * 1.4, x1: post.x + post.size * 1.4, z0: post.y - post.size * 1.4, z1: post.y + post.size * 1.4, y0: -SLAB - 1.2, y1: -SLAB, color: 0 }, { kind: 'line', line: post.line }, footing);
     }
   }
 
+  /** Keeps the floors this update used for the next one, and frees the rest. */
+  private keepFloors(kept: Map<string, BuiltFloor>): void {
+    const used = new Set([...kept.values()].map(built => built.group));
+    for (const built of this.floors.values()) if (!used.has(built.group)) disposeMeshes(built.group);
+    this.floors = kept;
+  }
+
   private finishUpdate(): void {
-    const bounds = new THREE.Box3().setFromObject(this.content);
-    const center = bounds.getCenter(new THREE.Vector3()), size = bounds.getSize(new THREE.Vector3());
-    const reach = Math.max(size.x, size.z, 20);
-    this.sun.position.set(center.x - reach * 0.6, reach * 1.4, center.z - reach * 0.4);
-    this.sun.target.position.copy(center);
-    const shadow = this.sun.shadow.camera;
-    shadow.left = -reach; shadow.right = reach; shadow.top = reach; shadow.bottom = -reach; shadow.far = reach * 4;
-    shadow.updateProjectionMatrix();
+    this.fitShadow(new THREE.Box3().setFromObject(this.content));
     if (!this.framed) { this.frame(); this.framed = true; }
     this.render();
+  }
+
+  /** The sun's shadow box is the content's bounds as the sun sees them, so a tower's upper floors cast shadows too. */
+  private fitShadow(bounds: THREE.Box3): void {
+    const center = bounds.getCenter(new THREE.Vector3()), radius = Math.max(bounds.getBoundingSphere(new THREE.Sphere()).radius, 10);
+    this.sun.position.copy(center).addScaledVector(SUN_DIRECTION, radius * 2);
+    this.sun.target.position.copy(center);
+    const view = new THREE.Matrix4().lookAt(this.sun.position, center, THREE.Object3D.DEFAULT_UP).setPosition(this.sun.position).invert();
+    const seen = new THREE.Box3();
+    for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) seen.expandByPoint(new THREE.Vector3(x, y, z).applyMatrix4(view));
+    seen.expandByScalar(1);
+    const shadow = this.sun.shadow;
+    shadow.camera.left = seen.min.x; shadow.camera.right = seen.max.x; shadow.camera.bottom = seen.min.y; shadow.camera.top = seen.max.y;
+    shadow.camera.near = -seen.max.z; shadow.camera.far = -seen.min.z;
+    shadow.camera.updateProjectionMatrix();
+    // The bias is a share of the depth range: hold it at 0.1ft whatever the building's size.
+    shadow.bias = -0.1 / (shadow.camera.far - shadow.camera.near);
   }
 
   /** What is under the pointer, mapped back to the plan. A wall resolves to the room on the side it was clicked from. */
@@ -1805,10 +1911,15 @@ export class PlanScene {
   /** The furniture under the pointer, ready to be dragged on its floor. */
   private grabItem(clientX: number, clientY: number, constrain: boolean): PlanScene['itemDrag'] {
     const hit = this.rayAt(clientX, clientY).intersectObjects(this.content.children, true).find(each => each.object instanceof THREE.Mesh);
-    const pick = hit?.object.userData['pick'] as Pick | undefined;
+    const pick = hit ? pickOf(hit) : undefined;
     if (!hit || (pick?.kind !== 'item' && pick?.kind !== 'car') || (!constrain && !this.selectedLines.has(pick.line))) return null;
     let object: THREE.Object3D = hit.object;
-    while (object.parent && object.parent.userData['pick'] === pick) object = object.parent;
+    if (hit.object instanceof BatchMesh && hit.object.parent) {
+      // A batched item comes out of its floor's batches for the drag.
+      this.lifted = liftOut(hit.object.parent, pick);
+      if (!this.lifted) return null;
+      object = this.lifted.pivot;
+    } else while (object.parent && object.parent.userData['pick'] === pick) object = object.parent;
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -hit.point.y);
     return { object, floorIndex: pick.kind === 'car' ? -1 : pick.floorIndex, line: pick.line, plane, from: hit.point.clone(), start: object.position.clone(), x: clientX, y: clientY, constrain, turned: object.rotation.y, delta: { dx: 0, dz: 0 } };
   }
@@ -1817,7 +1928,7 @@ export class PlanScene {
     const ray = this.rayAt(clientX, clientY);
     for (const hit of ray.intersectObjects(this.content.children, true)) {
       if (!(hit.object instanceof THREE.Mesh)) continue;
-      const pick = hit.object.userData['pick'] as Pick | undefined;
+      const pick = pickOf(hit);
       if (pick) return pick;
       // An untagged wall: step from the hit point a little way out of the wall, into the room in front of it.
       let group: THREE.Object3D | null = hit.object;
@@ -1846,13 +1957,19 @@ export class PlanScene {
     if (lines.length) {
       const wanted = new Set(lines), outline = new THREE.LineBasicMaterial({ color: 0x2f6fde, depthTest: false, transparent: true, opacity: 0.9 });
       this.content.updateMatrixWorld(true);
-      this.content.traverse(node => {
-        const pick = node.userData['pick'] as Pick | undefined;
-        if (!(node instanceof THREE.Mesh) || !pick || !wanted.has(pick.line)) return;
-        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(node.geometry), outline);
-        edges.applyMatrix4(node.matrixWorld);
+      const outlineOf = (geometry: THREE.BufferGeometry, matrix: THREE.Matrix4): void => {
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), outline);
+        edges.applyMatrix4(matrix);
         edges.renderOrder = 10;
         this.highlights.add(edges);
+      };
+      this.content.traverse(node => {
+        if (node instanceof BatchMesh) {
+          for (const piece of node.pieces) if (piece.pick && wanted.has(piece.pick.line)) outlineOf(pieceGeometry(node, piece), node.matrixWorld);
+          return;
+        }
+        const pick = node.userData['pick'] as Pick | undefined;
+        if (node instanceof THREE.Mesh && pick && wanted.has(pick.line)) outlineOf(node.geometry, node.matrixWorld);
       });
     }
     this.render();
@@ -1904,9 +2021,24 @@ export class PlanScene {
   }
 
   render(): void {
+    this.fitDepthRange();
     this.composer.render();
     const facing = this.camera.getWorldDirection(new THREE.Vector3());
     this.onHeading(Math.atan2(facing.x, -facing.z));
+  }
+
+  /**
+   * The orbit camera's near plane grows with its distance: at a fixed 0.5ft the depth buffer cannot part a floor
+   * finish from the slab 0.03ft under it a few hundred feet away, and they z-fight in wedges.
+   */
+  private fitDepthRange(): void {
+    if (this.walking) return;
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    const near = THREE.MathUtils.clamp(distance / 100, 0.5, 20), far = Math.max(2000, distance * 4);
+    if (near === this.camera.near && far === this.camera.far) return;
+    this.camera.near = near;
+    this.camera.far = far;
+    this.camera.updateProjectionMatrix();
   }
 
   private pickCentre(): Pick | null {
@@ -2046,6 +2178,35 @@ export class PlanScene {
     const heading = this.camera.getWorldDirection(new THREE.Vector3());
     this.onWalkMove(this.camera.position.x, this.camera.position.z, heading.x, heading.z);
     requestAnimationFrame(next => this.step(next));
+  }
+
+  private focusFlight = 0;
+  /** Flies to one space and looks straight down on it, north up, the room filling the view. */
+  focusSpace(floorIndex: number, line: number): void {
+    const compiled = this.compiled;
+    const layout = compiled?.floors[floorIndex];
+    const placed = layout?.spaces.find(each => each.space.line === line);
+    if (!compiled || !layout || !placed) throw new Error(`No space on line ${line + 1} of floor ${floorIndex} in the 3D view.`);
+    const { clear } = placed;
+    const floorY = levelElevations(compiled)[floorIndex] ?? 0;
+    const target = new THREE.Vector3(layout.floor.at.x + clear.x + clear.width / 2, floorY, layout.floor.at.y + clear.y + clear.height / 2);
+    const needed = Math.max(clear.height, clear.width / Math.max(this.camera.aspect, 0.2), 8) * 1.3;
+    const height = needed / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
+    // A hair south of straight down: OrbitControls has no heading at the pole.
+    const position = new THREE.Vector3(target.x, floorY + height, target.z + height * 0.01);
+    const fromPosition = this.camera.position.clone(), fromTarget = this.controls.target.clone();
+    const flight = ++this.focusFlight, started = performance.now();
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
+    const step = (now: number): void => {
+      if (flight !== this.focusFlight) return;
+      const t = duration ? Math.min(1, (now - started) / duration) : 1, eased = t * t * (3 - 2 * t);
+      this.camera.position.lerpVectors(fromPosition, position, eased);
+      this.controls.target.lerpVectors(fromTarget, target, eased);
+      this.controls.update();
+      this.render();
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   async exportGlb(): Promise<Blob> {

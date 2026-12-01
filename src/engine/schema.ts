@@ -1,5 +1,5 @@
 import { CATALOG, DOOR_MATERIALS, FEATURE_HOSTS, MATERIALS, ON_FEATURES, PAINT_COLORS, ROOM_KINDS, SITE_FEATURES, WINDOW_FRAMES, materialsFor, CABINETS, ITEM_HOSTS, SET_IN_ITEMS, frontsFor } from './catalog.ts';
-import { STAIR_MATERIALS } from './stairs.ts';
+import { RAMP_USERS, STAIR_MATERIALS, STAIR_TYPES } from './stairs.ts';
 
 /**
  * The language's grammar, in one place: the model builder, autocomplete, hover docs, the signature hint
@@ -204,6 +204,7 @@ const itemSpec = (keyword: string): KeywordSpec => {
       prop('gap', [length('gap')], 'With against: space before it, from the corner for the first item on that wall, from the item before it for the rest.'),
       prop('count', [{ name: 'count', kind: 'count' }], 'Repeats it, each one after the last along the wall: chair against e align start gap 1ft count 3.'),
       prop('clear', [length('space')], 'Free space it wants before a spacing tip appears, instead of the usual for its kind; clear 0 turns the tip off.'),
+      prop('overlap', [{ name: 'ok', kind: 'choice', choices: ['ok'] }], 'overlap ok: it stands in or over another item on purpose, so that overlap is not warned about.'),
       prop('color', [color()], 'Its colour: a palette name or hex.'),
       ...(CABINETS.has(keyword) ? [prop('fronts', [{ name: 'bays', kind: 'choice', choices: frontsFor(keyword), repeat: true }], keyword === 'wardrobe'
         ? 'The wardrobe, bay by bay from left to right as you face it: door, doors (a pair), glass, mirror, hanging (a rail of clothes, a drawer and shoes), drawers, open (shelves), shoes, carousel (round turning shelves, for an end) or blank. Without it, a door about every 2ft.'
@@ -215,6 +216,12 @@ const itemSpec = (keyword: string): KeywordSpec => {
     children: ITEM_HOSTS.has(keyword) ? [...SET_IN_ITEMS] : [],
   };
 };
+
+/** A floor taking another floor's lines: typical floors of a tower or a mall written once. */
+const FLOOR_REUSE_PROPS: readonly PropSpec[] = [
+  prop('use', [{ name: 'floor', kind: 'name' }], 'Takes the named floor of this building as its preset: its size, settings and every room, stair and void. Settings and size written here win; a room written here with the same name overrides that room (with no size, it keeps the room and adds its lines); remove "NAME" leaves one out.'),
+  prop('repeat', [{ name: 'storeys', kind: 'count' }], 'Stacks this floor N times: the copies above it take its lines and are named on from its name (L2 repeat 3 = L2, L3, L4).'),
+];
 
 const GRAMMAR: readonly KeywordSpec[] = [
   { name: 'units', group: 'document', doc: 'Unit of bare numbers and of dimension labels.', label: 'none', snippet: 'units #{ft}',
@@ -278,11 +285,12 @@ const GRAMMAR: readonly KeywordSpec[] = [
     doc: 'The roof over a floor: under a building it covers the top floor; under a floor, that floor. Gable, hip, shed or flat.', children: ['dormer', 'crossgable'] },
   { name: 'columns', group: 'structure', doc: 'Building columns, shared by every floor: placed on the base floor\'s wall junctions and wherever a wall runs longer than span. Upper floors are checked against them.', label: 'none',
     snippet: 'columns #{12in} span #{15ft}', positional: [length('size')],
-    props: [prop('span', [length('span')], 'Longest wall run without a column.'), prop('base', [{ name: 'floor', kind: 'name' }], 'Floor whose walls place the columns (default: the first).'), prop('maxspan', [length('span')], 'Longest slab span between supports before the structure check warns (default 16ft).')],
+    props: [prop('span', [length('span')], 'Longest wall run without a column.'), prop('base', [{ name: 'floor', kind: 'name' }], 'Floor whose walls place the columns (default: the first).'), prop('maxspan', [length('span')], 'Longest slab span between supports before the structure check warns (default 16ft).'),
+      prop('grid', [length('x'), length('y', true)], 'A regular grid instead: a column at every crossing, X apart east–west and Y north–south (default X), evened out to end on the outside walls. Beams run on the grid lines, so slabs may span the grid. Crossings in a stair, escalator, ramp or lift are left out. Grid lines are numbered 1, 2, 3… west to east and lettered A, B, C… north to south (no I or O); a crossing is B3.')],
     children: [] },
-  { name: 'column', group: 'structure', doc: 'One column (pillar) at x y, on every floor. Give it a name to run beams to it.', label: 'optional',
-    snippet: 'column "#{C1}" #{0ft} #{0ft} from #{building}', positional: [length('x'), length('y')],
-    props: [prop('from', [{ name: 'from', kind: 'choice', choices: ['plot', 'building'] }], 'Where x y are measured from: the plot corner (default) or the building\'s corner.')], children: [] },
+  { name: 'column', group: 'structure', doc: 'One column (pillar) at x y, on every floor. Give it a name to run beams to it. Without x y, a size resizes grid columns by name: "B3" one crossing, "B" or "3" a whole grid line (a later line wins).', label: 'optional',
+    snippet: 'column "#{C1}" #{0ft} #{0ft} from #{building}', positional: [length('x', true), length('y', true)],
+    props: [prop('size', [length('size')], 'Its own size instead of the building\'s column size: a larger column where loads are high.'), prop('from', [{ name: 'from', kind: 'choice', choices: ['plot', 'building'] }], 'Where x y are measured from: the plot corner (default) or the building\'s corner.')], children: [] },
   { name: 'beam', group: 'structure', doc: 'A beam between two named columns, under every floor and the roof that cover them. It carries upper walls over it.', label: 'none',
     snippet: 'beam "#{C1}" "#{C2}"', positional: [{ name: 'from column', kind: 'name' }, { name: 'to column', kind: 'name' }], props: [], children: [] },
   { name: 'floor', group: 'structure', doc: 'A storey inside the plot. Its spaces fill it in order: each goes to the first spot where it fits; what is left shows as open areas. Width and depth are outer sizes.', label: 'required',
@@ -294,9 +302,10 @@ const GRAMMAR: readonly KeywordSpec[] = [
       prop('height', [length('height')], 'Storey height for 3D (default 10ft).'),
       prop('cladding', [{ name: 'material', kind: 'choice', choices: CLADDING_MATERIALS }, color(true)], 'Outside finish of the exterior walls, and its colour.'),
       prop('shape', [{ name: 'shape', kind: 'choice', choices: ['rectangle', 'plot'] }], 'plot: follow the plot outline, inset by the setbacks (angled walls on an irregular plot).'),
+      ...FLOOR_REUSE_PROPS,
       prop('cantilever', [], 'What reaches past the floor below hangs on an engineered frame (steel, or a truss in its walls): up to 12ft needs no columns under it.'),
     ],
-    children: [...SPACE_KEYWORDS, 'block', 'roof'] },
+    children: [...SPACE_KEYWORDS, 'block', 'roof', 'remove'] },
   { name: 'basement', group: 'structure', doc: 'A storey below ground, under the floors of its building. Its spaces fill it in order: each goes to the first spot where it fits; what is left shows as open areas. Width and depth are outer sizes.', label: 'required',
     snippet: 'basement "#{Basement}" #{40ft} #{30ft}', positional: [length('width'), length('depth')],
     props: [
@@ -306,8 +315,12 @@ const GRAMMAR: readonly KeywordSpec[] = [
       prop('height', [length('height')], 'Storey height for 3D (default 10ft).'),
       prop('cladding', [{ name: 'material', kind: 'choice', choices: CLADDING_MATERIALS }, color(true)], 'Outside finish of the exterior walls, and its colour.'),
       prop('shape', [{ name: 'shape', kind: 'choice', choices: ['rectangle', 'plot'] }], 'plot: follow the plot outline, inset by the setbacks (angled walls on an irregular plot).'),
+      ...FLOOR_REUSE_PROPS,
     ],
-    children: [...SPACE_KEYWORDS, 'block', 'roof'] },
+    children: [...SPACE_KEYWORDS, 'block', 'roof', 'remove'] },
+  { name: 'remove', group: 'structure', label: 'required', snippet: 'remove "#{Office N}"', positional: [], props: [],
+    doc: 'In a floor that uses another (use "L2"): leaves out that floor’s room, stair, void, balcony or block of this name.',
+    children: [] },
   { name: 'block', group: 'structure', label: 'optional', snippet: 'block #{16ft} #{12ft} flow #{across}', positional: [roomSpan('width'), roomSpan('depth')],
     props: [
       prop('flow', [{ name: 'flow', kind: 'choice', choices: ['across', 'down'] }], 'across: its rooms side by side, left to right; down: one under another. Without it they are packed like on a floor.'),
@@ -317,9 +330,10 @@ const GRAMMAR: readonly KeywordSpec[] = [
     doc: 'A layout helper, not a wall: an area whose rooms are placed inside it, for complex plans. WIDTH and DEPTH, fill, a percentage, or left out (with flow: the sum of its rooms). With flow across, rooms take its depth and fill widths share what is left; down is the same the other way. Blocks nest.',
     children: [...SPACE_KEYWORDS, 'block'] },
   spaceSpec('space', 'A room, WIDTH × DEPTH. A sized room goes to the first spot (top to bottom, left to right) where it fits; a fill side takes the whole first open area it fits in. Neighbours share walls.', [], ['room']),
-  spaceSpec('stair', 'A stair: straight, L, U or spiral. Risers come from the storey height (at most 7¾″ each, treads at least 10″); a stair too short for its climb is flagged.', [
+  spaceSpec('stair', 'A stair: straight, L, U, spiral, an escalator or a ramp. Risers come from the storey height (at most 7¾″ each, treads at least 10″); a stair or ramp too short for its climb is flagged.', [
     prop('up', [side('direction')], 'Direction of travel going up (the first flight).'),
-    prop('type', [{ name: 'type', kind: 'choice', choices: ['straight', 'l', 'u', 'spiral'] }], 'Shape: straight (default), l (quarter turn with a landing), u (half turn), spiral.'),
+    prop('type', [{ name: 'type', kind: 'choice', choices: STAIR_TYPES }], 'Shape: straight (default), l (quarter turn with a landing), u (half turn), spiral, escalator (a 30° moving stair with a level run at each end and glass balustrades; it needs the climb × 1.73 plus 16ft of length, 4 to 5½ft wide), or ramp (a slope up one storey, level 5ft at each end, metal rails on its open sides; see for).'),
+    prop('for', [{ name: 'users', kind: 'choice', choices: RAMP_USERS }], 'Who a ramp is for: people (default: at most 1:12, a 5ft rest landing after every 2ft6in of rise, 3ft wide) or cars (at most 1:6, an 8ft transition at half the slope at each end when steeper than 1:8, 10ft wide per lane). Its slope comes from its length.'),
     prop('steps', [{ name: 'steps', kind: 'count' }], 'Number of risers (default: the storey height ÷ 7¾″).'),
     prop('turn', [{ name: 'turn', kind: 'choice', choices: ['start', 'end'] }], 'Where an L stair turns: at the end (default, near the top) or at the start.'),
     prop('hand', [{ name: 'hand', kind: 'choice', choices: ['right', 'left'] }], 'Which way an L, U or curved stair turns going up (default right).'),

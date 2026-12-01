@@ -2,7 +2,7 @@
   "name": "floorscript",
   "private": true,
   "license": "Apache-2.0",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "A declarative language for house floor plans, with a live 2D/3D playground.",
   "engines": {
@@ -29,6 +29,7 @@
     "@codemirror/lint": "6.9.7",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.15",
+    "@elevenlabs/client": "1.38.0",
     "@lezer/highlight": "1.2.5",
     "@replit/codemirror-indentation-markers": "6.5.3",
     "@resvg/resvg-js": "2.6.2",

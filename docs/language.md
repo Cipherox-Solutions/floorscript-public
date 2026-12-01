@@ -76,9 +76,32 @@ space "Bed 2" 12ft 11ft
 
 Dragging an item that comes from a preset moves it in every room that uses the preset.
 
+## Typical floors
+
+Any floor is a preset for the floors of its building: write it once, then `use` it.
+
+```
+floor "L2" 150ft 150ft
+  . height 13ft
+  space "Office" 100ft fill
+  stair "Core" 10ft 24ft
+floor "L3"
+  . use "L2"             # L2's size, settings, rooms and stairs
+  . repeat 20            # and 19 more above it: L3 … L22
+floor "L23"
+  . use "L2"
+  . height 16ft          # its own settings win
+  space "Office"         # same name, no size: keeps L2's room, its lines win
+    . kind store
+  space "Core" 12ft 24ft # same name with a size: replaces it
+  remove "Core"          # or leaves it out
+```
+
+Copies keep the lines they came from, so dragging a wall on any of them moves it on all.
+
 ## Room kinds
 
-`kind kitchen | bath | bedroom | living | dining | garage | laundry | office | closet | hall | store | other`, or read from the name (the last word that names a kind wins: "Master bath" is a bath). Catalog items say where they belong: a stove outside a kitchen warns, a car outside a garage is an error, and the plan will not drag an item into a room it does not belong in.
+`kind kitchen | bath | bedroom | living | dining | garage | laundry | office | closet | hall | store | retail | food | plant | lift | other`, or read from the name (the last word that names a kind wins, plurals count: "Master bath" is a bath, "Toilets" a bath, "Shop 3" retail, "Food court" food, "Car park" a garage). Catalog items say where they belong: a stove outside a kitchen warns, a car outside a garage is an error, and the plan will not drag an item into a room it does not belong in.
 
 ## Buildings and construction
 
@@ -285,6 +308,21 @@ space "Wash" 8ft 10ft
   halfwall e 3ft above grill
 ```
 
+## Shops, escalators, ramps, lifts and parking
+
+- `stair "E" 6ft 50ft . type escalator . up n`: a 30° escalator with a level run at each end, a truss under it and glass balustrades on both sides. Its incline is the climb × 1.73; extra length is level floor, too little warns with the length it needs; under 4ft wide warns. Write `open n`, `open s` (and a side) so it stands in the concourse, and a `void` of its size on the floor above.
+- `stair "Car ramp" 12ft 90ft . type ramp . for cars . up s`: a sloped concrete slab up one storey, with a level end at each end (5ft, or less on a short ramp) and metal rails on its sides. `for cars` (default `for people`) sets the rules:
+
+  | for | steepest | min width | also |
+  |---|---|---|---|
+  | `people` | 1:12 | 3ft | a level rest after every 2ft6in of rise |
+  | `cars` | 1:6 | 10ft | steeper than 1:8: an 8ft run at half the slope at each end |
+
+  Too steep warns with the length it needs; too narrow warns. A ramp has no `steps`. Headroom under it follows the slope.
+- A lift is a room named or kinded `lift`: the same-named lift on the next floor must stand on the same spot, or it warns (a shaft runs straight up). A floor that `use`s another keeps it there.
+- Fit-out: `checkout`, `gondola` (double-sided shelving), `rack` (clothes rail), `display` (glass counter) belong in `retail` (and `food`) rooms.
+- Parking: in a `garage` room (a basement "Car park"), `bay against n align start count 12` paints a row of 9 × 18ft bays wanting a 22ft aisle in front; `car against n at 1ft3in gap 2ft6in count 12` with `. overlap ok` parks on them.
+
 ## Stairs
 
 `stair "S" W D` with `type straight | l | u | spiral`, `up n|s|e|w`, `steps N`, `turn start | end` (where an L turns), `hand right | left` (which way an L or U turns), `landings N` (rest landings on a straight flight), `curve start | end | both` (a straight stair whose ends turn 90° on three wedge steps, within its own width; `hand` picks the side), `risers open` (floating treads) and `rail glass | metal | grill` (a balustrade on every flight edge not against the stair's wall: between flights, and on sides opened with `open SIDE`). Risers come from the storey height (at most 7¾″ each), treads need 10″; a stair that cannot fit its climb, a flight under 3ft wide, or a spiral under 5ft across is flagged with the numbers.
@@ -343,6 +381,20 @@ building "Home"
 ```
 
 `column ["NAME"] X Y` places a pillar on every floor, from the plot corner or the building's (`from building`). `beam "A" "B"` joins two named ones under each floor and the roof, and carries upper walls above it. With three or more columns, the **Structure checks** layer shows roughly how many tonnes each holds and warns when that is more than its size takes: upper slabs, the roof and the walls standing on upper floors go to the nearest support. In masonry and wood the outside walls are supports too; in a concrete or steel frame everything comes down the columns. A rule of thumb, not structural design.
+
+`columns 24in grid 30ft 25ft` is a regular frame for a mall or an office: a column at every crossing, 30ft apart east–west and 25ft north–south (one value: both), evened out so the end ones stand on the outside walls. Beams run on the grid lines, so a slab may span the grid and walls stand on the frame without walls below them. A crossing in a stair, escalator, ramp or lift on any floor is left out, and the plan says which. On a floor with `cladding glass` (a curtain wall) a column behind a window is not warned about.
+
+Grid lines are numbered `1, 2, 3…` west to east and lettered `A, B, C…` north to south (no I or O); a crossing is `B3`. The **Structure checks** layer draws them with their names. Size chosen columns by name, later lines winning:
+
+```
+columns 24in grid 30ft 25ft
+column "C" size 30in        # every column on line C
+column "3" size 30in        # every column on line 3
+column "C3" size 36in       # one crossing
+column "X1" 75ft 45ft size 12in   # a written column, its own size (default: the grid's)
+```
+
+Each column's load is checked against its own size. A name not on the grid, a size half a bay or more, or a grid name without a regular grid is an error; sizing a left-out crossing warns.
 
 ## Walking through
 

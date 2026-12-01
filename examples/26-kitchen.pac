@@ -15,4 +15,4 @@ plot 40ft 30ft
         counter 8ft against w at 3ft style slatted fronts drawers drawers doors
         island 6ft at 6ft 7ft style flat fronts drawers microwave drawers
         pantry 3ft against e at 2ft fronts oven
-        fridge french against e at 6ft
+        fridge french against e at 5.5ft

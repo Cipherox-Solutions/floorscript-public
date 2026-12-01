@@ -1,12 +1,16 @@
 import { hangsOnWall } from './model.ts';
-import type { Block, Diagnostic, Finish, Floor, FloorplanDocument, Gate, Item, Measure, Opening, Point, Rotation, Side, SiteItem, SizeSpec, Space, PinnedPosition } from './model.ts';
+import type { Block, Building, Diagnostic, Finish, Floor, FloorplanDocument, Gate, Item, Measure, Opening, Point, Rotation, Side, SiteItem, SizeSpec, Space, PinnedPosition } from './model.ts';
 import { insetPolygon, outsideRects, pointInPolygon } from './geometry.ts';
 import { hasSlope } from './roof.ts';
-import { checkClearances, type TightZone } from './clearance.ts';
+import { blocksDoor, checkClearances, doorZone, type TightZone } from './clearance.ts';
+import { checkAdjacency } from './adjacency.ts';
+import { checkOverlaps, clashOf, slideClear } from './clash.ts';
+import { OVERLAP } from './rules.ts';
 import { checkStructure, type StructureIssue } from './structure.ts';
-import { MAX_RISER, MIN_SPIRAL_DIAMETER, MIN_WIDTH, headroomUnder, highPartUnder, stairPlan, type StairPlan } from './stairs.ts';
+import { nearestPoint } from './buckets.ts';
+import { ESCALATOR_MIN_WIDTH, MAX_RISER, MIN_SPIRAL_DIAMETER, MIN_WIDTH, RAMP_MAX_SLOPE, RAMP_MIN_WIDTH, headroomUnder, highPartUnder, stairPlan, steepestSlope, type StairPlan } from './stairs.ts';
 import { clamp, formatDimension, nearlyEqual, type DocUnits } from './units.ts';
-import { BURIED_FEATURES } from './catalog.ts';
+import { BURIED_FEATURES, ITEM_HOSTS } from './catalog.ts';
 import { cutsFor, type Cut } from './cuts.ts';
 
 export interface Rect { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
@@ -161,6 +165,10 @@ export interface FloorLayout {
   readonly issues: readonly StructureIssue[];
   /** Column centres in floor coordinates. */
   readonly columns: readonly Point[];
+  /** Each column's size, in the order of `columns`. */
+  readonly columnSizes: readonly number[];
+  /** The regular grid's named lines, floor coordinates; null without one. */
+  readonly gridLines: GridLines | null;
   /** The walls along a floor that follows the plot: outer and inner outline, and the angled stretches. */
   readonly outline: FloorOutline | null;
 }
@@ -186,7 +194,7 @@ export interface Post {
 /** A beam between two columns, plot coordinates. */
 export interface PlacedBeam { readonly building: number; readonly from: Point; readonly to: Point; readonly line: number }
 /** Rule-of-thumb weight a column holds: the floor and roof area nearer to it than to any other column. */
-export interface ColumnLoad { readonly building: number; readonly at: Point; readonly name: string | null; readonly area: number; readonly tonnes: number; readonly line: number }
+export interface ColumnLoad { readonly building: number; readonly at: Point; readonly name: string | null; readonly size: number; readonly area: number; readonly tonnes: number; readonly line: number }
 
 export interface DocumentLayout {
   readonly beams: readonly PlacedBeam[];
@@ -593,6 +601,17 @@ function placeItem(written: Item, clear: Rect, containerLabel: string, spaceInde
  */
 function lineUp(space: PlacedSpace, items: readonly Item[]): Item[] {
   const lined = [...items];
+  // A row written with `at` and `count`: the first copy stands at it, each next one `gap` after the one before.
+  const copiesSeen = new Map<number, number>();
+  items.forEach((item, index) => {
+    if (item.count <= 1 || item.placement.mode !== 'against' || item.placement.along === null) return;
+    const step = copiesSeen.get(item.line) ?? 0;
+    copiesSeen.set(item.line, step + 1);
+    if (step === 0) return;
+    const probe = placeItem({ ...item, placement: { mode: 'against', side: item.placement.side, along: 0 } }, space.clear, '', 0, [], 'ft');
+    const length = item.placement.side === 'n' || item.placement.side === 's' ? probe.rect.width : probe.rect.height;
+    lined[index] = { ...item, placement: { ...item.placement, along: item.placement.along + step * (length + item.gap) } };
+  });
   const groups = new Map<string, number[]>();
   items.forEach((item, index) => {
     if (!item.align || item.placement.mode !== 'against' || item.placement.along !== null || item.entry.mount !== 'floor') return;
@@ -623,16 +642,44 @@ function lineUp(space: PlacedSpace, items: readonly Item[]): Item[] {
 }
 
 function placeItems(spaces: readonly PlacedSpace[], floor: Floor, openings: readonly PlacedOpening[], diagnostics: Diagnostic[], units: DocUnits): PlacedItem[] {
-  return standOnTops(spaces.flatMap((space, spaceIndex) => lineUp(space, space.space.items).map(item => {
-    const standing = placeItem(item, space.clear, space.space.label, spaceIndex, diagnostics, units);
-    const placed = { ...standing, cuts: cutsFor(standing, space, openings, side => wallBand(space, side, floor).line) };
-    if (!item.outside || item.placement.mode !== 'against') return placed;
-    // A facade light: on the outside face of that wall, not the inside.
-    const band = wallBand(space, item.placement.side, floor);
-    if (!band.exterior) { diagnostics.push({ severity: 'warn', line: item.line, message: `The ${sideName(item.placement.side)} wall of "${space.space.label}" is not an outside wall.` }); return placed; }
-    const shift = band.outerFace - band.innerFace, rect = band.horizontal ? { ...placed.rect, y: placed.rect.y + shift } : { ...placed.rect, x: placed.rect.x + shift };
-    return { ...placed, rect };
-  })));
+  return standOnTops(spaces.flatMap((space, spaceIndex) => {
+    const placed = lineUp(space, space.space.items).map(item => {
+      const standing = placeItem(item, space.clear, space.space.label, spaceIndex, diagnostics, units);
+      const placed = { ...standing, cuts: cutsFor(standing, space, openings, side => wallBand(space, side, floor).line) };
+      if (!item.outside || item.placement.mode !== 'against') return placed;
+      // A facade light: on the outside face of that wall, not the inside.
+      const band = wallBand(space, item.placement.side, floor);
+      if (!band.exterior) { diagnostics.push({ severity: 'warn', line: item.line, message: `The ${sideName(item.placement.side)} wall of "${space.space.label}" is not an outside wall.` }); return placed; }
+      const shift = band.outerFace - band.innerFace, rect = band.horizontal ? { ...placed.rect, y: placed.rect.y + shift } : { ...placed.rect, x: placed.rect.x + shift };
+      return { ...placed, rect };
+    });
+    return settle(space, placed, space.space.items.map(slides), openings.filter(opening => opening.spaceIndex === spaceIndex), diagnostics, units);
+  }));
+}
+
+/** Placed by its wall alone (`against`, `align`, `count`, no `at`): the layout may slide it along that wall. */
+const slides = (item: Item): boolean =>
+  item.placement.mode === 'against' && item.placement.along === null && !item.placement.end && item.entry.mount === 'floor' && !hangsOnWall(item)
+  && !item.fillWidth && !item.setIn && !item.outside && !item.overlapOk && !(OVERLAP.runs as readonly string[]).includes(item.entry.keyword) && !ITEM_HOSTS.has(item.entry.keyword) && !SITS_ON_TOP.has(item.entry.keyword);
+
+/**
+ * In written order, a sliding item that would overlap another or stand in a door's zone moves along its wall to
+ * the nearest free spot; with none, it stays and the checks warn. Pinned items never move.
+ */
+function settle(space: PlacedSpace, placed: readonly PlacedItem[], sliding: readonly boolean[], doors: readonly PlacedOpening[], diagnostics: Diagnostic[], units: DocUnits): PlacedItem[] {
+  const zones = doors.filter(opening => opening.opening.type === 'door').flatMap(opening => doorZone(opening, space) ?? []);
+  const settled = [...placed];
+  settled.forEach((item, index) => {
+    if (!sliding[index] || item.item.placement.mode !== 'against') return;
+    const obstacles = settled.filter((other, at) => at !== index && (!sliding[at] || at < index));
+    if (!obstacles.some(other => clashOf(item, other)) && !zones.some(zone => blocksDoor(item, zone))) return;
+    const side = item.item.placement.side, moved = slideClear(item, side, space.clear, obstacles, zones, blocksDoor);
+    if (!moved) return;
+    settled[index] = moved;
+    const by = Math.abs(moved.rect.x - item.rect.x) + Math.abs(moved.rect.y - item.rect.y);
+    diagnostics.push({ severity: 'info', line: item.item.line, message: `"${item.item.label}" is moved ${formatDimension(Math.round(by * 12) / 12, units)} along the ${sideName(side)} wall of "${space.space.label}" to stand clear; write  at  to place it yourself.` });
+  });
+  return settled;
 }
 
 // ------------------------------------------------------------------ finishes
@@ -723,6 +770,18 @@ function planStairs(spaces: readonly PlacedSpace[], floor: Floor, diagnostics: D
     const enclosure = space.under === 'enclosed' ? highPartUnder(plan, ENCLOSE_FROM) : null;
     if (space.under === 'enclosed' && !enclosure) diagnostics.push({ severity: 'warn', line: space.line, message: `"${space.label}" is too low to wall in anywhere: nothing under it has ${dim(ENCLOSE_FROM)} of height.` });
     plans.push({ spaceIndex, plan, enclosure });
+    if (plan.type === 'escalator') {
+      if (plan.width < ESCALATOR_MIN_WIDTH - 1e-6) diagnostics.push({ severity: 'warn', line: space.line, message: `"${space.label}" is ${dim(plan.width)} wide; an escalator with its balustrades needs at least ${dim(ESCALATOR_MIN_WIDTH)}.` });
+      if (plan.needed > plan.available + 0.05) diagnostics.push({ severity: 'warn', line: space.line, message: `"${space.label}" climbs ${dim(floor.storeyHeight)}: at 30° with its level ends an escalator needs ${dim(plan.needed)} of length; it has ${dim(plan.available)}.` });
+      return;
+    }
+    if (plan.type === 'ramp') {
+      const users = space.stairOptions.users, ratio = (slope: number): string => `1:${(1 / slope).toFixed(1).replace(/\.0$/, '')}`;
+      if (plan.width < RAMP_MIN_WIDTH[users] - 1e-6) diagnostics.push({ severity: 'warn', line: space.line, message: `"${space.label}" is ${dim(plan.width)} wide; a ramp for ${users} needs at least ${dim(RAMP_MIN_WIDTH[users])}.` });
+      const slope = steepestSlope(plan);
+      if (slope > RAMP_MAX_SLOPE[users] + 1e-6) diagnostics.push({ severity: 'warn', line: space.line, message: `"${space.label}" climbs ${dim(floor.storeyHeight)} at ${ratio(slope)}; a ramp for ${users} is at most ${ratio(RAMP_MAX_SLOPE[users])}, which with its level ends needs ${dim(plan.needed)} of length; it has ${dim(plan.available)}.` });
+      return;
+    }
     const climb = `climbs ${dim(floor.storeyHeight)} in ${plan.risers} risers of ${(plan.riserHeight * 12).toFixed(1)}″`;
     if (plan.riserHeight > MAX_RISER + 1e-6) diagnostics.push({ severity: 'warn', line: space.line, message: `"${space.label}" ${climb}: risers over 7¾″ are steep. Add steps.` });
     if (plan.type === 'spiral' && plan.width * 2 < MIN_SPIRAL_DIAMETER - 1e-6) {
@@ -739,6 +798,66 @@ function planStairs(spaces: readonly PlacedSpace[], floor: Floor, diagnostics: D
 }
 
 // ------------------------------------------------------------------ columns
+
+/** A building column, plot coordinates: its size, the line that sets it, and its name (written, or its grid crossing). */
+export interface BuildingColumn { readonly at: Point; readonly size: number; readonly line: number; readonly name: string | null }
+/** Named grid lines: x positions of the numbered ones, y positions of the lettered ones. */
+export interface GridLines { readonly x: readonly { readonly name: string; readonly at: number }[]; readonly y: readonly { readonly name: string; readonly at: number }[] }
+
+/** Letters for grid lines, without I and O (they read as 1 and 0); past Z they double: AA, AB… */
+const GRID_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const gridLetter = (index: number): string => index < GRID_LETTERS.length ? GRID_LETTERS[index] ?? '' : gridLetter(Math.floor(index / GRID_LETTERS.length) - 1) + (GRID_LETTERS[index % GRID_LETTERS.length] ?? '');
+
+/**
+ * A column at every crossing of a regular grid, evened out to end on the outside walls' centre line; crossings in a
+ * stair or lift on any floor are left out. Lines are numbered west to east and lettered north to south: a crossing is B3.
+ */
+function regularGrid(floor: Floor, spacing: { readonly x: number; readonly y: number }, storeys: readonly FloorDraft[]): { kept: { at: Point; name: string }[]; left: { name: string; label: string }[]; lines: GridLines } {
+  const inset = floor.exteriorWall / 2;
+  const lineUp = (length: number, step: number): number[] => {
+    const usable = length - 2 * inset, pieces = Math.max(1, Math.round(usable / step));
+    return Array.from({ length: pieces + 1 }, (_, i) => inset + usable * i / pieces);
+  };
+  const lines: GridLines = { x: lineUp(floor.width, spacing.x).map((at, i) => ({ name: String(i + 1), at })), y: lineUp(floor.depth, spacing.y).map((at, i) => ({ name: gridLetter(i), at })) };
+  const kept: { at: Point; name: string }[] = [], left: { name: string; label: string }[] = [];
+  const outline = floor.outline ? insetPolygon(floor.outline, () => inset - 0.01) : null;
+  for (const { name: number, at: x } of lines.x) for (const { name: letter, at: y } of lines.y) {
+    if (outline && !pointInPolygon(x, y, outline)) continue;
+    const px = x + floor.at.x, py = y + floor.at.y;
+    const blocked = storeys.flatMap(draft => draft.spaces.map(placed => ({ placed, at: draft.floor.at }))).find(({ placed, at }) =>
+      (placed.space.kind === 'stair' || placed.space.roomKind === 'lift') && px > placed.x + at.x && px < placed.x + at.x + placed.width && py > placed.y + at.y && py < placed.y + at.y + placed.height);
+    if (blocked) left.push({ name: letter + number, label: blocked.placed.space.label });
+    else kept.push({ at: [x, y], name: letter + number });
+  }
+  return { kept, left, lines };
+}
+
+/** Gives grid columns the sizes written for them by name; a later line wins. */
+function resizeGridColumns(building: Building, columns: BuildingColumn[], grid: ReturnType<typeof regularGrid> | null, spacing: { readonly x: number; readonly y: number } | null, diagnostics: Diagnostic[], units: DocUnits): void {
+  const dim = (feet: number): string => formatDimension(feet, units);
+  for (const resize of building.resized) {
+    if (!grid || !spacing) { diagnostics.push({ severity: 'error', line: resize.line, message: `"${resize.grid}" names a grid column, but "${building.label}" has no regular grid (columns 24in grid 30ft 25ft). Give the column x y.` }); continue; }
+    const name = resize.grid.toUpperCase(), crossing = /^([A-Z]+)(\d+)$/.exec(name);
+    const isLetter = (letter: string): boolean => grid.lines.y.some(line => line.name === letter), isNumber = (number: string): boolean => grid.lines.x.some(line => line.name === number);
+    const matches = crossing ? (column: BuildingColumn): boolean => column.name === name
+      : /^\d+$/.test(name) ? (column: BuildingColumn): boolean => column.name?.replace(/^[A-Z]+/, '') === name
+      : (column: BuildingColumn): boolean => column.name?.replace(/\d+$/, '') === name;
+    const known = crossing ? isLetter(crossing[1] ?? '') && isNumber(crossing[2] ?? '') : isLetter(name) || isNumber(name);
+    if (!known) {
+      diagnostics.push({ severity: 'error', line: resize.line, message: `No grid line or column "${resize.grid}" in "${building.label}": its lines run 1–${grid.lines.x.length} west to east and ${grid.lines.y[0]?.name ?? 'A'}–${grid.lines.y[grid.lines.y.length - 1]?.name ?? 'A'} north to south, crossings like B3.` });
+      continue;
+    }
+    if (resize.size * 2 >= Math.min(spacing.x, spacing.y)) { diagnostics.push({ severity: 'error', line: resize.line, message: `A ${dim(resize.size)} column is too big for this grid: it needs a spacing wider than two columns.` }); continue; }
+    let hits = 0;
+    columns.forEach((column, index) => {
+      if (!matches(column)) return;
+      columns[index] = { ...column, size: resize.size, line: resize.line };
+      hits++;
+    });
+    const left = grid.left.find(each => each.name === name);
+    if (!hits) diagnostics.push({ severity: 'warn', line: resize.line, message: left ? `Grid column ${name} is left out where it falls in "${left.label}"; nothing to resize.` : `No grid column on ${name} is standing; nothing to resize.` });
+  }
+}
 
 /** Columns at the floor corners and every wall junction, plus extra ones where a wall runs longer than the span; those step out of doors and windows. */
 function gridColumns(floor: Floor, spaces: readonly PlacedSpace[], openings: readonly PlacedOpening[], size: number, span: number): Point[] {
@@ -801,7 +920,7 @@ function gridColumns(floor: Floor, spaces: readonly PlacedSpace[], openings: rea
 
 // ------------------------------------------------------------------ floors
 
-type FloorDraft = Omit<FloorLayout, 'columns' | 'issues'>;
+type FloorDraft = Omit<FloorLayout, 'columns' | 'columnSizes' | 'gridLines' | 'issues'>;
 
 /** A room that rises into a floor above has no ceiling of its own; the void up there carries the cover. */
 const coverOf = (space: Space, hasAbove: boolean): PlacedSpace['cover'] => (space.rises > 0 && hasAbove ? null : space.top ?? (space.openTop ? 'none' : null));
@@ -935,6 +1054,8 @@ function layoutFloor(floor: Floor, units: DocUnits, diagnostics: Diagnostic[], v
   } : null;
   const items = placeItems(all, floor, openings, diagnostics, units);
   checkUnderStairs(stairs, items, all, diagnostics, units);
+  checkOverlaps(items, units, diagnostics);
+  checkAdjacency(all, openings, diagnostics);
   return { floor, groups, spaces: all, openAreas, openings, outline, ...wallRuns(floor, spaces, openAreas, openings, outline, diagnostics), items, tight: checkClearances(all, items, openings, units, diagnostics), ...placeFinishes(all, floor, diagnostics, units), stairs, underWalls: wallRuns(floor, all.slice(spaces.length), [], openings, null, diagnostics).walls };
 }
 
@@ -1072,9 +1193,10 @@ const COLUMN_STRENGTH = 0.6;
  * walls standing on upper slabs go to their nearest columns. In masonry and wood the outside walls are supports
  * too and take their own share; in a concrete or steel frame everything comes down the columns.
  */
-function columnLoads(document: FloorplanDocument, floors: readonly FloorLayout[], columns: readonly (readonly Point[])[], diagnostics: Diagnostic[]): ColumnLoad[] {
-  return columns.flatMap((points, building) => {
-    if (points.length < 3) return [];
+function columnLoads(document: FloorplanDocument, floors: readonly FloorLayout[], columns: readonly (readonly BuildingColumn[])[], diagnostics: Diagnostic[]): ColumnLoad[] {
+  return columns.flatMap((standing, building) => {
+    if (standing.length < 3) return [];
+    const points = standing.map(column => column.at);
     const spec = document.buildings[building];
     const own = floors.filter(layout => layout.floor.building === building && layout.floor.width > 0 && layout.floor.level >= 0);
     const top = Math.max(...own.map(layout => layout.floor.level));
@@ -1090,10 +1212,10 @@ function columnLoads(document: FloorplanDocument, floors: readonly FloorLayout[]
       const inside = dx || dy ? 0 : Math.min(x - left, right - x, y - top, bottom - y);
       return dx * dx + dy * dy + inside * inside;
     };
+    const nearest = nearestPoint(points, spec?.columns?.span ?? 16);
     /** Puts a weight on the support nearest to a point; a wall takes it without a column noticing. */
     const carry = (x: number, y: number, kilos: number, squareFeet: number): void => {
-      let best = -1, near = Infinity;
-      points.forEach(([cx, cy], i) => { const d = (cx - x) ** 2 + (cy - y) ** 2; if (d < near) { near = d; best = i; } });
+      const { index: best, squared: near } = nearest(x, y);
       if (toWall(x, y) < near) return;
       area[best] = (area[best] ?? 0) + squareFeet;
       weight[best] = (weight[best] ?? 0) + kilos;
@@ -1116,12 +1238,10 @@ function columnLoads(document: FloorplanDocument, floors: readonly FloorLayout[]
         }
       }
     }
-    const size = spec?.columns?.size ?? 1, holds = (size * 12) ** 2 * COLUMN_STRENGTH;
-    return points.map((at, i): ColumnLoad => {
-      const extra = spec?.extraColumns.find(column => Math.abs(column.x - at[0]) < 1e-3 && Math.abs(column.y - at[1]) < 1e-3);
-      const tonnes = (weight[i] ?? 0) / 1000, line = extra?.line ?? spec?.columns?.line ?? spec?.line ?? 0;
-      if (tonnes > holds) diagnostics.push({ severity: 'warn', line, message: `Column ${extra?.name ? `"${extra.name}" ` : ''}carries about ${Math.round(tonnes)} t; a ${Math.round(size * 12)}in column holds about ${Math.round(holds)} t (rule of thumb). Add a column nearby or make them bigger.` });
-      return { building, at, name: extra?.name ?? null, area: area[i] ?? 0, tonnes, line };
+    return standing.map(({ at, size, line, name }, i): ColumnLoad => {
+      const tonnes = (weight[i] ?? 0) / 1000, holds = (size * 12) ** 2 * COLUMN_STRENGTH;
+      if (tonnes > holds) diagnostics.push({ severity: 'warn', line, message: `Column ${name ? `"${name}" ` : ''}carries about ${Math.round(tonnes)} t; a ${Math.round(size * 12)}in column holds about ${Math.round(holds)} t (rule of thumb). Add a column nearby or make it bigger.` });
+      return { building, at, name, size, area: area[i] ?? 0, tonnes, line };
     });
   });
 }
@@ -1149,16 +1269,24 @@ export function layoutDocument(document: FloorplanDocument, diagnostics: Diagnos
     const grid = building.columns;
     const baseIndex = (grid?.baseFloorLabel ? own.find(entry => entry.floor.label === grid.baseFloorLabel) : own.find(entry => entry.floor.level === 0) ?? own[0])?.index ?? -1;
     const base = drafts[baseIndex];
-    const columns: Point[] = [];
-    if (grid && base && base.floor.width > 0) {
-      for (const [x, y] of gridColumns(base.floor, base.spaces.filter(placed => !placed.space.outside && standsAlone(placed)), base.openings, grid.size, grid.span)) columns.push([x + base.floor.at.x, y + base.floor.at.y]);
+    const columns: BuildingColumn[] = [];
+    let lines: GridLines | null = null;
+    if (grid?.grid && base && base.floor.width > 0) {
+      const stays = own.map(entry => drafts[entry.index]).filter(draft => draft !== undefined);
+      const regular = regularGrid(base.floor, grid.grid, stays);
+      for (const { at: [x, y], name } of regular.kept) columns.push({ at: [x + base.floor.at.x, y + base.floor.at.y], size: grid.size, line: grid.line, name });
+      const left = regular.left.map(each => each.label);
+      if (left.length) diagnostics.push({ severity: 'info', line: grid.line, message: `${left.length} grid column${left.length > 1 ? 's are' : ' is'} left out where ${left.length > 1 ? 'they fall' : 'it falls'} in ${[...new Set(left)].map(name => `"${name}"`).join(', ')}.` });
+      resizeGridColumns(building, columns, regular, grid.grid, diagnostics, units);
+      lines = { x: regular.lines.x.map(line => ({ ...line, at: line.at + base.floor.at.x })), y: regular.lines.y.map(line => ({ ...line, at: line.at + base.floor.at.y })) };
+    } else {
+      if (grid && base && base.floor.width > 0) for (const [x, y] of gridColumns(base.floor, base.spaces.filter(placed => !placed.space.outside && standsAlone(placed)), base.openings, grid.size, grid.span)) columns.push({ at: [x + base.floor.at.x, y + base.floor.at.y], size: grid.size, line: grid.line, name: null });
+      resizeGridColumns(building, columns, null, null, diagnostics, units);
     }
     // A written column stands in for a grid column at the same spot.
-    const auto = columns.filter(([x, y]) => !building.extraColumns.some(extra => Math.hypot(extra.x - x, extra.y - y) < 0.75));
-    columns.length = 0;
-    columns.push(...auto);
-    for (const extra of building.extraColumns) columns.push([extra.x, extra.y]);
-    return { grid, baseIndex, columns, baseLabel: base?.floor.label ?? 'the base floor', extraLines: building.extraColumns.map(extra => extra.line) };
+    const standing = columns.filter(({ at: [x, y] }) => !building.extraColumns.some(extra => Math.hypot(extra.x - x, extra.y - y) < 0.75));
+    for (const extra of building.extraColumns) standing.push({ at: [extra.x, extra.y], size: extra.size ?? grid?.size ?? 1, line: extra.line, name: extra.name });
+    return { grid, baseIndex, columns: standing, lines, baseLabel: base?.floor.label ?? 'the base floor' };
   });
 
   for (const floor of document.floors) for (const extra of floor.roof?.extras ?? []) {
@@ -1209,13 +1337,14 @@ export function layoutDocument(document: FloorplanDocument, diagnostics: Diagnos
 
   const floors = drafts.map((draft, floorIndex): FloorLayout => {
     const floor = draft.floor;
-    const { grid, baseIndex, columns: plotColumns, baseLabel } = grids[floor.building] ?? { grid: null, baseIndex: -1, columns: [], baseLabel: '' };
-    const size = grid?.size ?? 1;
-    const columns = plotColumns
-      .map(([x, y]) => [x - floor.at.x, y - floor.at.y] as const)
-      .filter(([x, y]) => x >= -EPS && y >= -EPS && x <= floor.width + EPS && y <= floor.depth + EPS);
+    const { grid, baseIndex, columns: plotColumns, lines, baseLabel } = grids[floor.building] ?? { grid: null, baseIndex: -1, columns: [], lines: null, baseLabel: '' };
+    const here = plotColumns
+      .map(column => ({ ...column, at: [column.at[0] - floor.at.x, column.at[1] - floor.at.y] as const }))
+      .filter(({ at: [x, y] }) => x >= -EPS && y >= -EPS && x <= floor.width + EPS && y <= floor.depth + EPS);
+    const columns = here.map(column => column.at);
     const strays: string[] = [];
-    if (floorIndex !== baseIndex) for (const [x, y] of columns) {
+    // On a regular grid columns stand in rooms by design.
+    if (floorIndex !== baseIndex && !grid?.grid) for (const { at: [x, y], size } of here) {
       const inWall = draft.walls.some(run => run.pieces.some(([a, b]) => inBand(x, y, { horizontal: run.horizontal, near: run.near, far: run.far, start: a, end: b } as WallBand, size / 2)));
       if (inWall) continue;
       const room = draft.spaces.find(space => x > space.clear.x && x < space.clear.x + space.clear.width && y > space.clear.y && y < space.clear.y + space.clear.height);
@@ -1223,14 +1352,16 @@ export function layoutDocument(document: FloorplanDocument, diagnostics: Diagnos
     }
     if (strays.length) diagnostics.push({ severity: 'warn', line: floor.line, message: `${strays.length} building column${strays.length > 1 ? 's stand' : ' stands'} inside rooms on "${floor.label}" (${strays.slice(0, 2).join('; ')}${strays.length > 2 ? '; …' : ''}). Line its walls up with "${baseLabel}".` });
     if (grid) for (const opening of draft.openings) {
-      if (opening.opening.type === 'open' || opening.opening.type === 'glass') continue;
-      const hit = columns.some(([x, y]) => {
+      // A glass-clad floor is a curtain wall: its mullions take the columns behind the glass.
+      if (opening.opening.type === 'open' || opening.opening.type === 'glass' || (opening.opening.type === 'window' && floor.cladding === 'glass')) continue;
+      const hit = here.some(({ at: [x, y], size }) => {
         const along = opening.band.horizontal ? x : y, across = opening.band.horizontal ? y : x;
         return along > opening.start - size / 2 + 1e-6 && along < opening.end + size / 2 - 1e-6 && across >= opening.band.near - size / 2 && across <= opening.band.far + size / 2;
       });
       if (hit) diagnostics.push({ severity: 'warn', line: opening.opening.line, message: `A building column lands in this ${opening.opening.type}. Move it (at …) or change the column span.` });
     }
-    return { ...draft, columns, issues: [] };
+    const gridLines = lines ? { x: lines.x.map(line => ({ ...line, at: line.at - floor.at.x })), y: lines.y.map(line => ({ ...line, at: line.at - floor.at.y })) } : null;
+    return { ...draft, columns, columnSizes: here.map(column => column.size), gridLines, issues: [] };
   });
 
   // The site: features flow into the plot around the building.
@@ -1282,15 +1413,14 @@ export function layoutDocument(document: FloorplanDocument, diagnostics: Diagnos
     const own = floors.map((layout, index) => ({ layout, index })).filter(({ layout }) => layout.floor.building === buildingIndex && layout.floor.width > 0);
     const covers = (layout: FloorLayout, x: number, y: number): boolean => footprintRects(layout).some(r => x > r.x + EPS && x < r.x + r.width - EPS && y > r.y + EPS && y < r.y + r.height - EPS);
     const ground = own.filter(({ layout }) => layout.floor.level === 0);
-    entry.columns.forEach(([x, y], index) => {
-      if (ground.some(({ layout }) => covers(layout, x, y))) return;
+    for (const { at: [x, y], size, line } of entry.columns) {
+      if (ground.some(({ layout }) => covers(layout, x, y))) continue;
       const over = own.filter(({ layout }) => layout.floor.level > 0 && covers(layout, x, y)).sort((a, b) => a.layout.floor.level - b.layout.floor.level)[0];
-      const extraIndex = index - (entry.columns.length - entry.extraLines.length);
-      posts.push({ building: buildingIndex, x, y, size: entry.grid?.size ?? 1, carries: over?.index ?? -1, line: entry.extraLines[extraIndex] ?? document.buildings[buildingIndex]?.line ?? 0 });
-    });
+      posts.push({ building: buildingIndex, x, y, size, carries: over?.index ?? -1, line });
+    }
   });
   const beams = placeBeams(document, diagnostics);
   const loads = columnLoads(document, floors, grids.map(entry => entry.columns), diagnostics);
-  const issues = checkStructure(document, floors, diagnostics, units, grids.map(entry => entry.columns), beams);
+  const issues = checkStructure(document, floors, diagnostics, units, grids.map(entry => entry.columns.map(column => column.at)), beams);
   return { beams, loads, floors: floors.map((layout, index) => ({ ...layout, issues: issues[index] ?? [] })), posts, site, boundary: boundaryOf(document, diagnostics, units) };
 }

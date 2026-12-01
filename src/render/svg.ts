@@ -179,6 +179,12 @@ function stairSymbol(plan: StairPlan, panel: Panel, palette: Palette): string {
   let out = '';
   for (const landing of plan.landings) out += `<polygon points="${landing.outline.map(point).join(' ')}" fill="none" stroke="${palette.fixture}" stroke-width="1" ${SCALE_FREE}/>`;
   for (const tread of plan.treads) out += `<polygon points="${tread.outline.map(point).join(' ')}" fill="none" stroke="${palette.fixture}" stroke-width="0.8" ${SCALE_FREE}/>`;
+  for (const incline of plan.inclines) {
+    out += `<polygon points="${incline.outline.map(point).join(' ')}" fill="none" stroke="${palette.fixture}" stroke-width="0.8" ${SCALE_FREE}/>`;
+    // Its slope, 1:N, beside the arrow in the middle of the stretch.
+    const cx = incline.outline.reduce((sum, p) => sum + p[0], 0) / 4, cy = incline.outline.reduce((sum, p) => sum + p[1], 0) / 4;
+    if (incline.run >= 4) out += text(panel.floorX + cx, panel.floorY + cy, 0.7, `1:${Math.round(incline.run / Math.max(1e-6, incline.h1 - incline.h0))}`, `fill="${palette.dim}" paint-order="stroke" stroke="${palette.room}" stroke-width="0.25"`);
+  }
   if (plan.spiral) out += `<circle cx="${r3(panel.floorX + plan.spiral.cx)}" cy="${r3(panel.floorY + plan.spiral.cy)}" r="${r3(Math.max(0.25, plan.spiral.radius * 0.08))}" fill="${palette.fixture}"/>`;
   const path = plan.path;
   const last = path[path.length - 1], before = path[path.length - 2];
@@ -680,7 +686,7 @@ export function renderSheet(compiled: Compiled, options: RenderOptions): Rendere
     for (const placed of visibleItems.filter(p => p.item.entry.keyword === 'rug')) out.push(itemSymbol(placed, panel, palette));
     for (const placed of visibleItems.filter(p => p.item.entry.keyword !== 'rug' && p.item.entry.layer !== 'electrical')) out.push(itemSymbol(placed, panel, palette));
     if (showWalls) {
-      const grid = compiled.document.buildings[floor.building]?.columns, size = grid?.size ?? 1;
+      const grid = compiled.document.buildings[floor.building]?.columns;
       // Beams under this floor, dashed; loads on the checks layer of each building's lowest floor.
       const inside = ([x, y]: readonly [number, number]): boolean => x >= floor.at.x - 0.01 && x <= floor.at.x + floor.width + 0.01 && y >= floor.at.y - 0.01 && y <= floor.at.y + floor.depth + 0.01;
       for (const beam of compiled.beams) {
@@ -691,7 +697,16 @@ export function renderSheet(compiled: Compiled, options: RenderOptions): Rendere
         if (load.building !== floor.building) continue;
         out.push(text(panel.plotX + load.at[0], panel.plotY + load.at[1] - 0.9, 0.75, `${load.name ? `${load.name} · ` : ''}${Math.round(load.tonnes)} t`, `fill="${palette.error}" font-weight="600" paint-order="stroke" stroke="${palette.room}" stroke-width="0.2"`));
       }
-      for (const [x, y] of layout.columns) out.push(rect(panel.floorX + x - size / 2, panel.floorY + y - size / 2, size, size, `fill="${palette.column}" data-line="${grid?.line ?? floor.line}"`));
+      // The regular grid's lines, dash-dot, with their names in bubbles off the north and west sides.
+      if (has('checks') && layout.gridLines) {
+        const bubble = (x: number, y: number, name: string): string => `<circle cx="${r3(x)}" cy="${r3(y)}" r="1.5" fill="${palette.room}" stroke="${palette.dim}" stroke-width="0.8" ${SCALE_FREE}/>` + text(x, y, 1.5, name, `fill="${palette.ink}"`);
+        for (const { name, at } of layout.gridLines.x) out.push(line(panel.floorX + at, panel.floorY - 3, panel.floorX + at, panel.floorY + floor.depth, palette.dim, 0.5, 'stroke-dasharray="8 3 2 3"'), bubble(panel.floorX + at, panel.floorY - 4.5, name));
+        for (const { name, at } of layout.gridLines.y) out.push(line(panel.floorX - 3, panel.floorY + at, panel.floorX + floor.width, panel.floorY + at, palette.dim, 0.5, 'stroke-dasharray="8 3 2 3"'), bubble(panel.floorX - 4.5, panel.floorY + at, name));
+      }
+      layout.columns.forEach(([x, y], index) => {
+        const size = layout.columnSizes[index] ?? grid?.size ?? 1;
+        out.push(rect(panel.floorX + x - size / 2, panel.floorY + y - size / 2, size, size, `fill="${palette.column}" data-line="${grid?.line ?? floor.line}"`));
+      });
       // Columns standing in the open (under an upper floor) show on the ground floor's sheet.
       if (floor.level === 0) for (const post of compiled.posts) {
         if (post.building !== floor.building) continue;
@@ -793,8 +808,9 @@ export function renderSheet(compiled: Compiled, options: RenderOptions): Rendere
 }
 
 /** A standalone SVG document (export, thumbnails, the CLI). */
-export function renderStandalone(compiled: Compiled, layers: ReadonlySet<Layer>, palette: Palette = LIGHT_PALETTE, pixelsPerFoot = 20): string {
-  const sheet = renderSheet(compiled, { layers, palette, interactive: false });
+/** `floorIndexes`: draw only these floors (default: all). */
+export function renderStandalone(compiled: Compiled, layers: ReadonlySet<Layer>, palette: Palette = LIGHT_PALETTE, pixelsPerFoot = 20, floorIndexes?: readonly number[]): string {
+  const sheet = renderSheet(compiled, { layers, palette, interactive: false, ...(floorIndexes ? { floorIndexes } : {}) });
   const { x, y, width, height } = sheet.extents;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" width="${Math.round(width * pixelsPerFoot)}" height="${Math.round(height * pixelsPerFoot)}" font-family="system-ui, -apple-system, Segoe UI, sans-serif"><rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${palette.paper}"/>${sheet.svg}</svg>`;
 }

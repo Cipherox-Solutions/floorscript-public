@@ -1,11 +1,34 @@
 import type { Point, Side } from './model.ts';
 import type { Rect } from './layout.ts';
 
-export type StairType = 'straight' | 'l' | 'u' | 'spiral';
+export type StairType = 'straight' | 'l' | 'u' | 'spiral' | 'escalator' | 'ramp';
 /** What the steps are made of. */
 export const STAIR_MATERIALS = ['wood', 'iron', 'concrete', 'stone', 'marble', 'glass'] as const;
 export type StairMaterial = (typeof STAIR_MATERIALS)[number];
-export const STAIR_TYPES: readonly StairType[] = ['straight', 'l', 'u', 'spiral'];
+export const STAIR_TYPES: readonly StairType[] = ['straight', 'l', 'u', 'spiral', 'escalator', 'ramp'];
+/** Who a ramp is for: it sets the steepest slope allowed. */
+export const RAMP_USERS = ['people', 'cars'] as const;
+export type RampUsers = (typeof RAMP_USERS)[number];
+
+/** Escalators (KONE / TK Elevator planning guides): 30° incline, 400 mm steps, 2–4 level steps plus the landing plate at each end, 600–1000 mm steps ≈ 4–5½ ft overall. */
+export const ESCALATOR_INCLINE = Math.PI / 6;
+export const ESCALATOR_STEP = 0.4 / 0.3048;
+export const ESCALATOR_FLAT = 8;
+export const ESCALATOR_MIN_WIDTH = 4;
+/** Depth of the truss under the steps (about 1 m). */
+export const ESCALATOR_TRUSS = 3.5;
+
+/**
+ * Ramps. People (ADA): at most 1:12, a 5ft level landing at each end and after every 30″ of rise, at least 3ft wide.
+ * Cars (IStructE car-park guide): at most 1:6, one lane at least 10ft wide; steeper than 1:8, an 8ft transition at
+ * half the slope at each end keeps bumpers off the floor.
+ */
+export const RAMP_MAX_SLOPE: Readonly<Record<RampUsers, number>> = { people: 1 / 12, cars: 1 / 6 };
+export const RAMP_MIN_WIDTH: Readonly<Record<RampUsers, number>> = { people: 3, cars: 10 };
+export const RAMP_LEVEL = 5;
+export const RAMP_PEOPLE_RISE = 2.5;
+export const RAMP_CAR_GENTLE = 1 / 8;
+export const RAMP_TRANSITION = 8;
 
 /** Rules of thumb (IRC-style): risers at most 7¾″, treads at least 10″, flights at least 3′ wide, spirals at least 5′ across. */
 export const MAX_RISER = 7.75 / 12;
@@ -32,8 +55,13 @@ export interface StairOptions {
   readonly curve: 'start' | 'end' | 'both' | null;
   /** Wedge steps in each quarter turn: 2 splits the corner on its diagonal into two triangles. */
   readonly winders: 2 | 3 | 4;
+  /** Who a ramp is for. */
+  readonly users: RampUsers;
 }
-export const DEFAULT_STAIR_OPTIONS: StairOptions = { turn: 'end', hand: 'right', landings: 0, curve: null, winders: 3 };
+export const DEFAULT_STAIR_OPTIONS: StairOptions = { turn: 'end', hand: 'right', landings: 0, curve: null, winders: 3, users: 'people' };
+
+/** A sloped stretch of a ramp: outline[0..1] is its low edge at h0, outline[2..3] its high edge at h1. */
+export interface Incline { readonly outline: readonly Point[]; readonly h0: number; readonly h1: number; readonly run: number }
 
 /** One long side of a flight: where a balustrade can stand, with the step heights at its ends. */
 export interface FlightEdge { readonly from: Point; readonly to: Point; readonly h0: number; readonly h1: number }
@@ -55,7 +83,12 @@ export interface StairPlan {
   readonly width: number;
   /** Both long sides of every flight. */
   readonly edges: readonly FlightEdge[];
+  /** A ramp's sloped stretches, bottom first; a stair has none. */
+  readonly inclines: readonly Incline[];
 }
+
+/** Steepest rise per foot of run over a ramp's inclines; 0 for a stair. */
+export const steepestSlope = (plan: StairPlan): number => Math.max(0, ...plan.inclines.map(incline => (incline.h1 - incline.h0) / Math.max(1e-6, incline.run)));
 
 /**
  * The stair in its own frame: u across (from the left hand going up), v along the climb.
@@ -79,10 +112,24 @@ const boundsOf = (outline: readonly Point[]): Rect => {
   return { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
 };
 
-/** Every step and landing with the height of its top. */
+const lerp = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+/** An incline in strips about a foot long, each at the height of its low end. */
+const inclineStrips = (incline: Incline): { bounds: Rect; top: number }[] => {
+  const [p0, p1, p2, p3] = incline.outline;
+  if (!p0 || !p1 || !p2 || !p3) return [];
+  const count = Math.max(1, Math.ceil(incline.run));
+  return Array.from({ length: count }, (_, i) => ({
+    bounds: boundsOf([lerp(p0, p3, i / count), lerp(p1, p2, i / count), lerp(p1, p2, (i + 1) / count), lerp(p0, p3, (i + 1) / count)]),
+    top: incline.h0 + (incline.h1 - incline.h0) * i / count,
+  }));
+};
+
+/** Every step, landing and stretch of ramp with the height of its top. */
 export const stairSurfaces = (plan: StairPlan): { bounds: Rect; top: number }[] => [
   ...plan.treads.map(tread => ({ bounds: boundsOf(tread.outline), top: tread.index * plan.riserHeight })),
   ...plan.landings.map(landing => ({ bounds: boundsOf(landing.outline), top: landing.height })),
+  ...plan.inclines.flatMap(inclineStrips),
 ];
 
 /** Clear height under the stair over an area: the lowest underside above it (Infinity where no step is above). */
@@ -97,6 +144,47 @@ export function highPartUnder(plan: StairPlan, height: number): Rect | null {
   if (!high.length) return null;
   const x = Math.min(...high.map(b => b.x)), y = Math.min(...high.map(b => b.y));
   return { x, y, width: Math.max(...high.map(b => b.x + b.width)) - x, height: Math.max(...high.map(b => b.y + b.height)) - y };
+}
+
+/** A straight ramp up the frame: level ends, inclines and (for people) rest landings, each over the full width. */
+function rampPlan(A: number, B: number, toFloor: (u: number, v: number) => Point, rise: number, users: RampUsers): StairPlan {
+  const level = Math.min(RAMP_LEVEL, B / 6), middle = B - 2 * level;
+  /** Stretches along the ramp, bottom to top: their length and the rise over them (0: level). */
+  const stretches: { length: number; rise: number }[] = [];
+  let needed: number;
+  if (users === 'people') {
+    const runs = Math.max(1, Math.ceil(rise / RAMP_PEOPLE_RISE - 1e-6)), rests = runs - 1;
+    const rest = rests ? Math.min(RAMP_LEVEL, middle / (2 * rests)) : 0, run = (middle - rests * rest) / runs;
+    for (let i = 0; i < runs; i++) {
+      if (i) stretches.push({ length: rest, rise: 0 });
+      stretches.push({ length: run, rise: rise / runs });
+    }
+    needed = rise / RAMP_MAX_SLOPE.people + (2 + rests) * RAMP_LEVEL;
+  } else {
+    // Steeper than 1:8, a transition at half the slope at each end: rise = slope × (middle − transition).
+    const transition = rise / middle > RAMP_CAR_GENTLE && middle > 3 * RAMP_TRANSITION ? RAMP_TRANSITION : 0;
+    const slope = rise / (middle - transition);
+    if (transition) stretches.push({ length: transition, rise: slope * transition / 2 }, { length: middle - 2 * transition, rise: slope * (middle - 2 * transition) }, { length: transition, rise: slope * transition / 2 });
+    else stretches.push({ length: middle, rise });
+    needed = rise / RAMP_MAX_SLOPE.cars + RAMP_TRANSITION + 2 * RAMP_LEVEL;
+  }
+  const box = (v0: number, v1: number): Point[] => [toFloor(0, v0), toFloor(A, v0), toFloor(A, v1), toFloor(0, v1)];
+  const landings: { outline: Point[]; height: number }[] = [], inclines: Incline[] = [], edges: FlightEdge[] = [];
+  let v = 0, height = 0;
+  for (const stretch of [{ length: level, rise: 0 }, ...stretches, { length: level, rise: 0 }]) {
+    // Snapped, so the top landing meets the floor above exactly.
+    const top = Math.abs(height + stretch.rise - rise) < 1e-6 ? rise : height + stretch.rise;
+    if (stretch.rise) inclines.push({ outline: box(v, v + stretch.length), h0: height, h1: top, run: stretch.length });
+    else landings.push({ outline: box(v, v + stretch.length), height });
+    // The level end on the floor drops nowhere: no rail, so it can be entered from the side.
+    if (top > 0) for (const u of [0, A]) edges.push({ from: toFloor(u, v), to: toFloor(u, v + stretch.length), h0: height, h1: top });
+    v += stretch.length;
+    height = top;
+  }
+  return {
+    type: 'ramp', risers: 0, riserHeight: 0, treadDepth: 0, treads: [], landings, inclines, edges,
+    path: [toFloor(A / 2, Math.min(0.4, B * 0.08)), toFloor(A / 2, B - Math.min(0.4, B * 0.08))], spiral: null, needed, available: B, width: A,
+  };
 }
 
 export function stairPlan(clear: Rect, up: Side, type: StairType, storeyHeight: number, steps: number | null, options: StairOptions = DEFAULT_STAIR_OPTIONS): StairPlan {
@@ -124,6 +212,26 @@ export function stairPlan(clear: Rect, up: Side, type: StairType, storeyHeight: 
     }
   };
 
+  if (type === 'escalator') {
+    // The incline's length follows the climb; extra length is level floor at both ends, a short space squeezes it steeper.
+    const incline = storeyHeight / Math.tan(ESCALATOR_INCLINE);
+    const run = Math.max(0, Math.min(incline, B - 2 * Math.min(ESCALATOR_FLAT, B / 4))), flat = (B - run) / 2;
+    const climbing = steps ?? Math.max(2, Math.round(incline / ESCALATOR_STEP));
+    const rise = storeyHeight / climbing;
+    landings.push({ outline: box(0, 0, A, flat), height: 0 });
+    flightAlongV(0, A, flat, run, climbing - 1, 1, 1);
+    landings.push({ outline: box(0, B - flat, A, B), height: storeyHeight });
+    flightEdges(true, 0, flat, 0, A, 1, 0, rise);
+    flightEdges(true, flat, B - flat, 0, A, 1, climbing, rise);
+    flightEdges(true, B - flat, B, 0, A, climbing + 1, climbing, rise);
+    return {
+      type, risers: climbing, riserHeight: rise, treadDepth: run / Math.max(1, climbing - 1), treads, landings,
+      path: [toFloor(A / 2, 0.4), toFloor(A / 2, B - 0.4)], spiral: null, needed: incline + 2 * ESCALATOR_FLAT, available: B, width: A, edges, inclines: [],
+    };
+  }
+
+  if (type === 'ramp') return rampPlan(A, B, toFloor, storeyHeight, options.users);
+
   if (type === 'spiral') {
     const radius = Math.min(A, B) / 2, [cx, cy] = toFloor(A / 2, B / 2);
     const turn = Math.min(Math.PI / 6, (Math.PI * 11 / 6) / Math.max(1, treadCount));
@@ -136,7 +244,7 @@ export function stairPlan(clear: Rect, up: Side, type: StairType, storeyHeight: 
     const path: Point[] = Array.from({ length: treadCount + 1 }, (_, i) => [cx + walk * Math.cos(start + i * turn), cy + walk * Math.sin(start + i * turn)] as const);
     // On a spiral the walking line, 2/3 out, needs the tread depth.
     const available = walk * turn * treadCount;
-    return { type, risers, riserHeight, treadDepth: walk * turn, treads, landings, path, spiral: { cx, cy, radius }, needed: treadCount * MIN_TREAD, available, width: radius, edges };
+    return { type, risers, riserHeight, treadDepth: walk * turn, treads, landings, path, spiral: { cx, cy, radius }, needed: treadCount * MIN_TREAD, available, width: radius, edges, inclines: [] };
   }
 
   if (type === 'l' && options.turn === 'start') {
@@ -151,7 +259,7 @@ export function stairPlan(clear: Rect, up: Side, type: StairType, storeyHeight: 
     flightEdges(false, A, width, 0, width, 1, n1, riserHeight);
     flightEdges(true, width, B, 0, width, n1 + 2, treadCount + 1, riserHeight);
     const path: Point[] = [toFloor(A - 0.3, width / 2), toFloor(width / 2, width / 2), toFloor(width / 2, B - 0.3)];
-    return { type, risers, riserHeight, treadDepth: Math.min(depth1, run2 / Math.max(1, n2)), treads, landings, path, spiral: null, needed: (treadCount - 1) * MIN_TREAD, available: run1 + run2, width, edges };
+    return { type, risers, riserHeight, treadDepth: Math.min(depth1, run2 / Math.max(1, n2)), treads, landings, path, spiral: null, needed: (treadCount - 1) * MIN_TREAD, available: run1 + run2, width, edges, inclines: [] };
   }
 
   if (type === 'l') {
@@ -165,7 +273,7 @@ export function stairPlan(clear: Rect, up: Side, type: StairType, storeyHeight: 
     const path: Point[] = [toFloor(width / 2, 0.3), toFloor(width / 2, B - width / 2), toFloor(A - 0.3, B - width / 2)];
     flightEdges(true, 0, run1, 0, width, 1, n1, riserHeight);
     flightEdges(false, width, A, B - width, B, n1 + 2, treadCount + 1, riserHeight);
-    return { type, risers, riserHeight, treadDepth: Math.min(run1 / Math.max(1, n1), depth || Infinity), treads, landings, path, spiral: null, needed: (treadCount - 1) * MIN_TREAD, available: run1 + run2, width, edges };
+    return { type, risers, riserHeight, treadDepth: Math.min(run1 / Math.max(1, n1), depth || Infinity), treads, landings, path, spiral: null, needed: (treadCount - 1) * MIN_TREAD, available: run1 + run2, width, edges, inclines: [] };
   }
 
   if (type === 'u') {
@@ -177,7 +285,7 @@ export function stairPlan(clear: Rect, up: Side, type: StairType, storeyHeight: 
     const path: Point[] = [toFloor(width / 2, 0.3), toFloor(width / 2, run + landingDepth / 2), toFloor(A - width / 2, run + landingDepth / 2), toFloor(A - width / 2, 0.3)];
     flightEdges(true, 0, run, 0, width, 1, n1, riserHeight);
     flightEdges(true, run, 0, width, A, n1 + 2, treadCount + 1, riserHeight);
-    return { type, risers, riserHeight, treadDepth: run / Math.max(1, n1), treads, landings, path, spiral: null, needed: (treadCount - 1) * MIN_TREAD, available: 2 * run, width, edges };
+    return { type, risers, riserHeight, treadDepth: run / Math.max(1, n1), treads, landings, path, spiral: null, needed: (treadCount - 1) * MIN_TREAD, available: 2 * run, width, edges, inclines: [] };
   }
 
   if (options.curve) {
@@ -213,7 +321,7 @@ export function stairPlan(clear: Rect, up: Side, type: StairType, storeyHeight: 
     ];
     return {
       type, risers, riserHeight, treadDepth: run / straight, treads, landings, path, spiral: null,
-      needed: straight * MIN_TREAD + curves * Math.max(square, MIN_WIDTH), available: B, width: A, edges,
+      needed: straight * MIN_TREAD + curves * Math.max(square, MIN_WIDTH), available: B, width: A, edges, inclines: [],
     };
   }
 
@@ -238,6 +346,6 @@ export function stairPlan(clear: Rect, up: Side, type: StairType, storeyHeight: 
   return {
     type, risers, riserHeight, treadDepth: runEach / Math.max(1, perFlight), treads, landings,
     path: [toFloor(A / 2, Math.min(0.4, B * 0.08)), toFloor(A / 2, B - Math.min(0.4, B * 0.08))], spiral: null,
-    needed: (treadCount - rests) * MIN_TREAD + rests * landingDepth, available: B, width: A, edges,
+    needed: (treadCount - rests) * MIN_TREAD + rests * landingDepth, available: B, width: A, edges, inclines: [],
   };
 }

@@ -2,6 +2,7 @@ import { DxfWriter, LWPolylineFlags, Units, point2d, point3d } from '@tarikjabir
 import { arrangePanels, type Compiled, type Panel } from '../engine/compile.ts';
 import type { Rect } from '../engine/layout.ts';
 import type { Severity } from '../engine/model.ts';
+import type { DiagnosticCode } from '../engine/rules.ts';
 
 /** A rectangle in feet, x east and y south from the floor's corner (the plan's own axes). */
 export interface PlanRect { readonly x: number; readonly y: number; readonly width: number; readonly depth: number }
@@ -24,7 +25,8 @@ export interface PlanJson {
     readonly items: readonly (PlanRect & { readonly keyword: string; readonly name: string; readonly rotation: number; readonly line: number })[];
   }[];
   readonly site: readonly (PlanRect & { readonly keyword: string; readonly name: string; readonly line: number })[];
-  readonly problems: readonly { readonly severity: Severity; readonly line: number; readonly message: string }[];
+  /** code: the design rule broken (`item-overlap`…), when one is. */
+  readonly problems: readonly { readonly severity: Severity; readonly line: number; readonly message: string; readonly code?: DiagnosticCode }[];
 }
 
 const planRect = (rect: Rect): PlanRect => ({ x: round(rect.x), y: round(rect.y), width: round(rect.width), depth: round(rect.height) });
@@ -48,7 +50,7 @@ export function toJson(compiled: Compiled): PlanJson {
       items: layout.items.map(placed => ({ ...planRect(placed.rect), keyword: placed.item.entry.keyword, name: placed.item.label, rotation: placed.rotation, line: placed.item.line + 1 })),
     })),
     site: compiled.site.map(placed => ({ ...planRect(placed.rect), keyword: placed.item.feature.keyword, name: placed.item.label, line: placed.item.line + 1 })),
-    problems: compiled.diagnostics.map(diagnostic => ({ severity: diagnostic.severity, line: diagnostic.line + 1, message: diagnostic.message })),
+    problems: compiled.diagnostics.map(diagnostic => ({ severity: diagnostic.severity, line: diagnostic.line + 1, message: diagnostic.message, ...(diagnostic.code ? { code: diagnostic.code } : {}) })),
   };
 }
 

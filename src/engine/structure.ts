@@ -1,4 +1,5 @@
 import { standsAlone, wallBand, type FloorLayout, type Rect } from './layout.ts';
+import { Buckets, pointsWithin } from './buckets.ts';
 import type { Diagnostic, FloorplanDocument, Point, Side } from './model.ts';
 import { formatDimension, type DocUnits } from './units.ts';
 
@@ -104,21 +105,31 @@ export function checkStructure(document: FloorplanDocument, floors: readonly Flo
     const belowRect: Rect = { x: below.floor.at.x, y: below.floor.at.y, width: below.floor.width, height: below.floor.depth };
     const beams = [...beamsOf(posts, belowRect, maxSpan), ...written.filter(beam => beam.building === floor.building).map((beam): [Point, Point] => [beam.from, beam.to])];
     // Supports below: every wall band of the floor under this one, in this floor's coordinates, plus its columns.
-    const supportBands = below.spaces.filter(standsAlone).flatMap(placed => SIDES.map(side => wallBand(placed, side, below.floor)));
+    const supportBands = new Buckets<ReturnType<typeof wallBand>>(8);
+    for (const placed of below.spaces.filter(standsAlone)) for (const side of SIDES) {
+      const band = wallBand(placed, side, below.floor);
+      const [alongFrom, alongTo, acrossFrom, acrossTo] = [band.start - 0.1, band.end + 0.1, band.near - 0.5, band.far + 0.5];
+      if (band.horizontal) supportBands.add(band, alongFrom, acrossFrom, alongTo, acrossTo);
+      else supportBands.add(band, acrossFrom, alongFrom, acrossTo, alongTo);
+    }
+    const beamsNear = new Buckets<[Point, Point]>(8);
+    for (const beam of beams) beamsNear.add(beam, Math.min(beam[0][0], beam[1][0]) - 1, Math.min(beam[0][1], beam[1][1]) - 1, Math.max(beam[0][0], beam[1][0]) + 1, Math.max(beam[0][1], beam[1][1]) + 1);
+    const nearColumnBelow = pointsWithin(below.columns, 2), nearPost = pointsWithin(posts, 2);
     const supported = (x: number, y: number): boolean => {
       const bx = x + offsetX, by = y + offsetY, px = x + floor.at.x, py = y + floor.at.y;
-      if (below.columns.some(([cx, cy]) => Math.hypot(cx - bx, cy - by) < 2)) return true;
-      if (posts.some(([cx, cy]) => Math.hypot(cx - px, cy - py) < 2) || beams.some(([a, b]) => toSegment(px, py, a, b) < 1)) return true;
+      if (nearColumnBelow(bx, by)) return true;
+      if (nearPost(px, py) || beamsNear.at(px, py).some(([a, b]) => toSegment(px, py, a, b) < 1)) return true;
       const beyond = Math.max(-bx, -by, bx - below.floor.width, by - below.floor.depth);
       if (beyond > 0.01) return floor.cantilever && beyond <= CANTILEVER_REACH;
       const onEdge = Math.abs(bx) < 0.8 || Math.abs(by) < 0.8 || Math.abs(bx - below.floor.width) < 0.8 || Math.abs(by - below.floor.depth) < 0.8;
-      return onEdge || supportBands.some(band => {
+      return onEdge || supportBands.at(bx, by).some(band => {
         const along = band.horizontal ? bx : by, across = band.horizontal ? by : bx;
         return along >= band.start - 0.1 && along <= band.end + 0.1 && across >= band.near - 0.5 && across <= band.far + 0.5;
       });
     };
     const reported = new Set<string>();
-    for (const placed of layout.spaces.filter(standsAlone)) {
+    // On a regular grid the frame carries the floors; walls are infill on the slab.
+    for (const placed of building?.columns?.grid ? [] : layout.spaces.filter(standsAlone)) {
       if (placed.space.outside) continue;
       for (const side of SIDES) {
         const band = wallBand(placed, side, floor);

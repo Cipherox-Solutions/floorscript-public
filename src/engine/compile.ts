@@ -1,3 +1,4 @@
+import { checkLiftShafts } from './shafts.ts';
 import { layoutDocument, type Boundary, type ColumnLoad, type FloorLayout, type PlacedBeam, type PlacedSiteItem, type Post } from './layout.ts';
 import { buildDocument, type Diagnostic, type FloorplanDocument } from './model.ts';
 import { parseSource, type SourceTree } from './parse.ts';
@@ -25,6 +26,7 @@ export function compile(source: string): Compiled {
   for (const problem of tree.problems) diagnostics.push({ severity: 'error', ...problem });
   if (tree.unclosedComment !== null) diagnostics.push({ severity: 'error', line: tree.unclosedComment, message: 'This /* comment is never closed, so everything after it is ignored: add */ where it ends.' });
   const { floors, site, boundary, posts, beams, loads } = layoutDocument(document, diagnostics);
+  checkLiftShafts(floors, diagnostics);
   const seen = new Set<string>();
   const unique = diagnostics
     .filter(diagnostic => {

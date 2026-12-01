@@ -35,7 +35,7 @@ plot 70ft 44ft
       space "Powder room" kind bath
         finish tile
           wall all paint color sage
-        door w 2ft6in at 2ft
+        door w 2ft6in at 2.5ft
         fixtures
           toilet against n
     stair "Measured" 4ft 16ft

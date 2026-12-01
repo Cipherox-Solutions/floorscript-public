@@ -1,5 +1,14 @@
+export type TemplateGroup = 'residential' | 'commercial';
+
+/** The start dialog shows the templates under these headings, in this order. */
+export const TEMPLATE_GROUPS: readonly { readonly id: TemplateGroup; readonly name: string }[] = [
+  { id: 'residential', name: 'Homes and apartments' },
+  { id: 'commercial', name: 'Commercial buildings' },
+];
+
 export interface Template {
   readonly id: string;
+  readonly group: TemplateGroup;
   readonly name: string;
   readonly description: string;
   readonly source: string;
@@ -7,9 +16,9 @@ export interface Template {
 
 export const TEMPLATES: readonly Template[] = [
   {
-    id: 'family-home', name: 'Modern family home', description: 'Two floors: foyer between living and an open kitchen, glazed study, guest suite, three en-suite bedrooms with dry and wet baths, lounge, balcony, patio and pool.',
-    source: `// A modern family home on two floors. The front door opens into a foyer with the living
-// room on the left and the dining room and open kitchen on the right; a glazed study,
+    id: 'family-home', group: 'residential', name: 'Modern family home', description: 'Two floors: foyer between dining and an open kitchen, glazed study, guest suite, three en-suite bedrooms with dry and wet baths, lounge, balcony, patio and pool.',
+    source: `// A modern family home on two floors. The front door opens into a foyer with the dining
+// room and the living room beyond it on the left and the open kitchen on the right; a glazed study,
 // a guest powder room with a shower, a pantry and a laundry. Upstairs a family lounge
 // with a long balcony, three bedrooms, each with its own bath (dry and wet split by
 // glass), and a back terrace. A patio, lawn and pool behind; the street is south.
@@ -127,12 +136,13 @@ plot 70ft 104ft
         . at 40ft 16ft
         finish tile
         window e 4ft frame black
+        door e 2ft6in at 8.5ft            // a service door to the yard
         door s 3ft at 2.5ft
         fixtures
           washer against n at 1ft
           washer against n at 4ft
           sink against e at 6ft
-          counter 3ft 2ft against e at 2ft
+          counter 3ft 2ft against e at 2.5ft
       space "Living" 16ft 16ft
         . at 0ft 28ft
         finish oak
@@ -148,7 +158,7 @@ plot 70ft 104ft
           light
           sconce s at 1ft outside
       space "Foyer" 8ft 16ft
-        . at 16ft 28ft
+        . at 24ft 28ft
         finish stone
         door s 4ft entrance style pivot material walnut canopy 3ft
         open e
@@ -158,7 +168,7 @@ plot 70ft 104ft
           sconce s at 0.5ft outside
           sconce s at 7ft outside
       space "Dining" 8ft 16ft
-        . at 24ft 28ft
+        . at 16ft 28ft
         finish oak
         window s 5ft frame black
         open e
@@ -255,9 +265,9 @@ plot 70ft 104ft
         door e 3ft at 1ft
         door s 6ft at 5ft style sliding material glass
         furniture
-          bed king against n at 4.5ft
-          nightstand against n at 2ft
-          nightstand against n
+          bed king against n at 3ft
+          nightstand against n at 1.2ft
+          nightstand against n at 9.5ft
       space "Lounge" 16ft 16ft
         . at 16ft 28ft
         . raise 2ft                    // a taller volume in the middle of the front
@@ -309,7 +319,7 @@ plot 70ft 104ft
 `,
   },
   {
-    id: 'designer-house', name: 'Designer house, fully fitted', description: 'Raised on a plinth with ramps at the door and gate: sunken living, a sage kitchen with its exhaust in the upper cabinets, wardrobes cut around the bathroom doors, pool, tanks and generator.',
+    id: 'designer-house', group: 'residential', name: 'Designer house, fully fitted', description: 'Raised on a plinth with ramps at the door and gate: sunken living, a sage kitchen with its exhaust in the upper cabinets, wardrobes cut around the bathroom doors, pool, tanks and generator.',
     source: `// A raised two-storey house showing the fittings: a ramp to the door and the gate, a sunken living
 // room, a kitchen with a stove and sink set into the counter and the exhaust hidden in the upper
 // cabinets, wardrobes cut around the bathroom doors, and the services outside.
@@ -376,7 +386,7 @@ plot 60ft 84ft
         electrical
           chandelier
       space "Foyer" 8ft 16ft
-        . at 14ft 16ft
+        . at 22ft 16ft
         . kind hall
         finish stone
         open w 14ft3in at 6in
@@ -386,7 +396,8 @@ plot 60ft 84ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 8ft 16ft
-        . at 22ft 16ft
+        . at 14ft 16ft
+        open w 14ft3in at 6in
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -406,7 +417,7 @@ plot 60ft 84ft
             stove at 2ft
           uppercabinet fill against e style shaker color sage fronts glass vent doors open
           counter fill against n style shaker color sage fronts drawers doors
-            fridge french at 4ft6in
+            fridge french at 3ft
         electrical
           light
       space "Study" 14ft 16ft
@@ -451,8 +462,8 @@ plot 60ft 84ft
         . at 30ft 0ft
         finish tile
         door s 2ft6in at 1ft
+        door e 2ft6in at 4ft            // a service door to the yard
         window n 3ft sill 4ft height 2ft6in frame black
-        window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           washer against w at 1ft
           washer against n
@@ -476,7 +487,7 @@ plot 60ft 84ft
         furniture
           wardrobe fill against n style shaker loft 2ft fronts hanging doors mirror drawers hanging
           bed king style canopy against w
-          nightstand against w at 1ft
+          nightstand against w at 2.7ft
         electrical
           light
       space "Lounge" 16ft 16ft
@@ -590,7 +601,7 @@ plot 60ft 84ft
 `,
   },
   {
-    id: 'courtyard-house', name: 'Courtyard house', description: 'One storey around a court open to the sky through an iron grating, laid out in groups and percentages: island kitchen behind a glazed half wall, U-shaped sofa, pergola.',
+    id: 'courtyard-house', group: 'residential', name: 'Courtyard house', description: 'One storey around a court open to the sky through an iron grating, laid out in groups and percentages: island kitchen behind a glazed half wall, U-shaped sofa, pergola.',
     source: `// A one-storey courtyard house laid out with groups and percentages: a court open to the sky through
 // an iron grating in the middle, the living room, foyer and kitchen on the street side, and two
 // bedrooms with their own baths at the back.
@@ -616,7 +627,7 @@ plot 64ft 70ft
     block "Bedrooms" 100% 12ft flow across
       space "Bed 1" 35% fill
         finish oak
-        door s 3ft at 1ft
+        door s 3ft at 7ft
         window n 6ft
         window w 5ft
         furniture
@@ -643,10 +654,14 @@ plot 64ft 70ft
         furniture
           bed queen against e
     block "Middle" 100% 14ft flow across
+      space "Laundry" 12% fill
+        finish tile
+        door w 2ft6in at 6ft            // a service door to the side yard
+        fixtures
+          washer against n
       space "Dining" 30% fill
         finish marble
         open e 12ft at 1ft
-        window w 6ft
         furniture
           table 6seater style marble center
         electrical
@@ -661,15 +676,10 @@ plot 64ft 70ft
           planterbox 4ft against n at 1ft
           plant style palm at 9ft 9ft
           chair style lounge at 2ft 6ft
-      space "Laundry" 12% fill
-        finish tile
-        door s 2ft6in at 1ft
-        fixtures
-          washer against n
       space "Powder" 12% fill
         . kind bath
         . use "Bath"
-        door s 2ft6in at 1ft
+        door w 2ft6in at 6ft            // off the court
       space "Study" fill fill
         finish oak
         door s 3ft at 1ft
@@ -727,7 +737,7 @@ plot 64ft 70ft
 `,
   },
   {
-    id: 'fitted-apartment', name: 'Fitted apartment', description: 'Every kind of fitting on one floor: sliding mirrored wardrobes, a slatted charcoal kitchen with island, slat and paint walls, flooring zones, ceilings and lights.',
+    id: 'fitted-apartment', group: 'residential', name: 'Fitted apartment', description: 'Every kind of fitting on one floor: sliding mirrored wardrobes, a slatted charcoal kitchen with island, slat and paint walls, flooring zones, ceilings and lights.',
     source: `// A one-floor apartment fitted out in detail: every kitchen bay, sliding and mirrored wardrobes,
 // slatted and painted walls, flooring zones, ceilings and lights, and a balcony.
 preset "Bath"
@@ -766,11 +776,17 @@ plot 40ft 30ft
       window n 2ft sill 4ft height 2ft
       fixtures
         shower 3ft 3ft against ne
-    space "Powder" 7ft 7ft
+    space "Powder" 4ft 7ft
       . at 13ft 9ft
       . kind bath
       . use "Bath"
-      door s 2ft6in at 2ft
+      door s 2ft6in at 0.5ft
+    space "Laundry" 3ft 7ft
+      . at 17ft 9ft
+      finish tile
+      door s 2ft6in at 0ft
+      fixtures
+        washer against n
     space "Bed 2" 13ft 16ft
       . at 20ft 0ft
       finish oak
@@ -792,14 +808,13 @@ plot 40ft 30ft
       window e 2ft sill 4ft height 2ft
       fixtures
         shower 3ft 3ft against ne
-    space "Laundry" 7ft 7ft
+    space "Pantry" 7ft 7ft
       . at 33ft 9ft
       finish tile
       door s 2ft6in at 2ft
       window e 3ft sill 4ft height 2ft6in
-      fixtures
-        washer against n at 0ft
-        dryer against n at 3ft
+      furniture
+        shelving fill against n
     space "Living" 13ft 14ft
       . at 0ft 16ft
       finish oak
@@ -851,9 +866,9 @@ plot 40ft 30ft
 `,
   },
   {
-    id: 'compact-house', name: 'Compact two-storey', description: 'Foyer between living and an open kitchen, study behind glass, powder room with shower, two en-suite bedrooms, lounge, balcony.',
-    source: `// A compact two-storey house. The front door opens into a foyer between the living room
-// and the dining room with the open kitchen beyond; a study behind glass, a powder room with
+    id: 'compact-house', group: 'residential', name: 'Compact two-storey', description: 'Foyer between dining and an open kitchen, study behind glass, powder room with shower, two en-suite bedrooms, lounge, balcony.',
+    source: `// A compact two-storey house. The front door opens into a foyer between the dining room,
+// with the living room beyond it, and the open kitchen; a study behind glass, a powder room with
 // its own shower, pantry and laundry. Upstairs two bedrooms, each with a bath split dry and wet
 // by glass and a walk-in or desk, a lounge and workstation, and a balcony across the front.
 preset "Bedroom"
@@ -910,7 +925,7 @@ plot 60ft 84ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        . at 14ft 16ft
+        . at 22ft 16ft
         . kind hall
         finish stone
         open w 14ft3in at 6in
@@ -920,7 +935,8 @@ plot 60ft 84ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 8ft 16ft
-        . at 22ft 16ft
+        . at 14ft 16ft
+        open w 14ft3in at 6in
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -973,8 +989,8 @@ plot 60ft 84ft
         . at 30ft 0ft
         finish tile
         door s 2ft6in at 1ft
+        door e 2ft6in at 4ft            // a service door to the yard
         window n 3ft sill 4ft height 2ft6in frame black
-        window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           washer against w at 1ft
           washer against n
@@ -1082,7 +1098,7 @@ plot 60ft 84ft
     bollard at 2ft 10ft
   driveway 12ft 28ft at 38ft 56ft
     car against s
-  path 4ft 28ft at 27ft 56ft
+  path 4ft 28ft at 33.5ft 56ft
   garden 15ft 5ft at 10ft 58ft
     shrub at 1ft 1ft
     shrub at 6ft 1ft
@@ -1092,10 +1108,10 @@ plot 60ft 84ft
 `,
   },
   {
-    id: 'craftsman', name: 'Craftsman family house', description: 'Stone and siding under a slate gable, a porch on round columns, three en-suite bedrooms with dry and wet baths.',
+    id: 'craftsman', group: 'residential', name: 'Craftsman family house', description: 'Stone and siding under a slate gable, a porch on round columns, three en-suite bedrooms with dry and wet baths.',
     source: `// A craftsman-style family house: stone below, blue-grey siding above, a slate gable roof and a
-// covered porch on round columns. The front door opens into a foyer between the living room and
-// the dining room with the open kitchen; a family room and study behind glass, a powder room with
+// covered porch on round columns. The front door opens into a foyer between the dining room, with
+// the living room beyond it, and the open kitchen; a family room and study behind glass, a powder room with
 // a shower, pantry and laundry. Upstairs three bedrooms, each with its own bath split dry and wet,
 // a walk-in for the main one, and a lounge with a workstation over the porch.
 preset "Bedroom"
@@ -1154,7 +1170,7 @@ plot 70ft 90ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        . at 16ft 20ft
+        . at 26ft 20ft
         . kind hall
         finish stone
         open w 14ft3in at 6in
@@ -1164,7 +1180,8 @@ plot 70ft 90ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 10ft 16ft
-        . at 24ft 20ft
+        . at 16ft 20ft
+        open w 14ft3in at 6in
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -1226,7 +1243,7 @@ plot 70ft 90ft
         . at 24ft 12ft
         . kind bath
         . use "Ensuite"
-        door s 2ft6in at 1ft
+        door s 2ft6in at 3ft
         glass n 5ft9in at 6in
         open n 2ft6in at 6ft3in
         fixtures
@@ -1368,21 +1385,21 @@ plot 70ft 90ft
     shrub at 1ft 1ft
   driveway 12ft 30ft at 11ft 60ft
     car against s
-  path 4ft 22ft at 33ft 68ft
-  lawn 24ft 22ft at 37ft 68ft
-    tree 10ft 10ft at 12ft 8ft
+  path 4ft 22ft at 38ft 68ft
+  lawn 19ft 22ft at 42ft 68ft
+    tree 10ft 10ft at 7ft 8ft
     bollard at 1ft 1ft
     bollard at 1ft 19ft
-  garden 8ft 22ft at 24ft 68ft
+  garden 14ft 22ft at 24ft 68ft
     shrub at 2ft 3ft
     shrub at 2ft 12ft
 `,
   },
   {
-    id: 'modern-villa', name: 'Modern villa, double height', description: 'The living room is open to the floor above and glazed full height; a gallery, guest suite, three en-suite bedrooms, pool.',
+    id: 'modern-villa', group: 'residential', name: 'Modern villa, double height', description: 'The living room is open to the floor above and glazed full height; a gallery, guest suite, three en-suite bedrooms, pool.',
     source: `// A modern villa with a double-height living room: the floor above is open over it (a void)
-// and glazed full height to the garden. The foyer sits between the living room and the dining
-// room with the open kitchen; a guest suite, a powder room with a shower, pantry and laundry.
+// and glazed full height to the garden. The foyer sits between the dining room, with the living
+// room beyond it, and the open kitchen; a guest suite, a powder room with a shower, pantry and laundry.
 // Upstairs a gallery with a workstation looks over the living room; three bedrooms, each with
 // a bath split dry and wet; a balcony; a flat roof; a pool, patio and pergola in the garden.
 preset "Bedroom"
@@ -1453,7 +1470,7 @@ plot 70ft 92ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        . at 18ft 20ft
+        . at 26ft 20ft
         . kind hall
         finish stone
         open w 14ft3in at 6in
@@ -1463,7 +1480,8 @@ plot 70ft 92ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 8ft 16ft
-        . at 26ft 20ft
+        . at 18ft 20ft
+        open w 14ft3in at 6in
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -1667,7 +1685,7 @@ plot 70ft 92ft
     bollard at 20ft 10ft
   driveway 12ft 30ft at 45ft 62ft
     car against s
-  path 4ft 30ft at 33ft 62ft
+  path 4ft 30ft at 40.5ft 62ft
   garden 18ft 5ft at 13ft 64ft
     shrub at 2ft 1ft
     shrub at 9ft 1ft
@@ -1677,10 +1695,10 @@ plot 70ft 92ft
 `,
   },
   {
-    id: 'carport', name: 'Carport under the first floor', description: 'The upper floor reaches over a two-car carport on posts: three en-suite bedrooms, terrace, balcony, roof rail.',
+    id: 'carport', group: 'residential', name: 'Carport under the first floor', description: 'The upper floor reaches over a two-car carport on posts: three en-suite bedrooms, terrace, balcony, roof rail.',
     source: `// The first floor reaches 12ft past the ground floor on posts: under it, a carport for two
-// cars at the front door. The foyer sits between the living room and the dining room with the
-// open kitchen; a study behind glass, a powder room with a shower, pantry and laundry. Upstairs
+// cars at the front door. The foyer sits between the dining room, with the living room beyond it,
+// and the open kitchen; a study behind glass, a powder room with a shower, pantry and laundry. Upstairs
 // three bedrooms, each with a bath split dry and wet, a lounge with a workstation, a terrace and
 // a balcony over the carport.
 preset "Bedroom"
@@ -1745,7 +1763,7 @@ plot 60ft 96ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        . at 14ft 16ft
+        . at 22ft 16ft
         . kind hall
         finish stone
         open w 14ft3in at 6in
@@ -1755,7 +1773,8 @@ plot 60ft 96ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 8ft 16ft
-        . at 22ft 16ft
+        . at 14ft 16ft
+        open w 14ft3in at 6in
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -1808,8 +1827,8 @@ plot 60ft 96ft
         . at 30ft 0ft
         finish tile
         door s 2ft6in at 1ft
+        door e 2ft6in at 4ft            // a service door to the yard
         window n 3ft sill 4ft height 2ft6in frame black
-        window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           washer against w at 1ft
           washer against n
@@ -1962,10 +1981,10 @@ plot 60ft 96ft
 `,
   },
   {
-    id: 'farmhouse', name: 'Farmhouse with a porch', description: 'White boards on a stone base, a metal gable, a covered porch on square posts, a double-height living room, three en-suite bedrooms.',
+    id: 'farmhouse', group: 'residential', name: 'Farmhouse with a porch', description: 'White boards on a stone base, a metal gable, a covered porch on square posts, a double-height living room, three en-suite bedrooms.',
     source: `// A farmhouse: white board siding on a stone base, a steep metal gable roof and a covered porch
-// on square posts. The front door opens into a foyer between a double-height living room and the
-// dining room with the open kitchen; a study behind glass, a family room onto the garden, a
+// on square posts. The front door opens into a foyer between the dining room, with a double-height
+// living room beyond it, and the open kitchen; a study behind glass, a family room onto the garden, a
 // powder room with a shower, pantry and laundry. Upstairs a gallery with a workstation looks
 // down into the living room; three bedrooms, each with a bath split dry and wet, and a balcony.
 preset "Bedroom"
@@ -2037,7 +2056,7 @@ plot 76ft 96ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        . at 18ft 18ft
+        . at 28ft 18ft
         . kind hall
         finish stone
         open w 14ft3in at 6in
@@ -2047,7 +2066,8 @@ plot 76ft 96ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 10ft 16ft
-        . at 26ft 18ft
+        . at 18ft 18ft
+        open w 14ft3in at 6in
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -2110,7 +2130,7 @@ plot 76ft 96ft
         . at 26ft 10ft
         . kind bath
         . use "Ensuite"
-        door s 2ft6in at 1ft
+        door s 2ft6in at 3ft
         glass n 5ft9in at 6in
         open n 2ft6in at 6ft3in
         fixtures
@@ -2248,16 +2268,16 @@ plot 76ft 96ft
     shrub at 14ft 2ft
   driveway 12ft 30ft at 52ft 66ft
     car against s
-  path 4ft 28ft at 32ft 68ft
-  lawn 20ft 28ft at 12ft 68ft
+  path 4ft 28ft at 42ft 68ft
+  lawn 30ft 28ft at 12ft 68ft
     tree 12ft 12ft at 4ft 10ft
     bollard at 18ft 1ft
-  lawn 16ft 28ft at 36ft 68ft
+  lawn 6ft 28ft at 46ft 68ft
     shrub at 2ft 20ft
 `,
   },
   {
-    id: 'townhouse', name: 'Brick townhouse, narrow lot', description: 'Two floors on 28ft: open-tread stair, two en-suite bedrooms, wash courts on both floors open to the sky through iron gratings.',
+    id: 'townhouse', group: 'residential', name: 'Brick townhouse, narrow lot', description: 'Two floors on 28ft: open-tread stair, two en-suite bedrooms, wash courts on both floors open to the sky through iron gratings.',
     source: `// A brick townhouse on a narrow lot. The front door opens into a foyer beside the living room;
 // behind it the dining room and the open kitchen, a powder room with a shower, and a wash court
 // open to the sky through an iron grating. A U stair with open treads and a metal rail climbs to
@@ -2358,41 +2378,41 @@ plot 28ft 84ft
         electrical
           light
       space "Powder" 8ft 8ft
-        . at 14ft 6ft
+        . at 6ft 0ft
         . kind bath
         . use "Ensuite"
-        door w 2ft6in at 3ft9in
-        window e 3ft sill 4ft height 2ft6in frame black
+        door w 2ft6in at 4ft            // off the wash court, not the kitchen
+        window n 3ft sill 4ft height 2ft6in frame black
         fixtures
           toilet against s
       space "Shower room" 8ft 6ft
         . at 14ft 0ft
         . kind bath
         . use "Shower"
-        glass s 3ft9in at 6in
-        open s 2ft6in at 4ft3in
+        glass w 2ft at 6in
+        open w 2ft6in at 2ft6in
         window n 3ft sill 4ft height 2ft6in frame black
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
-          shower fill against w
+          shower fill against e
       space "Wash court" 6ft 8ft
         . at 0ft 0ft
         finish tile
         . kind laundry
         . top grill
-        door n 3ft at 1ft6in
-        door s 2ft6in at 1ft9in
-        window n 3ft sill 4ft height 2ft6in frame black
+        door n 2ft6in at 0ft
+        door s 2ft6in at 0ft
+        window n 2ft at 2ft9in sill 4ft height 2ft6in frame black
         window w 3ft sill 4ft height 2ft6in frame black
         fixtures
           washer against e at 1ft
           washer against e at 4ft
       space "Store" 8ft 8ft
-        . at 6ft 0ft
+        . at 14ft 6ft
         . kind store
         finish tile
-        door s 3ft at 1ft
-        window n 4ft frame black
+        door w 3ft at 3ft9in
+        window e 3ft sill 4ft height 2ft6in frame black
         furniture
           shelving fill against n
 
@@ -2444,7 +2464,7 @@ plot 28ft 84ft
           light
       space "Walk-in" 6ft 4ft
         . at 0ft 8ft
-        door s 3ft at 1ft6in
+        door s 2ft6in at 6in
         window w 3ft frame black
         furniture
           wardrobe fill against e
@@ -2458,7 +2478,7 @@ plot 28ft 84ft
         window w 3ft sill 4ft height 2ft6in frame black
         fixtures
           washer against e at 1ft
-          washer against n
+          washer against w at 1ft
       space "Ensuite 2" 8ft 12ft
         . at 6ft 0ft
         . kind bath
@@ -2505,10 +2525,10 @@ plot 28ft 84ft
 `,
   },
   {
-    id: 'cantilever', name: 'Cantilevered box', description: 'A timber box reaching 10ft past a concrete ground floor over the carport: double-height living, floating stair, glass rail.',
+    id: 'cantilever', group: 'residential', name: 'Cantilevered box', description: 'A timber box reaching 10ft past a concrete ground floor over the carport: double-height living, floating stair, glass rail.',
     source: `// A cantilevered box: a timber-clad first floor reaches 10ft past the concrete ground floor with
-// no posts, over the carport. The foyer sits between a double-height living room and the dining
-// room with the open kitchen; a study behind glass, a powder room with a shower, pantry and
+// no posts, over the carport. The foyer sits between the dining room, with a double-height living
+// room beyond it, and the open kitchen; a study behind glass, a powder room with a shower, pantry and
 // laundry. A U stair with floating treads and a glass rail rises to a gallery with a workstation
 // over the living room, a lounge, three bedrooms each with a bath split dry and wet, a balcony.
 preset "Bedroom"
@@ -2572,7 +2592,7 @@ plot 66ft 84ft
         electrical
           light
       space "Foyer" 8ft 12ft
-        . at 14ft 18ft
+        . at 22ft 18ft
         . kind hall
         finish stone
         open w 10ft3in at 6in
@@ -2582,7 +2602,8 @@ plot 66ft 84ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 8ft 12ft
-        . at 22ft 18ft
+        . at 14ft 18ft
+        open w 10ft3in at 6in
         finish oak
         open e 10ft3in at 6in
         window s 4ft frame black
@@ -2644,6 +2665,7 @@ plot 66ft 84ft
         . at 30ft 6ft
         finish tile
         door s 2ft6in at 1ft
+        door e 2ft6in at 6.5ft            // a service door to the yard
         window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           washer against w at 1ft
@@ -2717,7 +2739,7 @@ plot 66ft 84ft
         door s 2ft6in at 1ft
         fixtures
           vanity against n
-          toilet against n
+          toilet against n at 7ft
       space "Shower 1" 8ft 10ft
         . at 42ft 6ft
         . kind bath
@@ -2772,20 +2794,20 @@ plot 66ft 84ft
   parking 10ft 30ft at 48ft 24ft
     car against n at 1ft
   driveway 10ft 30ft at 48ft 54ft
-  path 4ft 30ft at 24ft 54ft
-  lawn 24ft 30ft at 0ft 54ft
+  path 4ft 30ft at 32ft 54ft
+  lawn 32ft 30ft at 0ft 54ft
     tree 10ft 10ft at 6ft 8ft
     bollard at 22ft 1ft
-  garden 20ft 30ft at 28ft 54ft
+  garden 12ft 30ft at 36ft 54ft
     shrub at 2ft 4ft
     shrub at 8ft 18ft
 `,
   },
   {
-    id: 'basement-house', name: 'House with a basement', description: 'Media room, gym, bath, store and utility below; the open ground floor and two en-suite bedrooms above.',
+    id: 'basement-house', group: 'residential', name: 'House with a basement', description: 'Media room, gym, bath, store and utility below; the open ground floor and two en-suite bedrooms above.',
     source: `// A two-storey house over a basement. Below ground a media room, a gym, a bath with a shower,
 // storage and a utility room around the stair hall. On the ground floor the front door opens into
-// a foyer between the living room and the dining room with the open kitchen; a study behind glass,
+// a foyer between the dining room, with the living room beyond it, and the open kitchen; a study behind glass,
 // a powder room with a shower, pantry and laundry. Upstairs two bedrooms, each with a bath split
 // dry and wet, a lounge with a workstation, and a balcony across the front.
 preset "Bedroom"
@@ -2935,7 +2957,7 @@ plot 60ft 84ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        . at 14ft 16ft
+        . at 22ft 16ft
         . kind hall
         finish stone
         open w 14ft3in at 6in
@@ -2945,7 +2967,8 @@ plot 60ft 84ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 8ft 16ft
-        . at 22ft 16ft
+        . at 14ft 16ft
+        open w 14ft3in at 6in
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -2998,8 +3021,8 @@ plot 60ft 84ft
         . at 30ft 0ft
         finish tile
         door s 2ft6in at 1ft
+        door e 2ft6in at 4ft            // a service door to the yard
         window n 3ft sill 4ft height 2ft6in frame black
-        window e 3ft sill 4ft height 2ft6in frame black
         fixtures
           washer against w at 1ft
           washer against n
@@ -3107,7 +3130,7 @@ plot 60ft 84ft
     bollard at 2ft 10ft
   driveway 12ft 28ft at 38ft 56ft
     car against s
-  path 4ft 28ft at 27ft 56ft
+  path 4ft 28ft at 33.5ft 56ft
   garden 15ft 5ft at 10ft 58ft
     shrub at 1ft 1ft
     shrub at 6ft 1ft
@@ -3117,7 +3140,7 @@ plot 60ft 84ft
 `,
   },
   {
-    id: 'patio-bungalow', name: 'Bungalow with a covered patio', description: 'One storey, about 92 sq m: two bedroom wings with tall black windows, a timber-canopied entrance, family room through to a covered patio.',
+    id: 'patio-bungalow', group: 'residential', name: 'Bungalow with a covered patio', description: 'One storey, about 92 sq m: two bedroom wings with tall black windows, a timber-canopied entrance, family room through to a covered patio.',
     source: `// A white single-storey home: two bedroom wings with big black-framed windows either side of a
 // taller entrance with a timber canopy. A family room with the dining table runs through to a
 // covered patio at the back; three bedrooms, two baths and an open kitchen.
@@ -3145,7 +3168,7 @@ plot 60ft 60ft
         finish porcelain
         furniture
           armchair at 1ft 1ft
-          armchair at 5ft 1ft
+          armchair at 6ft 1ft
           sidetable at 4ft 2ft
           plant against ne
       space "Bath" 11ft 6ft
@@ -3205,7 +3228,7 @@ plot 60ft 60ft
         window e 2ft sill 4ft height 2ft frame black
         fixtures
           shower 2ft6in 2ft6in against e
-          toilet against e
+          toilet against n at 3ft
       space "Kitchen" 9ft 8ft
         . at 23ft 20ft
         finish porcelain
@@ -3214,7 +3237,7 @@ plot 60ft 60ft
           counter fill against e
           sink against e at 1ft
           stove against e at 4ft
-          counter 5ft 2ft against n at 1ft
+          counter 3ft 2ft against n at 3ft
           fridge against nw
           microwave against n at 3ft
   lawn 32ft 8ft at 14ft 4ft
@@ -3232,7 +3255,7 @@ plot 60ft 60ft
 `,
   },
   {
-    id: 'garage-bungalow', name: 'Bungalow with a garage', description: 'One storey on a plinth: stone pillar, glass entrance under a canopy, a garage, three bedrooms, one en-suite.',
+    id: 'garage-bungalow', group: 'residential', name: 'Bungalow with a garage', description: 'One storey on a plinth: stone pillar, glass entrance under a canopy, a garage, three bedrooms, one en-suite.',
     source: `// A single-storey home on a raised plinth: a tall bedroom front with a full-height window, a stone
 // pillar beside a glass entrance under a canopy, and a garage. Living and dining in front, the
 // kitchen between two bedrooms at the back, a third bedroom, a bath and an en-suite.
@@ -3265,7 +3288,7 @@ plot 66ft 60ft
           counter fill against n
           sink against n at 2ft
           stove against w at 2ft
-          fridge against e at 1ft
+          fridge against e at 2ft
       space "Bedroom 1" 12ft 9ft
         . at 20ft 0ft
         . kind bedroom
@@ -3296,7 +3319,7 @@ plot 66ft 60ft
           shower 2ft6in 2ft6in against nw
           vanity against n at 3ft
           toilet against s
-      space "Dining" 24ft 6ft
+      space "Hall" 24ft 6ft
         . at 8ft 9ft
         finish porcelain
         open s 19ft at 3ft
@@ -3354,7 +3377,7 @@ plot 66ft 60ft
 `,
   },
   {
-    id: 'navy-bungalow', name: 'Navy bungalow with columns', description: 'One storey: classical columns on the verandah, a stone pillar on a raised lounge, a stone-framed window, plinth and planters.',
+    id: 'navy-bungalow', group: 'residential', name: 'Navy bungalow with columns', description: 'One storey: classical columns on the verandah, a stone pillar on a raised lounge, a stone-framed window, plinth and planters.',
     source: `// A navy single-storey home: a raised lounge with a stone pillar, glass doors behind a verandah
 // on classical columns, a stone-framed bedroom window, wall lights and a plinth with steps.
 plot 60ft 54ft
@@ -3372,7 +3395,7 @@ plot 60ft 54ft
         door s 2ft6in at 3ft
         fixtures
           shower against nw
-          vanity against n
+          vanity against n at 3ft
           toilet against w at 5ft
       space "Closet" 6ft 10ft
         . at 7ft 0ft
@@ -3407,7 +3430,7 @@ plot 60ft 54ft
         fixtures
           tub against n
           vanity against e at 5ft
-          toilet against n
+          toilet against w at 4ft
       space "Master bedroom" 13ft 20ft
         . at 0ft 10ft
         finish oak
@@ -3425,7 +3448,7 @@ plot 60ft 54ft
         . at 13ft 12ft
         . raise 1ft6in
         finish oak
-        door s 9ft at 0.5ft style french material glass entrance height 8ft
+        door s 9ft at 0.5ft style french swing out material glass entrance height 8ft
         finish
           facade s stone 2ft6in at 11ft
         furniture
@@ -3458,7 +3481,7 @@ plot 60ft 54ft
 `,
   },
   {
-    id: 'stone-pillar-house', name: 'One-storey with a stone pillar', description: 'About 7 m by 10 m: two bedrooms, open kitchen and living, laundry, covered entry, a stone pillar past the roof.',
+    id: 'stone-pillar-house', group: 'residential', name: 'One-storey with a stone pillar', description: 'About 7 m by 10 m: two bedrooms, open kitchen and living, laundry, covered entry, a stone pillar past the roof.',
     source: `// A compact one-storey house (about 7m × 10m): two bedrooms and a bath down one side, an open
 // kitchen, dining and living down the other, a laundry behind, a covered entry porch, a stone
 // pillar rising past the roof and a planter under the bedroom window.
@@ -3485,7 +3508,7 @@ plot 40ft 52ft
       space "Bathroom" 11ft 5ft
         . at 0ft 11ft
         finish tile
-        door e 2ft4in at 1ft
+        door e 2ft4in at 2.25ft
         window w 2ft sill 4ft height 2ft frame black
         fixtures
           toilet against n at 2ft
@@ -3508,9 +3531,9 @@ plot 40ft 52ft
         window e 4ft at 9ft frame black
         open s
         fixtures
-          counter 8ft 2ft against e at 0ft
-          stove against e at 5ft
-          sink against e at 2ft
+          counter 8ft 2ft against e at 2.5ft
+          stove against e at 6.5ft
+          sink against e at 3ft
           fridge against ne
         furniture
           table 6seater at 2ft 6ft rotate 90 clear 1ft6in
@@ -3550,7 +3573,7 @@ plot 40ft 52ft
 `,
   },
   {
-    id: 'blank', name: 'Blank', description: 'One room: the rest of the floor shows as open area.',
+    id: 'blank', group: 'residential', name: 'Blank', description: 'One room: the rest of the floor shows as open area.',
     source: `// Spaces fill the floor in order. What is left shows as open area:
 // click it to make it a room, or drag a wall and watch it follow.
 plot 40ft 50ft
@@ -3561,7 +3584,7 @@ plot 40ft 50ft
 `,
   },
   {
-    id: 'studio', name: 'Studio apartment', description: '24′ × 20′ studio with kitchenette and bath.',
+    id: 'studio', group: 'residential', name: 'Studio apartment', description: '24′ × 20′ studio with kitchenette and bath.',
     source: `// Studio apartment: one open room, a kitchenette and a bath.
 plot 28ft 24ft
   . setback 2ft
@@ -3578,7 +3601,7 @@ plot 28ft 24ft
         sofa 6ft 3ft against e at 8ft
         coffeetable 3ft 2ft at 9ft 10ft rotate 90
         tv 4ft 1.4ft against w at 11ft
-        desk against n
+        desk against n at 7ft
       electrical
         light
         outlet w at 9ft
@@ -3598,14 +3621,14 @@ plot 28ft 24ft
       door w 2ft6in at 1ft
       fixtures
         toilet against e at 1ft
-        vanity against s
+        vanity against s at 3.8ft
         shower against s at 0.5ft
       electrical
         light
 `,
   },
   {
-    id: 'one-bed', name: 'One-bed apartment', description: 'Open living and dining, balcony, L-kitchen with island, bedroom, walk-in closet, bath.',
+    id: 'one-bed', group: 'residential', name: 'One-bed apartment', description: 'Open living and dining, balcony, L-kitchen with island, bedroom, walk-in closet, bath.',
     source: `// One-bedroom apartment: open living and dining with a balcony,
 // an L-shaped kitchen with an island, bedroom, walk-in closet and bath.
 plot 46ft 34ft
@@ -3664,11 +3687,11 @@ plot 46ft 34ft
       open n
       fixtures
         counter 5ft 2ft against s at 0ft
-        stove against e
+        stove against e at 6.5ft
         counter 6ft 2ft against s at 7.5ft
         counter 4ft 2ft against e at 0ft
         sink against e at 4ft
-        fridge against e at 7.5ft
+        fridge against e at 9ft
         island 4ft 2ft center rotate 90
       electrical
         light
@@ -3693,7 +3716,7 @@ plot 46ft 34ft
       door n 2ft6in
     space "Laundry" 4ft 5ft
       finish tile
-      door n 2ft6in
+      door n 2ft6in style bifold
       fixtures
         washer against s
     space "Linen" fill fill
@@ -3701,7 +3724,457 @@ plot 46ft 34ft
 `,
   },
   {
-    id: 'home-warehouse', name: 'House and warehouse', description: 'Two buildings: a two-floor brick house with en-suite bedrooms and a steel warehouse with a service gate, yard and parking.',
+    id: 'apartment-block', group: 'residential', name: 'Apartment block', description: 'Five storeys of two-bedroom flats, four a floor off a central corridor, a stair and a lift in the core, an entrance lobby and parking.',
+    source: `// A five-storey block of flats: four two-bedroom flats a floor off a central corridor, each with
+// an open kitchen, living room, two bedrooms and a bathroom. A stair and a lift rise through the
+// core; the ground floor gives one flat up to the entrance lobby. The first floor is written
+// once and stacked three times above it.
+plot 124ft 100ft
+  . setback 10ft 10ft 26ft 10ft
+  . ground grass
+  parking 104ft 18ft at 10ft 78ft
+
+  building "Apartments"
+    . construction concrete
+    . cladding plaster white
+    columns 20in grid 26ft 21ft
+    column "B" size 24in
+    column "C" size 24in
+    roof flat parapet 3ft
+
+    floor "Ground" 104ft 64ft
+      . height 10ft
+      space "Corridor" 104ft 8ft
+        . at 0ft 28ft
+        . kind hall
+      stair "Stair" 12ft 18ft
+        . at 46ft 0ft
+        . type u
+      space "Lift" 8ft 10ft
+        . at 46ft 18ft
+        . kind lift
+        door s 4ft at 1ft
+      space "Riser" 4ft 10ft
+        . at 54ft 18ft
+        . kind plant
+        door s 2ft6in
+      space "Bins and bikes" 12ft 28ft
+        . at 46ft 36ft
+        . kind store
+        door s 4ft at 0.5ft
+      space "Flat 1 Living" 18ft 28ft
+        . at 0ft 0ft
+        . kind living
+        finish oak
+        window n 8ft
+        window w 10ft
+        furniture
+          sofa against w align start gap 4ft
+          armchair against n align start gap 10ft
+          tv against e align start gap 6ft
+          table 5ft 3ft against s align start gap 6ft
+      space "Flat 1 Kitchen" 10ft 12ft
+        . at 18ft 16ft
+        . kind kitchen
+        finish tile
+        open w
+        fixtures
+          counter 4ft 2ft against e align start gap 0ft
+          sink against e align start gap 0ft
+          stove against e align start gap 0ft
+          fridge against s align end gap 0ft
+      space "Flat 1 Hall" 8ft 12ft
+        . at 28ft 16ft
+        . kind hall
+        finish oak
+        open w
+        door s 3ft at 4ft
+      space "Flat 1 Bath" 10ft 12ft
+        . at 36ft 16ft
+        . kind bath
+        finish tile
+        door w 2.5ft at 1ft
+        fixtures
+          shower against e align start gap 0ft
+          toilet against e align end gap 1ft
+          vanity against s align start gap 1ft
+      space "Flat 1 Bedroom" 14ft 16ft
+        . at 18ft 0ft
+        . kind bedroom
+        finish carpet
+        window n 5ft at 1ft
+        door s 3ft at 10.5ft
+        furniture
+          bed queen against n align center
+          wardrobe 5ft 2ft against w align end gap 1ft
+      space "Flat 1 Bedroom 2" 14ft 16ft
+        . at 32ft 0ft
+        . kind bedroom
+        finish carpet
+        window n 6ft
+        door s 3ft at 0.5ft
+        furniture
+          bed full against n align center
+          desk against e align end gap 2ft
+      space "Flat 2 Living" 18ft 28ft
+        . at 86ft 0ft
+        . kind living
+        finish oak
+        window n 8ft
+        window e 10ft
+        furniture
+          sofa against e align start gap 4ft
+          armchair against n align end gap 10ft
+          tv against w align start gap 6ft
+          table 5ft 3ft against s align end gap 6ft
+      space "Flat 2 Kitchen" 10ft 12ft
+        . at 76ft 16ft
+        . kind kitchen
+        finish tile
+        open e
+        fixtures
+          counter 4ft 2ft against w align start gap 0ft
+          sink against w align start gap 0ft
+          stove against w align start gap 0ft
+          fridge against s align start gap 0ft
+      space "Flat 2 Hall" 8ft 12ft
+        . at 68ft 16ft
+        . kind hall
+        finish oak
+        open e
+        door s 3ft at 1ft
+      space "Flat 2 Bath" 10ft 12ft
+        . at 58ft 16ft
+        . kind bath
+        finish tile
+        door e 2.5ft at 1ft
+        fixtures
+          shower against w align start gap 0ft
+          toilet against w align end gap 1ft
+          vanity against s align end gap 1ft
+      space "Flat 2 Bedroom" 14ft 16ft
+        . at 72ft 0ft
+        . kind bedroom
+        finish carpet
+        window n 5ft at 8ft
+        door s 3ft at 0.5ft
+        furniture
+          bed queen against n align center
+          wardrobe 5ft 2ft against e align end gap 1ft
+      space "Flat 2 Bedroom 2" 14ft 16ft
+        . at 58ft 0ft
+        . kind bedroom
+        finish carpet
+        window n 6ft
+        door s 3ft at 10.5ft
+        furniture
+          bed full against n align center
+          desk against w align end gap 2ft
+      space "Flat 3 Living" 18ft 28ft
+        . at 86ft 36ft
+        . kind living
+        finish oak
+        window s 8ft
+        window e 10ft
+        furniture
+          sofa against e align end gap 4ft
+          armchair against s align end gap 10ft
+          tv against w align end gap 6ft
+          table 5ft 3ft against n align end gap 6ft
+      space "Flat 3 Kitchen" 10ft 12ft
+        . at 76ft 36ft
+        . kind kitchen
+        finish tile
+        open e
+        fixtures
+          counter 4ft 2ft against w align end gap 0ft
+          sink against w align end gap 0ft
+          stove against w align end gap 0ft
+          fridge against n align start gap 0ft
+      space "Flat 3 Hall" 8ft 12ft
+        . at 68ft 36ft
+        . kind hall
+        finish oak
+        open e
+        door n 3ft at 1ft
+      space "Flat 3 Bath" 10ft 12ft
+        . at 58ft 36ft
+        . kind bath
+        finish tile
+        door e 2.5ft at 8.5ft
+        fixtures
+          shower against w align end gap 0ft
+          toilet against w align start gap 1ft
+          vanity against n align end gap 1ft
+      space "Flat 3 Bedroom" 14ft 16ft
+        . at 72ft 48ft
+        . kind bedroom
+        finish carpet
+        window s 5ft at 8ft
+        door n 3ft at 0.5ft
+        furniture
+          bed queen against s align center
+          wardrobe 5ft 2ft against e align start gap 1ft
+      space "Flat 3 Bedroom 2" 14ft 16ft
+        . at 58ft 48ft
+        . kind bedroom
+        finish carpet
+        window s 6ft
+        door n 3ft at 10.5ft
+        furniture
+          bed full against s align center
+          desk against w align start gap 2ft
+      space "Lobby" 46ft 28ft
+        . at 0ft 36ft
+        . kind hall
+        open n
+        door s 6ft at 14ft style glass entrance
+        window s 12ft at 4ft
+
+    floor "Level 1" 104ft 64ft
+      . height 10ft
+      space "Corridor" 104ft 8ft
+        . at 0ft 28ft
+        . kind hall
+      stair "Stair" 12ft 18ft
+        . at 46ft 0ft
+        . type u
+      space "Lift" 8ft 10ft
+        . at 46ft 18ft
+        . kind lift
+        door s 4ft at 1ft
+      space "Riser" 4ft 10ft
+        . at 54ft 18ft
+        . kind plant
+        door s 2ft6in
+      space "Store" 12ft 28ft
+        . at 46ft 36ft
+        . kind store
+        door n 3ft
+      space "Flat 1 Living" 18ft 28ft
+        . at 0ft 0ft
+        . kind living
+        finish oak
+        window n 8ft
+        window w 10ft
+        furniture
+          sofa against w align start gap 4ft
+          armchair against n align start gap 10ft
+          tv against e align start gap 6ft
+          table 5ft 3ft against s align start gap 6ft
+      space "Flat 1 Kitchen" 10ft 12ft
+        . at 18ft 16ft
+        . kind kitchen
+        finish tile
+        open w
+        fixtures
+          counter 4ft 2ft against e align start gap 0ft
+          sink against e align start gap 0ft
+          stove against e align start gap 0ft
+          fridge against s align end gap 0ft
+      space "Flat 1 Hall" 8ft 12ft
+        . at 28ft 16ft
+        . kind hall
+        finish oak
+        open w
+        door s 3ft at 4ft
+      space "Flat 1 Bath" 10ft 12ft
+        . at 36ft 16ft
+        . kind bath
+        finish tile
+        door w 2.5ft at 1ft
+        fixtures
+          shower against e align start gap 0ft
+          toilet against e align end gap 1ft
+          vanity against s align start gap 1ft
+      space "Flat 1 Bedroom" 14ft 16ft
+        . at 18ft 0ft
+        . kind bedroom
+        finish carpet
+        window n 5ft at 1ft
+        door s 3ft at 10.5ft
+        furniture
+          bed queen against n align center
+          wardrobe 5ft 2ft against w align end gap 1ft
+      space "Flat 1 Bedroom 2" 14ft 16ft
+        . at 32ft 0ft
+        . kind bedroom
+        finish carpet
+        window n 6ft
+        door s 3ft at 0.5ft
+        furniture
+          bed full against n align center
+          desk against e align end gap 2ft
+      space "Flat 2 Living" 18ft 28ft
+        . at 86ft 0ft
+        . kind living
+        finish oak
+        window n 8ft
+        window e 10ft
+        furniture
+          sofa against e align start gap 4ft
+          armchair against n align end gap 10ft
+          tv against w align start gap 6ft
+          table 5ft 3ft against s align end gap 6ft
+      space "Flat 2 Kitchen" 10ft 12ft
+        . at 76ft 16ft
+        . kind kitchen
+        finish tile
+        open e
+        fixtures
+          counter 4ft 2ft against w align start gap 0ft
+          sink against w align start gap 0ft
+          stove against w align start gap 0ft
+          fridge against s align start gap 0ft
+      space "Flat 2 Hall" 8ft 12ft
+        . at 68ft 16ft
+        . kind hall
+        finish oak
+        open e
+        door s 3ft at 1ft
+      space "Flat 2 Bath" 10ft 12ft
+        . at 58ft 16ft
+        . kind bath
+        finish tile
+        door e 2.5ft at 1ft
+        fixtures
+          shower against w align start gap 0ft
+          toilet against w align end gap 1ft
+          vanity against s align end gap 1ft
+      space "Flat 2 Bedroom" 14ft 16ft
+        . at 72ft 0ft
+        . kind bedroom
+        finish carpet
+        window n 5ft at 8ft
+        door s 3ft at 0.5ft
+        furniture
+          bed queen against n align center
+          wardrobe 5ft 2ft against e align end gap 1ft
+      space "Flat 2 Bedroom 2" 14ft 16ft
+        . at 58ft 0ft
+        . kind bedroom
+        finish carpet
+        window n 6ft
+        door s 3ft at 10.5ft
+        furniture
+          bed full against n align center
+          desk against w align end gap 2ft
+      space "Flat 3 Living" 18ft 28ft
+        . at 86ft 36ft
+        . kind living
+        finish oak
+        window s 8ft
+        window e 10ft
+        furniture
+          sofa against e align end gap 4ft
+          armchair against s align end gap 10ft
+          tv against w align end gap 6ft
+          table 5ft 3ft against n align end gap 6ft
+      space "Flat 3 Kitchen" 10ft 12ft
+        . at 76ft 36ft
+        . kind kitchen
+        finish tile
+        open e
+        fixtures
+          counter 4ft 2ft against w align end gap 0ft
+          sink against w align end gap 0ft
+          stove against w align end gap 0ft
+          fridge against n align start gap 0ft
+      space "Flat 3 Hall" 8ft 12ft
+        . at 68ft 36ft
+        . kind hall
+        finish oak
+        open e
+        door n 3ft at 1ft
+      space "Flat 3 Bath" 10ft 12ft
+        . at 58ft 36ft
+        . kind bath
+        finish tile
+        door e 2.5ft at 8.5ft
+        fixtures
+          shower against w align end gap 0ft
+          toilet against w align start gap 1ft
+          vanity against n align end gap 1ft
+      space "Flat 3 Bedroom" 14ft 16ft
+        . at 72ft 48ft
+        . kind bedroom
+        finish carpet
+        window s 5ft at 8ft
+        door n 3ft at 0.5ft
+        furniture
+          bed queen against s align center
+          wardrobe 5ft 2ft against e align start gap 1ft
+      space "Flat 3 Bedroom 2" 14ft 16ft
+        . at 58ft 48ft
+        . kind bedroom
+        finish carpet
+        window s 6ft
+        door n 3ft at 10.5ft
+        furniture
+          bed full against s align center
+          desk against w align start gap 2ft
+      space "Flat 4 Living" 18ft 28ft
+        . at 0ft 36ft
+        . kind living
+        finish oak
+        window s 8ft
+        window w 10ft
+        furniture
+          sofa against w align end gap 4ft
+          armchair against s align start gap 10ft
+          tv against e align end gap 6ft
+          table 5ft 3ft against n align start gap 6ft
+      space "Flat 4 Kitchen" 10ft 12ft
+        . at 18ft 36ft
+        . kind kitchen
+        finish tile
+        open w
+        fixtures
+          counter 4ft 2ft against e align end gap 0ft
+          sink against e align end gap 0ft
+          stove against e align end gap 0ft
+          fridge against n align end gap 0ft
+      space "Flat 4 Hall" 8ft 12ft
+        . at 28ft 36ft
+        . kind hall
+        finish oak
+        open w
+        door n 3ft at 4ft
+      space "Flat 4 Bath" 10ft 12ft
+        . at 36ft 36ft
+        . kind bath
+        finish tile
+        door w 2.5ft at 8.5ft
+        fixtures
+          shower against e align end gap 0ft
+          toilet against e align start gap 1ft
+          vanity against n align start gap 1ft
+      space "Flat 4 Bedroom" 14ft 16ft
+        . at 18ft 48ft
+        . kind bedroom
+        finish carpet
+        window s 5ft at 1ft
+        door n 3ft at 10.5ft
+        furniture
+          bed queen against s align center
+          wardrobe 5ft 2ft against w align start gap 1ft
+      space "Flat 4 Bedroom 2" 14ft 16ft
+        . at 32ft 48ft
+        . kind bedroom
+        finish carpet
+        window s 6ft
+        door n 3ft at 0.5ft
+        furniture
+          bed full against s align center
+          desk against e align start gap 2ft
+
+    floor "Level 2"
+      . use "Level 1"
+      . repeat 3
+`,
+  },
+  {
+    id: 'home-warehouse', group: 'commercial', name: 'House and warehouse', description: 'Two buildings: a two-floor brick house with en-suite bedrooms and a steel warehouse with a service gate, yard and parking.',
     source: `// One plot, two buildings: a two-floor brick house at the front (an en-suite for every bedroom) and a steel-framed warehouse
 // at the back, a service gate and yard for trucks, parking, and a garden.
 preset "Bedroom"
@@ -3791,7 +4264,7 @@ plot 120ft 110ft
         electrical
           light
       space "Foyer" 8ft 16ft
-        . at 16ft 20ft
+        . at 26ft 20ft
         . kind hall
         finish stone
         open w 14ft3in at 6in
@@ -3801,7 +4274,8 @@ plot 120ft 110ft
           sconce s at 0.5ft outside
           sconce s at 6ft6in outside
       space "Dining" 10ft 16ft
-        . at 24ft 20ft
+        . at 16ft 20ft
+        open w 14ft3in at 6in
         finish oak
         open e 14ft3in at 6in
         window s 4ft frame black
@@ -3863,7 +4337,7 @@ plot 120ft 110ft
         . at 24ft 12ft
         . kind bath
         . use "Ensuite"
-        door s 2ft6in at 1ft
+        door s 2ft6in at 3ft
         glass n 5ft9in at 6in
         open n 2ft6in at 6ft3in
         fixtures
@@ -3997,7 +4471,7 @@ plot 120ft 110ft
 `,
   },
   {
-    id: 'shop-flat', name: 'Shop with a flat above', description: 'A glass shop front on the street, a column under the flat’s walls, a balcony over the pavement.',
+    id: 'shop-flat', group: 'commercial', name: 'Shop with a flat above', description: 'A glass shop front on the street, a column under the flat’s walls, a balcony over the pavement.',
     source: `// A corner shop with a flat above: a glass shop front on the street (north),
 // a column in the middle of the shop so the flat's walls have something to stand on,
 // and a balcony over the street.
@@ -4038,8 +4512,8 @@ plot 34ft 66ft
         finish tile
         door s 2ft6in at 1ft
         fixtures
-          toilet against e
-          vanity against e
+          toilet against e at 0.5ft
+          vanity against w at 0ft
       space "Utility" 6ft 6ft
         . kind laundry
         door s 2ft6in at 1ft
@@ -4110,8 +4584,8 @@ plot 34ft 66ft
         door w 2ft6in at 1ft
         fixtures
           tub against n at 6ft
-          toilet against n
-          vanity against n
+          toilet against s at 4ft
+          vanity against n at 3ft
       space "Laundry" fill fill
         finish tile
         window s 3ft
@@ -4129,7 +4603,7 @@ plot 34ft 66ft
 `,
   },
   {
-    id: 'angled-lot', name: 'Angled corner lot', description: 'A floor that follows a chamfered lot: angled exterior wall, rooms packed inside.',
+    id: 'angled-lot', group: 'residential', name: 'Angled corner lot', description: 'A floor that follows a chamfered lot: angled exterior wall, rooms packed inside.',
     source: `// A corner lot with a chamfered side. The floor follows the lot (shape plot),
 // inset by setbacks that differ per side; rooms pack inside the outline and
 // the slivers along the angled wall are left as open floor.
@@ -4191,7 +4665,7 @@ plot
 `,
   },
   {
-    id: 'irregular-plot', name: 'Irregular plot', description: 'A lot given by side lengths and corner angles, with a garage, driveway and lawn.',
+    id: 'irregular-plot', group: 'residential', name: 'Irregular plot', description: 'A lot given by side lengths and corner angles, with a garage, driveway and lawn.',
     source: `// A plot given by its sides (clockwise from the top-left corner)
 // and each corner's interior angle. Change one angle: the outline
 // stops closing and the gap is flagged.
@@ -4222,6 +4696,7 @@ plot
     space "Utility" 20ft 12ft at 0ft 30ft   // pinned: it is placed first
       finish tile
       door n 3ft
+      door w 3ft at 8ft            // a service door to the yard
       window w 3ft
       fixtures
         washer against s
@@ -4234,18 +4709,542 @@ plot
     space "Bed" 24ft 14ft
       finish carpet
       window s 6ft
-      door n 3ft at 2ft
+      door n 2ft6in at 20ft
       furniture
         bed queen against w
     space "Bath" fill fill
       finish tile
       window s 3ft
-      door n 2ft6in
+      door w 2ft6in
       fixtures
         tub against e
 
   driveway 16ft 8ft at 10ft 0ft
   lawn 40ft 14ft at 8ft 66ft
+`,
+  },
+  {
+    id: 'office-tower', group: 'commercial', name: 'Office tower', description: 'Twelve storeys on a concrete grid: a centre core with stairs, lifts and toilets, open office and meeting rooms behind a curtain wall, a lobby with a cafe.',
+    source: `// A twelve-storey office tower on a 30ft by 25ft concrete grid. A centre core holds two
+// stairs, three lifts and the toilets; open office wraps it as four bands behind a curtain
+// wall. The lobby floor is written once, the office floor once, and stacked ten times.
+plot 210ft 170ft
+  . setback 30ft
+  . ground pavers
+  parking 150ft 28ft at 30ft 138ft
+
+  building "Tower"
+    . construction concrete
+    columns 24in grid 30ft 25ft
+    column "B" size 36in
+    column "C" size 36in
+    column "D" size 36in
+    roof flat parapet 4ft
+
+    floor "Lobby" 150ft 100ft
+      . height 18ft
+      . cladding glass
+      space "Cafe" 150ft 30ft
+        . at 0ft 0ft
+        . kind food
+        window n 130ft height 14ft sill 1ft
+        open s
+      space "Reception" 150ft 30ft
+        . at 0ft 70ft
+        . kind hall
+        window s 120ft height 14ft sill 1ft
+        door s 12ft at 69ft style sliding entrance
+        open n
+      space "Lounge W" 45ft 40ft
+        . at 0ft 30ft
+        . kind hall
+        window w 30ft height 14ft sill 1ft
+      space "Lounge E" 45ft 40ft
+        . at 105ft 30ft
+        . kind hall
+        window e 30ft height 14ft sill 1ft
+      stair "Stair A" 10ft 24ft
+        . at 45ft 30ft
+        . type u
+      space "Lift 1" 8ft 8ft
+        . at 55ft 30ft
+        . kind lift
+        door s 4ft
+      space "Lift 2" 8ft 8ft
+        . at 63ft 30ft
+        . kind lift
+        door s 4ft
+      space "Lift 3" 8ft 8ft
+        . at 71ft 30ft
+        . kind lift
+        door s 4ft
+      space "Lift hall" 24ft 32ft
+        . at 55ft 38ft
+        . kind hall
+        open s
+      space "Toilets" 16ft 40ft
+        . at 79ft 30ft
+        . kind bath
+        door w 3ft at 30ft
+        fixtures
+          toilet against e align start gap 1ft count 4
+          basin against n align start gap 1ft count 2
+      stair "Stair B" 10ft 24ft
+        . at 95ft 30ft
+        . type u
+      space "Riser A" 10ft 16ft
+        . at 45ft 54ft
+        . kind plant
+        door s 3ft
+      space "Riser B" 10ft 16ft
+        . at 95ft 54ft
+        . kind plant
+        door s 3ft
+
+    floor "L2" 150ft 100ft
+      . height 13ft
+      . cladding glass
+      space "Office N" 150ft 30ft
+        . at 0ft 0ft
+        . kind office
+        window n 130ft height 9ft sill 1ft
+        open s
+        furniture
+          desk against n align start gap 3ft count 18
+      space "Office S" 150ft 30ft
+        . at 0ft 70ft
+        . kind office
+        window s 130ft height 9ft sill 1ft
+        open n
+        furniture
+          desk against s align start gap 3ft count 18
+      space "Meeting W" 45ft 40ft
+        . at 0ft 30ft
+        . kind office
+        window w 30ft height 9ft sill 1ft
+        door n 4ft style glass
+      space "Meeting E" 45ft 40ft
+        . at 105ft 30ft
+        . kind office
+        window e 30ft height 9ft sill 1ft
+        door n 4ft style glass
+      stair "Stair A" 10ft 24ft
+        . at 45ft 30ft
+        . type u
+      space "Lift 1" 8ft 8ft
+        . at 55ft 30ft
+        . kind lift
+        door s 4ft
+      space "Lift 2" 8ft 8ft
+        . at 63ft 30ft
+        . kind lift
+        door s 4ft
+      space "Lift 3" 8ft 8ft
+        . at 71ft 30ft
+        . kind lift
+        door s 4ft
+      space "Lift hall" 24ft 32ft
+        . at 55ft 38ft
+        . kind hall
+        open s
+      space "Toilets" 16ft 40ft
+        . at 79ft 30ft
+        . kind bath
+        door w 3ft at 30ft
+        fixtures
+          toilet against e align start gap 1ft count 4
+          basin against n align start gap 1ft count 2
+      stair "Stair B" 10ft 24ft
+        . at 95ft 30ft
+        . type u
+      space "Riser A" 10ft 16ft
+        . at 45ft 54ft
+        . kind plant
+        door s 3ft
+      space "Riser B" 10ft 16ft
+        . at 95ft 54ft
+        . kind plant
+        door s 3ft
+
+    floor "L3"
+      . use "L2"
+      . repeat 10
+`,
+  },
+  {
+    id: 'shopping-mall', group: 'commercial', name: 'Shopping mall', description: 'Two levels over a parking basement: a supermarket, fitted-out shops, an escalator pair, a food court over an atrium, a cinema and a car ramp.',
+    source: `// A two-level shopping mall over a parking basement. A supermarket anchors the west end, shops
+// line the north side and a promenade, and an escalator pair rises from the entrance concourse.
+// Upstairs the food court opens into an atrium over the promenade and a cinema takes the anchor's
+// place. Cars drive down a ramp beside the mall to 22 bays; a lift and a fire stair run through.
+plot 230ft 140ft
+  . setback 15ft 20ft 25ft 15ft
+  . ground pavers
+
+  building "Mall"
+    . construction concrete
+    . cladding glass
+    columns 24in grid 30ft 25ft
+    column "B" size 30in
+    column "C" size 30in
+    roof flat parapet 4ft
+
+    basement "P1" 192ft 100ft
+      . height 11ft
+      // 12ft wider than the mall, on the west: the ramp climbs to the street beside it.
+      stair "Car ramp" 12ft 90ft
+        . at 0ft 10ft
+        . type ramp
+        . for cars
+        . up s
+        open e
+      space "Car park" 164ft fill
+        . at 12ft 0ft
+        . kind garage
+        fixtures
+          bay against n align start count 16
+          car against n at 1ft3in gap 2ft6in count 12
+            . overlap ok
+          bay against s align start count 16
+          car against s at 1ft3in gap 2ft6in count 9
+            . overlap ok
+      space "Lift" 8ft 12ft
+        . at 176ft 0ft
+        . kind lift
+        door s 4ft
+      space "Plant room" 8ft 12ft
+        . at 184ft 0ft
+        . kind plant
+        door s 3ft
+      space "Store" 16ft 64ft
+        . at 176ft 12ft
+        . kind store
+        door w 4ft
+      stair "Fire stair" 16ft 24ft
+        . at 176ft 76ft
+        . type u
+
+    floor "Ground" 180ft 100ft
+      . at 12ft 0ft
+      . height 16ft
+      space "Supermarket" 44ft 40ft
+        . at 0ft 0ft
+        . kind retail
+        door s 10ft style sliding
+        fixtures
+          gondola 24ft 4ft at 6ft 6ft
+          gondola 24ft 4ft at 6ft 16ft
+          checkout against s align start gap 3ft count 2
+      space "Shop 1" 30ft 40ft
+        . at 44ft 0ft
+        . kind retail
+        door s 6ft style glass
+        fixtures
+          checkout against s align end
+          rack against w align start gap 1ft count 3
+          display against n
+      space "Shop 2" 30ft 40ft
+        . at 74ft 0ft
+        . kind retail
+        door s 6ft style glass
+        fixtures
+          rack against e align start gap 1ft count 4
+          checkout against s align end
+      space "Shop 3" 30ft 40ft
+        . at 104ft 0ft
+        . kind retail
+        door s 6ft style glass
+        fixtures
+          display against n align start gap 2ft count 4
+          checkout against s align end
+      space "Shop 4" 30ft 40ft
+        . at 134ft 0ft
+        . kind retail
+        door s 6ft style glass
+        fixtures
+          gondola 16ft 4ft at 7ft 10ft
+          gondola 16ft 4ft at 7ft 22ft
+          checkout against s align end
+      space "Lift" 8ft 12ft
+        . at 164ft 0ft
+        . kind lift
+        door s 4ft
+      space "Plant room" 8ft 12ft
+        . at 172ft 0ft
+        . kind plant
+        door s 3ft
+      space "Toilets" 16ft 64ft
+        . at 164ft 12ft
+        . kind bath
+        door w 4ft at 30ft
+        fixtures
+          toilet against e align start gap 1ft count 6
+          basin against e align end gap 1ft count 3
+      stair "Fire stair" 16ft 24ft
+        . at 164ft 76ft
+        . type u
+      space "Concourse" 50ft 60ft
+        . at 0ft 40ft
+        . kind hall
+        door s 12ft at 6ft style sliding entrance
+      stair "Escalator up" 6ft 60ft
+        . at 50ft 40ft
+        . type escalator
+        . up n
+        open n
+        open s
+      stair "Escalator down" 6ft 60ft
+        . at 56ft 40ft
+        . type escalator
+        . up n
+        open n
+        open s
+        open w
+      space "Food court" 42ft 60ft
+        . at 62ft 40ft
+        . kind food
+        open w
+        fixtures
+          checkout against n align start gap 4ft count 3
+          display against e align start gap 4ft count 4
+      space "Promenade" 60ft 30ft
+        . at 104ft 40ft
+        . kind hall
+        open w
+      space "Shop 5" 30ft 30ft
+        . at 104ft 70ft
+        . kind retail
+        door n 6ft style glass
+        door s 6ft at 4ft style glass
+        fixtures
+          rack against w align start gap 1ft count 3
+          checkout against e align end
+      space "Shop 6" 30ft 30ft
+        . at 134ft 70ft
+        . kind retail
+        door n 6ft style glass
+        fixtures
+          display against s align start gap 2ft count 3
+          checkout against e align start
+
+    floor "Level 1"
+      . use "Ground"
+      void "Escalator up" 6ft 60ft
+        . at 50ft 40ft
+      void "Escalator down" 6ft 60ft
+        . at 56ft 40ft
+      remove "Supermarket"
+      space "Cinema" 44ft 40ft
+        . at 0ft 0ft
+        . kind other
+        door s 8ft
+      space "Concourse" 50ft 60ft
+        . at 0ft 40ft
+        . kind hall
+        window s 30ft height 10ft sill 1ft
+      remove "Promenade"
+      void "Atrium" 60ft 30ft
+        . at 104ft 40ft
+`,
+  },
+  {
+    id: 'car-park', group: 'commercial', name: 'Multi-storey car park', description: 'Three concrete decks of 84 bays joined by car ramps at alternate ends, a stair, a lift and a pay station.',
+    source: `// A three-level car park: 84 bays on concrete decks, a car ramp up from each level at
+// alternate ends, a stair, a lift and a pay station in the core. The two upper decks are
+// written once and differ only in which ramp they carry.
+plot 180ft 120ft
+  . setback 15ft
+  . ground pavers
+
+  building "Car park"
+    . construction concrete
+    columns 18in grid 30ft 28ft
+    column "B" size 24in
+    column "C" size 24in
+    roof flat parapet 3ft6in
+
+    floor "Ground" 150ft 84ft
+      . height 10ft
+      stair "Ramp up" 100ft 12ft
+        . at 20ft 0ft
+        . type ramp
+        . for cars
+        . up e
+        open s
+      space "Deck" 130ft 60ft
+        . at 0ft 12ft
+        . kind garage
+        door w 16ft at 22ft style garage entrance
+        fixtures
+          bay against n align start count 14
+          car against n at 1ft3in gap 2ft6in count 8
+            . overlap ok
+          bay against s align start count 14
+          car against s at 1ft3in gap 2ft6in count 6
+            . overlap ok
+      space "Lift" 10ft 10ft
+        . at 130ft 12ft
+        . kind lift
+        door w 4ft
+      space "Pay station" 10ft 10ft
+        . at 140ft 12ft
+        . kind office
+        door s 3ft
+      stair "Stair" 10ft 24ft
+        . at 130ft 22ft
+        . type u
+      space "Lobby" 10ft 24ft
+        . at 140ft 22ft
+        . kind hall
+        open n
+        open s
+        door e 3ft entrance
+      space "Store" 20ft 26ft
+        . at 130ft 46ft
+        . kind store
+        door w 4ft
+
+    floor "Level 2" 150ft 84ft
+      . height 10ft
+      void "Ramp from below" 100ft 12ft
+        . at 20ft 0ft
+      stair "Ramp up" 100ft 12ft
+        . at 30ft 72ft
+        . type ramp
+        . for cars
+        . up w
+        open n
+      space "Deck" 130ft 60ft
+        . at 0ft 12ft
+        . kind garage
+        open n
+        fixtures
+          bay against n align start count 14
+          car against n at 1ft3in gap 2ft6in count 5
+            . overlap ok
+          bay against s align start count 14
+      space "Lift" 10ft 10ft
+        . at 130ft 12ft
+        . kind lift
+        door w 4ft
+      stair "Stair" 10ft 24ft
+        . at 130ft 22ft
+        . type u
+      space "Lobby" 10ft 34ft
+        . at 140ft 12ft
+        . kind hall
+        open s
+      space "Store" 20ft 26ft
+        . at 130ft 46ft
+        . kind store
+        door w 4ft
+
+    floor "Roof deck" 150ft 84ft
+      . height 10ft
+      void "Ramp from below" 100ft 12ft
+        . at 30ft 72ft
+      space "Deck" 130ft 60ft
+        . at 0ft 12ft
+        . kind garage
+        open s
+        fixtures
+          bay against n align start count 14
+          bay against s align start count 14
+          car against s at 1ft3in gap 2ft6in count 4
+            . overlap ok
+      space "Lift" 10ft 10ft
+        . at 130ft 12ft
+        . kind lift
+        door w 4ft
+      space "Lobby" 10ft 34ft
+        . at 140ft 12ft
+        . kind hall
+        open w
+      space "Plant room" 20ft 26ft
+        . at 130ft 46ft
+        . kind plant
+        door w 4ft
+`,
+  },
+  {
+    id: 'supermarket', group: 'commercial', name: 'Supermarket', description: 'One storey on a steel frame: gondola aisles, six checkouts, fresh produce, a stockroom with a loading bay, staff rooms and a car park.',
+    source: `// A one-storey supermarket on a steel frame: a sales floor of gondola aisles behind a glass
+// front and six checkouts, fresh produce along one side, a stockroom with a loading bay at the
+// back, offices and staff rooms, and a car park out front.
+plot 220ft 200ft
+  . setback 20ft 30ft 70ft 30ft
+  . ground pavers
+  parking 160ft 48ft at 30ft 142ft
+
+  building "Supermarket"
+    . construction steel
+    . cladding metal grey
+    columns 18in grid 32ft 30ft
+    roof flat parapet 3ft
+
+    floor "Ground" 160ft 110ft
+      . height 18ft
+      space "Sales floor" 120ft 80ft
+        . at 0ft 30ft
+        . kind retail
+        door s 12ft at 38ft style sliding entrance
+        door s 12ft at 100ft style sliding
+        window s 12ft at 6ft height 10ft sill 1ft
+        fixtures
+          gondola 30ft 4ft at 6ft 6ft
+          gondola 30ft 4ft at 6ft 18ft
+          gondola 30ft 4ft at 6ft 30ft
+          gondola 30ft 4ft at 6ft 42ft
+          gondola 30ft 4ft at 44ft 6ft
+          gondola 30ft 4ft at 44ft 18ft
+          gondola 30ft 4ft at 44ft 30ft
+          gondola 30ft 4ft at 44ft 42ft
+          gondola 30ft 4ft at 82ft 6ft
+          gondola 30ft 4ft at 82ft 18ft
+          gondola 30ft 4ft at 82ft 30ft
+          gondola 30ft 4ft at 82ft 42ft
+          checkout at 20ft 60ft
+          checkout at 32ft 60ft
+          checkout at 44ft 60ft
+          checkout at 56ft 60ft
+          checkout at 68ft 60ft
+          checkout at 80ft 60ft
+      space "Fresh produce" 40ft 80ft
+        . at 120ft 30ft
+        . kind retail
+        open w
+        window s 20ft at 10ft height 10ft sill 1ft
+        fixtures
+          display against e align start gap 2ft count 6
+          rack against n align start gap 1ft count 4
+      space "Stockroom" 96ft 30ft
+        . at 0ft 0ft
+        . kind store
+        door s 8ft at 40ft style double
+        door n 14ft at 12ft style garage
+      space "Loading bay" 24ft 30ft
+        . at 96ft 0ft
+        . kind store
+        door n 14ft style garage
+        open w
+      space "Office" 14ft 30ft
+        . at 120ft 0ft
+        . kind office
+        door s 3ft
+      space "Staff room" 14ft 18ft
+        . at 134ft 0ft
+        . kind living
+        door s 3ft
+      space "WC" 12ft 18ft
+        . at 148ft 0ft
+        . kind bath
+        door s 3ft
+        fixtures
+          toilet against n align start gap 1ft count 2
+      space "Staff hall" 26ft 12ft
+        . at 134ft 18ft
+        . kind hall
+        open s
 `,
   },
 ];

@@ -3,7 +3,7 @@ export type ItemLayer = 'furniture' | 'fixtures' | 'electrical';
 export type Mount = 'floor' | 'wall' | 'ceiling';
 
 /** What a room is for; written as `kind` or read from its name (the last word that names a kind wins: "Master bath" is a bath). */
-export const ROOM_KINDS = ['kitchen', 'bath', 'bedroom', 'living', 'dining', 'garage', 'laundry', 'office', 'closet', 'hall', 'store', 'other'] as const;
+export const ROOM_KINDS = ['kitchen', 'bath', 'bedroom', 'living', 'dining', 'garage', 'laundry', 'office', 'closet', 'hall', 'store', 'retail', 'food', 'plant', 'lift', 'other'] as const;
 export type RoomKind = (typeof ROOM_KINDS)[number];
 const KIND_WORDS: Readonly<Record<string, RoomKind>> = {
   kitchen: 'kitchen', kitchenette: 'kitchen',
@@ -11,21 +11,26 @@ const KIND_WORDS: Readonly<Record<string, RoomKind>> = {
   bed: 'bedroom', bedroom: 'bedroom', master: 'bedroom', guest: 'bedroom', nursery: 'bedroom', kids: 'bedroom',
   living: 'living', lounge: 'living', family: 'living', den: 'living', media: 'living', sitting: 'living',
   dining: 'dining', breakfast: 'dining',
-  garage: 'garage', carport: 'garage',
+  garage: 'garage', carport: 'garage', parking: 'garage', carpark: 'garage', park: 'garage',
   laundry: 'laundry', utility: 'laundry',
   study: 'office', office: 'office', library: 'office', workshop: 'office',
   closet: 'closet', wardrobe: 'closet', walk: 'closet', dressing: 'closet',
   hall: 'hall', hallway: 'hall', foyer: 'hall', entry: 'hall', entrance: 'hall', corridor: 'hall', gallery: 'hall', lobby: 'hall', landing: 'hall', passage: 'hall',
-  store: 'store', storage: 'store', pantry: 'store', warehouse: 'store', shop: 'store', stock: 'store', shed: 'store',
+  store: 'store', storage: 'store', pantry: 'store', warehouse: 'store', stock: 'store', shed: 'store',
+  shop: 'retail', retail: 'retail', boutique: 'retail', anchor: 'retail', showroom: 'retail', supermarket: 'retail', kiosk: 'retail', pharmacy: 'retail',
+  restaurant: 'food', cafe: 'food', food: 'food', eatery: 'food', bistro: 'food',
+  plant: 'plant', mechanical: 'plant', mep: 'plant', electrical: 'plant', boiler: 'plant', generator: 'plant', switchgear: 'plant',
+  lift: 'lift', elevator: 'lift',
 };
 export function roomKindFromName(label: string): RoomKind {
   let kind: RoomKind = 'other';
-  for (const word of label.toLowerCase().split(/[^a-z]+/)) kind = KIND_WORDS[word] ?? kind;
+  for (const word of label.toLowerCase().split(/[^a-z]+/)) kind = KIND_WORDS[word] ?? KIND_WORDS[word.replace(/s$/, '')] ?? kind;
   return kind;
 }
 export const ROOM_KIND_NAME: Readonly<Record<RoomKind, string>> = {
   kitchen: 'a kitchen', bath: 'a bathroom', bedroom: 'a bedroom', living: 'a living room', dining: 'a dining room', garage: 'a garage',
-  laundry: 'a laundry', office: 'a study', closet: 'a closet', hall: 'a hall', store: 'a store room', other: 'a room',
+  laundry: 'a laundry', office: 'a study or office', closet: 'a closet', hall: 'a hall', store: 'a store room',
+  retail: 'a shop', food: 'a restaurant or food court', plant: 'a plant room', lift: 'a lift', other: 'a room',
 };
 
 /** Free floor an item wants: in front, on both sides, all round, or on at least one side (a bed). */
@@ -138,6 +143,11 @@ const CATALOG_ITEMS: readonly CatalogEntry[] = [
   { keyword: 'jacuzzi', name: 'Hot tub', layer: 'fixtures', mount: 'floor', width: 6.5, depth: 6.5, height: 2.5, rooms: ['bath', 'other', 'hall'], doc: 'Hot tub or jacuzzi.' },
   { keyword: 'trashbin', name: 'Waste bin', layer: 'fixtures', mount: 'floor', width: 1.1, depth: 1.1, height: 2, doc: 'Bin.' },
   { keyword: 'car', name: 'Car', layer: 'fixtures', mount: 'floor', width: 6.5, depth: 15, height: 4.8, rooms: ['garage'], strict: true, doc: 'A parked car: on a driveway, parking bay, porch or patio, or in a garage’s fixtures. Its front faces the way it would drive out.' },
+  { keyword: 'bay', name: 'Parking bay', layer: 'fixtures', mount: 'floor', width: 9, depth: 18, height: 0.02, rooms: ['garage'], doc: 'A painted parking bay, 9 × 18ft; its front opens onto the drive aisle. Rows: bay against n align start count 10, and a car on it.', clearance: { front: 22, why: 'a two-way drive aisle to reverse out' } },
+  { keyword: 'checkout', name: 'Checkout', layer: 'fixtures', mount: 'floor', width: 6, depth: 3, height: 3.2, rooms: ['retail', 'food'], doc: 'A checkout or cash counter with a till; the cashier stands at its back.', clearance: { front: 4, why: 'a queue in front' } },
+  { keyword: 'gondola', name: 'Gondola shelving', layer: 'fixtures', mount: 'floor', width: 8, depth: 4, height: 5.5, rooms: ['retail', 'store'], doc: 'Free-standing double-sided shop shelving; rows of them with count make the aisles.', clearance: { front: 4, why: 'a shopping aisle' } },
+  { keyword: 'rack', name: 'Clothes rail', layer: 'fixtures', mount: 'floor', width: 4, depth: 2, height: 5, rooms: ['retail', 'closet'], doc: 'A rail of hanging clothes on a stand.' },
+  { keyword: 'display', name: 'Display case', layer: 'fixtures', mount: 'floor', width: 4, depth: 2, height: 3.5, rooms: ['retail', 'food', 'hall'], doc: 'A glass-topped display counter.' },
   { keyword: 'hood', name: 'Range hood', layer: 'fixtures', mount: 'floor', width: 3, depth: 1.6, height: 1.2, elevation: 5.5, rooms: ['kitchen'], doc: 'Range hood over the stove.' },
   { keyword: 'ceilingfan', name: 'Ceiling fan', layer: 'electrical', mount: 'ceiling', width: 4, depth: 4, height: 0.8, doc: 'Ceiling fan.' },
   { keyword: 'chandelier', name: 'Chandelier', layer: 'electrical', mount: 'ceiling', width: 2.5, depth: 2.5, height: 2.5, doc: 'Chandelier.' },

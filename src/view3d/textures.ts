@@ -108,6 +108,13 @@ function grass(): HTMLCanvasElement {
 }
 
 const materials = new Map<string, THREE.MeshStandardMaterial>();
+/** A textured material's twin that repeats once per UV unit, and its own repeat: batches share the twin and carry the repeat in their UVs. */
+const units = new WeakMap<THREE.Material, { readonly material: THREE.MeshStandardMaterial; readonly repeat: readonly [number, number] }>();
+
+/** The material a batch draws this one with, and the repeat to multiply its UVs by. */
+export function unitMaterial(material: THREE.Material): { readonly material: THREE.Material; readonly repeat: readonly [number, number] } {
+  return units.get(material) ?? { material, repeat: [1, 1] };
+}
 
 /** A textured material for a surface of the given size in feet, the pattern at its real scale. */
 export function surfaceMaterial(keyword: string, width: number, depth: number): THREE.MeshStandardMaterial {
@@ -128,6 +135,7 @@ export function surfaceMaterial(keyword: string, width: number, depth: number): 
   texture.anisotropy = 4;
   const result = new THREE.MeshStandardMaterial({ map: texture, roughness: keyword === 'marble' || keyword === 'porcelain' ? 0.35 : 0.8 });
   materials.set(key, result);
+  if (repeatX !== 1 || repeatY !== 1) units.set(result, { material: surfaceMaterial(keyword, TILE, TILE), repeat: [repeatX, repeatY] });
   return result;
 }
 
@@ -143,6 +151,8 @@ export function tinted(base: THREE.MeshStandardMaterial, color: string | null): 
     // The texture carries the material's own colour; lift it to white-ish first so the paint reads true.
     found.color = new THREE.Color(color).multiplyScalar(1.12);
     tints.set(key, found);
+    const unit = units.get(base);
+    if (unit) units.set(found, { material: tinted(unit.material, color), repeat: unit.repeat });
   }
   return found;
 }

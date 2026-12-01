@@ -24,7 +24,8 @@ const completionFollowsMouse = ViewPlugin.define(view => {
 
 export interface EditorCallbacks {
   /** The document changed (typing, undo, or a plan edit). */
-  readonly onChange: (source: string) => void;
+  /** typed: the change came from the keyboard (typing or deleting), not from the plan or a template. */
+  readonly onChange: (source: string, typed: boolean) => void;
   /** The caret moved to another line (0-based). */
   readonly onCaretLine: (line: number) => void;
   readonly getCompiled: () => Compiled | null;
@@ -74,7 +75,7 @@ export class SourceEditor {
           keymap.of([...closeBracketsKeymap, ...completionKeymap, ...defaultKeymap, ...historyKeymap, ...foldKeymap, ...lintKeymap, indentWithTab]),
           EditorView.updateListener.of(update => {
             if (update.docChanged) {
-              callbacks.onChange(update.state.doc.toString());
+              callbacks.onChange(update.state.doc.toString(), update.transactions.some(tr => tr.isUserEvent('input.type') || tr.isUserEvent('delete')));
               // After a space, suggest what comes next on the line.
               let typedSpace = false;
               for (const tr of update.transactions) {
