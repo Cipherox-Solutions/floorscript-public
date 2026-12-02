@@ -2180,35 +2180,6 @@ export class PlanScene {
     requestAnimationFrame(next => this.step(next));
   }
 
-  private focusFlight = 0;
-  /** Flies to one space and looks straight down on it, north up, the room filling the view. */
-  focusSpace(floorIndex: number, line: number): void {
-    const compiled = this.compiled;
-    const layout = compiled?.floors[floorIndex];
-    const placed = layout?.spaces.find(each => each.space.line === line);
-    if (!compiled || !layout || !placed) throw new Error(`No space on line ${line + 1} of floor ${floorIndex} in the 3D view.`);
-    const { clear } = placed;
-    const floorY = levelElevations(compiled)[floorIndex] ?? 0;
-    const target = new THREE.Vector3(layout.floor.at.x + clear.x + clear.width / 2, floorY, layout.floor.at.y + clear.y + clear.height / 2);
-    const needed = Math.max(clear.height, clear.width / Math.max(this.camera.aspect, 0.2), 8) * 1.3;
-    const height = needed / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
-    // A hair south of straight down: OrbitControls has no heading at the pole.
-    const position = new THREE.Vector3(target.x, floorY + height, target.z + height * 0.01);
-    const fromPosition = this.camera.position.clone(), fromTarget = this.controls.target.clone();
-    const flight = ++this.focusFlight, started = performance.now();
-    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
-    const step = (now: number): void => {
-      if (flight !== this.focusFlight) return;
-      const t = duration ? Math.min(1, (now - started) / duration) : 1, eased = t * t * (3 - 2 * t);
-      this.camera.position.lerpVectors(fromPosition, position, eased);
-      this.controls.target.lerpVectors(fromTarget, target, eased);
-      this.controls.update();
-      this.render();
-      if (t < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-
   async exportGlb(): Promise<Blob> {
     const exporter = new GLTFExporter();
     const result = await exporter.parseAsync(this.content, { binary: true });

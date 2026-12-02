@@ -28,7 +28,7 @@ No coordinates and no grid: spaces fill the floor in order, each going to the fi
 
 ```
 npm ci
-npm run dev        # site on http://localhost:5173, playground on /play/, voice demo on /voice/
+npm run dev        # site on http://localhost:5173, playground on /play/
 npm run check      # strict typecheck + tests + docs drift check
 npm run build      # static site in dist/: product pages, docs, examples, playground
 ```
@@ -46,7 +46,6 @@ The language stands on its own; the tools around it are separate, and each can b
 | CLI | `floorscript lint`, `fmt`, `export --to svg\|pdf\|png\|json\|dxf` | `cli/floorscript.ts` |
 | Web component | `<floor-plan src="house.pac">` on any page, one `<script>` | `src/lib/embed.ts` |
 | Playground | the editor on the web, `/play/` | `src/app/`, `src/editor/`, `src/view3d/` |
-| Voice demo | design by talking: paste your own ElevenLabs API key, the call edits the plan and moves the 3D view (local demo, D-0013) | `src/voice/`, `/voice/` |
 | Desktop app | the playground as a Windows, macOS and Linux app that opens `.pac` files | `desktop/` (Tauri) |
 
 CLI from this checkout (the npm package installs it as `floorscript`):
