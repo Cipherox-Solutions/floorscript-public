@@ -68,7 +68,7 @@ plot 162ft 130ft
         door s 4ft
       space "Toilet lobby" 16ft 12ft
         . at 104ft 64ft
-        . kind hall
+        . kind lobby
         door w 4ft
       space "Concourse" 50ft 60ft
         . at 0ft 40ft

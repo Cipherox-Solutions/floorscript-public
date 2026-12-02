@@ -19,6 +19,10 @@ export const RULE_SET_TEXT: Readonly<Record<string, string>> = {
     - open-in bedroom closet bath ok
   space kind closet
     - open-in bedroom bath ok
+  space kind bath laundry
+    finish
+      - floor carpet wood oak walnut laminate "Water ruins carpet and wood: give a wet room a tile or stone floor"
+      - floor waterproof preferred
   space kind bedroom
     - open-in shared preferred
     - next-to bath preferred

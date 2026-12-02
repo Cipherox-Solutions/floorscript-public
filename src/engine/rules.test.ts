@@ -118,7 +118,7 @@ describe('rooms open off the rooms they should', () => {
     compile(source).diagnostics.filter(diagnostic => diagnostic.code?.startsWith('adjacency')).map(({ code, line, message }) => ({ code, line, message }));
   it('a WC whose only door opens onto the dining room warns, on the room', () => {
     const found = findings(house('door s 2ft6in at 1ft'));
-    expect(found).toEqual([{ code: 'adjacency-inside', line: 11, message: '"WC" (a bathroom) is reached only through "Dining": give it a door from a hall, the entry or another room.' }]);
+    expect(found).toEqual([{ code: 'adjacency-inside', line: 11, message: '"WC" (a toilet) is reached only through "Dining": give it a door from a hall, the entry or another room.' }]);
   });
   it('a door from the hall or to the outdoors clears it; an open wall is a way in, a glass one is not', () => {
     expect(findings(house('door s 2ft6in at 1ft\ndoor w 2ft6in at 3ft'))).toEqual([]);
@@ -128,7 +128,7 @@ describe('rooms open off the rooms they should', () => {
   });
   it('a bath door straight onto a kitchen warns on the door; when that is its only way in, only the first rule speaks', () => {
     const onto = findings(house('door w 2ft6in at 3ft\ndoor e 2ft6in at 3ft'));
-    expect(onto).toEqual([{ code: 'adjacency-opens-onto', line: 14, message: '"WC" (a bathroom) opens straight onto "Kitchen" (a kitchen) through the door on its east wall: open it onto a hall or lobby instead.' }]);
+    expect(onto).toEqual([{ code: 'adjacency-opens-onto', line: 14, message: '"WC" (a toilet) opens straight onto "Kitchen" (a kitchen) through the door on its east wall: open it onto a hall or lobby instead.' }]);
     expect(findings(house('door e 2ft6in at 3ft')).map(found => found.code)).toEqual(['adjacency-inside']);
   });
   it('a shower room behind the WC is not told again: fixing the WC fixes both', () => {

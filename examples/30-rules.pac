@@ -25,6 +25,7 @@ plot 50ft 40ft
         bed queen against w
         wardrobe 5ft against e
     space "Bath" 8ft fill
+      finish tile
       door n 2ft6in
       window s 2ft
       fixtures

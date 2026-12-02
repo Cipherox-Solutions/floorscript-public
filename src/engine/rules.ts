@@ -2,7 +2,7 @@
  * The design rules the compiler checks, one table per concern: the checks read these tables, and
  * `designRules()` words the same tables for people and for an AI drafting a plan.
  */
-import { ROOM_KIND_NAME, type RoomKind } from './catalog.ts';
+import { KIND_NAME, type RoomKind } from './catalog.ts';
 import type { DoorStyle } from './model.ts';
 import { BUILT_IN_RULES, DEFAULT_RULE_SETS } from './ruleSets.ts';
 
@@ -62,7 +62,7 @@ export const ADJACENCY_FINE: readonly AdjacencyRule[] = [
 ];
 
 const or = (words: readonly string[]): string => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} or ${words[words.length - 1] ?? ''}`);
-const kindsWords = (list: readonly RoomKind[]): string => or(list.map(kind => ROOM_KIND_NAME[kind]));
+const kindsWords = (list: readonly RoomKind[]): string => or(list.map(kind => KIND_NAME[kind]));
 const roomsOf = (rule: AdjacencyRule): string => rule.roomWords ?? kindsWords(rule.rooms);
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 

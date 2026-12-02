@@ -2,7 +2,7 @@
  * Checks a laid-out plan against its rules (`ruleLanguage.ts`). Each relation is a measurement written here; a
  * rule only combines them. Faults become warnings or errors on the element's line; preferences are scored.
  */
-import { hasFront as HAS_FRONT, ROOM_KIND_NAME, ROOM_KINDS, type RoomKind } from './catalog.ts';
+import { hasFront as HAS_FRONT, isRoomSubkind, KIND_NAME, kindIs, MATERIAL_BY_KEYWORD, materialsFor, ROOM_KINDS, type RoomKind, type Surface } from './catalog.ts';
 import { spaceAcross } from './adjacency.ts';
 import { blocksDoor } from './clearance.ts';
 import type { FloorLayout, PlacedItem, PlacedOpening, PlacedSpace, Rect } from './layout.ts';
@@ -17,6 +17,8 @@ type Element =
   /** A door or window, seen from one of the spaces it joins (`from`): its front looks away from that space. */
   | { readonly type: 'door' | 'window'; readonly floor: number; readonly index: number; readonly from: number }
   | { readonly type: 'stair'; readonly floor: number; readonly index: number }
+  /** The finishes of a space: its floor, walls and ceiling. */
+  | { readonly type: 'finish'; readonly floor: number; readonly index: number }
   | { readonly type: 'floor'; readonly floor: number }
   | { readonly type: 'building'; readonly building: number };
 
@@ -48,8 +50,8 @@ const SIDE_WORD: Readonly<Record<Side, string>> = { n: 'north', e: 'east', s: 's
 /** An item's own side (n is its back, s its front) turned to the floor. */
 const turned = (local: Side, rotation: number): Side => SIDES[(SIDES.indexOf(local) + rotation / 90) % 4] as Side;
 
-const isRoomKind = (word: string): word is RoomKind => word !== 'other' && (ROOM_KINDS as readonly string[]).includes(word);
-const isSpaceWord = (word: string): boolean => SPACE_WORDS.includes(word) || isRoomKind(word);
+const isKindWord = (word: string): boolean => word !== 'other' && isRoomSubkind(word);
+const isSpaceWord = (word: string): boolean => SPACE_WORDS.includes(word) || isKindWord(word);
 
 function placeMatches(word: string, place: Place): boolean {
   if (word === 'any') return place !== 'wall';
@@ -62,7 +64,7 @@ function placeMatches(word: string, place: Place): boolean {
   if (word === 'room') return PRIVATE.includes(kind);
   if (word === 'shared') return SHARED.includes(kind);
   if (word === 'wet') return WET.includes(kind);
-  return word === kind;
+  return kindIs(place.space.subkind, word);
 }
 const placeName = (place: Place): string => (place === 'wall' ? 'a wall' : place === 'outdoors' ? 'the outdoors' : place === 'open' ? 'open floor' : `"${place.space.label}"`);
 
@@ -158,7 +160,7 @@ class World {
     return found;
   }
   room(element: Element): PlacedSpace {
-    if (element.type !== 'room') throw new Error('not a room');
+    if (element.type !== 'room' && element.type !== 'finish') throw new Error('not a room or its finish');
     const found = this.layout(element.floor).spaces[element.index];
     if (!found) throw new Error(`No room ${element.index}`);
     return found;
@@ -172,6 +174,7 @@ class World {
   name(element: Element): string {
     switch (element.type) {
       case 'room': return `"${this.room(element).space.label}"`;
+      case 'finish': return `The finish of "${this.room(element).space.label}"`;
       case 'item': return `"${this.item(element).item.label}"`;
       case 'door': case 'window': { const placed = this.opening(element); return `The ${element.type} on the ${SIDE_WORD[placed.band.side]} wall of "${this.layout(element.floor).spaces[placed.spaceIndex]?.space.label ?? ''}"`; }
       case 'stair': { const layout = this.layout(element.floor); return `"${layout.spaces[layout.stairs[element.index]?.spaceIndex ?? -1]?.space.label ?? 'Stair'}"`; }
@@ -181,7 +184,7 @@ class World {
   }
   line(element: Element): number {
     switch (element.type) {
-      case 'room': return this.room(element).space.line;
+      case 'room': case 'finish': return this.room(element).space.line;
       case 'item': return this.item(element).item.line;
       case 'door': case 'window': return this.opening(element).opening.line;
       case 'stair': { const layout = this.layout(element.floor); return layout.spaces[layout.stairs[element.index]?.spaceIndex ?? -1]?.space.line ?? layout.floor.line; }
@@ -189,6 +192,35 @@ class World {
       case 'building': return this.document.buildings[element.building]?.line ?? 0;
     }
   }
+}
+
+/** Words a finish relation takes: materials of that surface, waterproof, or any (finished at all). */
+const FINISH_GROUPS = ['any', 'waterproof'];
+/** The materials written on a space's surface: the floor's finish and its flooring zones, each wall finish, the ceiling. Unwritten is unfinished. */
+function surfaceMaterials(placed: PlacedSpace, surface: Surface): string[] {
+  const space = placed.space;
+  if (surface === 'floor') return [...(space.finish ? [space.finish] : []), ...space.flooring.map(zone => zone.material)];
+  if (surface === 'wall') return space.wallFinishes.map(finish => finish.material);
+  return space.ceiling ? [space.ceiling.material] : [];
+}
+const materialMatches = (material: string, word: string): boolean => word === 'any' || word === material || (word === 'waterproof' && MATERIAL_BY_KEYWORD.get(material)?.waterproof === true);
+/** `floor tile stone`, `walls paint`, `ceiling any`: one of the space's materials on that surface is one of the words. */
+function finished(surface: Surface): Relation {
+  const name = surface === 'wall' ? 'walls' : surface, allowed = materialsFor(surface);
+  return {
+    subjects: ['finish'], phrase: surface === 'wall' ? 'has walls of' : `has a ${surface} of`,
+    words: words => {
+      if (!words.length) return `name the materials: ${allowed.slice(0, 6).join(', ')}…, waterproof or any`;
+      const wrong = words.find(word => !FINISH_GROUPS.includes(word) && !allowed.includes(word));
+      return wrong ? `"${wrong}" is not a ${surface} material: ${allowed.join(', ')}, waterproof or any` : null;
+    },
+    measure(world, element, words) {
+      if (element.type !== 'finish') throw new Error(`${name} measures finishes`);
+      const materials = surfaceMaterials(world.room(element), surface);
+      const found = [...new Set(materials.filter(material => words.some(word => materialMatches(material, word))))];
+      return { holds: found.length > 0, targets: [], about: materials.length ? [`${name} ${[...new Set(materials)].join(', ')}`] : [`no ${surface} finish written`] };
+    },
+  };
 }
 
 /** A room, item, door or stair: where it is. */
@@ -430,6 +462,9 @@ const RELATIONS: Readonly<Record<string, Relation>> = {
       return { holds: short < Math.min(a, b) - 0.01 || long < Math.max(a, b) - 0.01, targets: [], about: [`${formatDimension(clear.width, units)} × ${formatDimension(clear.height, units)} inside`] };
     },
   },
+  floor: finished('floor'),
+  walls: finished('wall'),
+  ceiling: finished('ceiling'),
   narrower: {
     subjects: ['room', 'door', 'window', 'stair'], phrase: 'is narrower than', words: words => (words.length === 1 && lengthWord(words[0]) !== null ? null : 'narrower takes a length: narrower 3ft'),
     measure(world, element, words) {
@@ -481,7 +516,11 @@ export function ruleProblem(rule: Rule): string | null {
     for (const condition of group) {
       const relation = RELATIONS[condition.relation];
       if (!relation) return `"${condition.relation}" is not a relation yet: ${Object.keys(RELATIONS).join(', ')}`;
-      if (!relation.subjects.includes(rule.subject.type)) return `${condition.relation} does not measure a ${rule.subject.type}: it takes ${relation.subjects.join(', ')}`;
+      if (!relation.subjects.includes(rule.subject.type)) {
+        if (relation.subjects.includes('finish')) return `${condition.relation} is about a finish: write it under  finish  in a space (space kind bath, then finish, then  - ${condition.relation} tile)`;
+        if (rule.subject.type === 'finish') return `a finish takes floor, walls or ceiling:  - floor tile stone preferred`;
+        return `${condition.relation} does not measure a ${rule.subject.type}: it takes ${relation.subjects.join(', ')}`;
+      }
       const sideProblem = sideProblemOf(rule, condition, relation);
       if (sideProblem) return sideProblem;
       const wrong = relation.words(condition.words);
@@ -506,7 +545,9 @@ function spaceFits(space: PlacedSpace | undefined, match: SpaceMatch): boolean {
   if (!space) return false;
   if (match.name !== null) return space.space.statement.label?.toLowerCase() === match.name.toLowerCase();
   if (space.space.kind !== 'room' && space.space.kind !== 'balcony') return false;
-  return match.kinds === null || match.kinds.includes(space.space.kind === 'balcony' ? 'balcony' : space.space.roomKind);
+  if (match.kinds === null) return true;
+  const subkind = space.space.subkind;
+  return space.space.kind === 'balcony' ? match.kinds.includes('balcony') : match.kinds.some(word => kindIs(subkind, word));
 }
 
 function itemFits(item: PlacedItem, match: ItemMatch): boolean {
@@ -544,6 +585,10 @@ function elementsOf(world: World, rule: Rule): Element[] {
       });
     }
     if (subject.type === 'stair') layout.stairs.forEach((stair, index) => { if (subject.only !== 'ramp' || layout.spaces[stair.spaceIndex]?.space.stairType === 'ramp') found.push({ type: 'stair', floor, index }); });
+    if (subject.type === 'finish' && subject.inside) {
+      const inside = subject.inside;
+      layout.spaces.forEach((space, index) => { if (spaceFits(space, inside) && space.beneath === undefined) found.push({ type: 'finish', floor, index }); });
+    }
     if (subject.type === 'floor') found.push({ type: 'floor', floor });
   });
   if (subject.type === 'building') world.document.buildings.forEach((_, building) => found.push({ type: 'building', building }));
@@ -580,12 +625,14 @@ function measure(world: World, condition: Condition, element: Element, covered: 
 
 /** Rules about a kind win over those about every room, an `on` rule over one for every floor, the plan's over a built-in one. */
 const specificity = (rule: Rule): number => narrowness(rule.subject.space ?? rule.subject.item) + narrowness(rule.subject.inside) + (rule.scope ? 4 : 0) + (rule.line === null ? 0 : 8);
-/** A name is narrower than one kind, one kind than several, several than every. */
+/** A name is narrower than one kind, a narrower kind (toilet) than its family (bath), one kind than several, several than every. */
 const narrowness = (match: SpaceMatch | ItemMatch | null): number => {
   if (!match) return 0;
   if (match.name !== null) return 3;
   const listed = 'kinds' in match ? match.kinds : match.keywords;
-  return listed === null ? 0 : listed.length === 1 ? 2 : 1;
+  if (listed === null) return 0;
+  if (listed.length > 1) return 1;
+  return 'kinds' in match && isRoomSubkind(listed[0] ?? '') && !(ROOM_KINDS as readonly string[]).includes(listed[0] ?? '') ? 2.5 : 2;
 };
 
 /** What a rule is about apart from its subject: an `ok` or a more specific rule with the same situation replaces it. */
@@ -610,29 +657,33 @@ export function checkRules(document: FloorplanDocument, floors: readonly FloorLa
       diagnostics.push({ severity: 'warn', line: rule.line, message: `Nothing in the plan is named "${name}": this rule checks nothing.`, code: rule.id });
     }
   }
-  // What `ok` rules allow: targets per relation, and elements per situation. A built-in `ok` does not silence
-  // a rule the plan writes itself; the plan's own `ok` silences both.
-  const everyOk = { targets: new Map<string, Set<string>>(), elements: new Map<string, Set<string>>() };
-  const planOk = { targets: new Map<string, Set<string>>(), elements: new Map<string, Set<string>>() };
-  const add = (map: Map<string, Set<string>>, name: string, value: string): void => { map.set(name, (map.get(name) ?? new Set()).add(value)); };
+  // What `ok` rules allow, with how specific each ok is: targets per relation, and elements per situation.
+  // An ok silences a rule no more specific than itself, so a built-in ok never silences the plan's own rule.
+  const okTargets = new Map<string, Map<string, number>>(), okElements = new Map<string, Map<string, number>>();
+  const allow = (map: Map<string, Map<string, number>>, name: string, value: string, weight: number): void => {
+    const values = map.get(name) ?? new Map<string, number>();
+    values.set(value, Math.max(values.get(value) ?? -1, weight));
+    map.set(name, values);
+  };
   for (const rule of checkable.filter(each => each.level === 'ok')) {
     for (const element of elementsOf(world, rule)) {
       const outcome = evaluate(world, rule, element, null);
       if (!outcome.holds) continue;
-      for (const covered of rule.line === null ? [everyOk] : [everyOk, planOk]) {
-        if (outcome.relation && outcome.targets.length) for (const target of outcome.targets) add(covered.targets, outcome.relation, target);
-        else add(covered.elements, situationOf(rule), key(element));
-      }
+      if (outcome.relation && outcome.targets.length) for (const target of outcome.targets) allow(okTargets, outcome.relation, target, specificity(rule));
+      else allow(okElements, situationOf(rule), key(element), specificity(rule));
     }
   }
+  /** The targets the oks at least as specific as this rule allow, per relation. */
+  const allowedFor = (weight: number): Map<string, Set<string>> =>
+    new Map([...okTargets].map(([relation, targets]) => [relation, new Set([...targets].filter(([, okWeight]) => okWeight >= weight).map(([target]) => target))]));
   const best = new Map<string, { rule: Rule; element: Element; outcome: Outcome }>();
   let met = 0, total = 0;
   const missed: RuleScore['missed'][number][] = [];
   for (const rule of checkable.filter(each => each.level !== 'ok' && each.level !== 'off')) {
+    const weight = specificity(rule), allowed = allowedFor(weight);
     for (const element of elementsOf(world, rule)) {
-      const covered = rule.line === null ? everyOk : planOk;
-      if (covered.elements.get(situationOf(rule))?.has(key(element))) continue;
-      const outcome = evaluate(world, rule, element, covered.targets);
+      if ((okElements.get(situationOf(rule))?.get(key(element)) ?? -1) >= weight) continue;
+      const outcome = evaluate(world, rule, element, allowed);
       const slot = `${key(element)}|${rule.level === 'preferred' ? 'p' : 'f'}|${situationOf(rule)}`;
       const kept = best.get(slot);
       if (kept && specificity(kept.rule) >= specificity(rule)) continue;
@@ -661,12 +712,16 @@ const WORD_NAME: Readonly<Record<string, string>> = {
 };
 
 /** A rule in words: "opens into a bath", "does not open into any space". */
+const FINISH_WORD_NAME: Readonly<Record<string, string>> = { any: 'any material', waterproof: 'a waterproof material' };
+
 function describe(rule: Rule): string {
   return rule.alternatives.map(group => group.map(condition => {
     const relation = RELATIONS[condition.relation];
     const sided = relation?.sided === true;
     const reach = sided ? condition.words.find(word => lengthWord(word) !== null) : undefined;
-    const named = condition.words.filter(word => word !== reach).map(word => (sided && word === 'any' ? 'anything' : WORD_NAME[word] ?? (isRoomKind(word) ? ROOM_KIND_NAME[word] : word))).join(' or ');
+    const finish = relation?.subjects.includes('finish') === true;
+    const named = condition.words.filter(word => word !== reach).map(word => (finish ? FINISH_WORD_NAME[word] ?? MATERIAL_BY_KEYWORD.get(word)?.name.toLowerCase() ?? word
+      : sided && word === 'any' ? 'anything' : WORD_NAME[word] ?? (isRoomSubkind(word) ? KIND_NAME[word] : word))).join(' or ');
     const side = !sided || !condition.side ? '' : condition.side === 'around' ? ', on any side' : condition.side === 'sides' ? ', on its left or right' : `, at its ${condition.side}`;
     const phrase = condition.negated ? (relation?.phrase ?? condition.relation).replace(/^is /, 'be ').replace(/^opens/, 'open').replace(/^rises/, 'rise').replace(/^stands/, 'stand').replace(/^swings/, 'swing').replace(/^has /, 'have ').replace(/^faces/, 'face') : relation?.phrase ?? condition.relation;
     return `${condition.negated ? 'does not ' : ''}${phrase} ${named}${reach ? ` within ${reach}` : ''}${side}`.trim();

@@ -2,7 +2,7 @@
  * Which rooms open off which: a door or an open wall joins its room to whatever lies across that wall, a room,
  * open floor or the outdoors. The rules come from `ADJACENCY_NEVER` (`rules.ts`).
  */
-import { ROOM_KIND_NAME, type RoomKind } from './catalog.ts';
+import { KIND_NAME, type RoomKind } from './catalog.ts';
 import { sideName, type PlacedOpening, type PlacedSpace } from './layout.ts';
 import type { Diagnostic, Side } from './model.ts';
 import { ADJACENCY_FINE, ADJACENCY_NEVER, type AdjacencyRule } from './rules.ts';
@@ -76,7 +76,7 @@ export function checkAdjacency(spaces: readonly PlacedSpace[], openings: readonl
       .find(({ rule, trapped }) => !trapped.out && trapped.refused.size && !toldInstead(rule, trapped) && wayOut(index, () => false).out)?.trapped;
     if (inside) {
       const hosts = [...inside.refused].map(named).join(' and ');
-      diagnostics.push({ severity: 'warn', code: 'adjacency-inside', line: placed.space.line, message: `"${label}" (${ROOM_KIND_NAME[room]}) is reached only through ${hosts}: give it a door from a hall, the entry or another room.` });
+      diagnostics.push({ severity: 'warn', code: 'adjacency-inside', line: placed.space.line, message: `"${label}" (${KIND_NAME[placed.space.subkind]}) is reached only through ${hosts}: give it a door from a hall, the entry or another room.` });
       return;
     }
     for (const passage of passages.filter(each => each.from === index || each.to === index)) {
@@ -84,7 +84,7 @@ export function checkAdjacency(spaces: readonly PlacedSpace[], openings: readonl
       if (!ADJACENCY_NEVER.some(rule => rule.relation === 'opens-onto' && rule.rooms.includes(room) && isHost(rule, other))) continue;
       const door = passage.opening.opening.type === 'open' ? 'opening' : 'door', side = sideName(passage.opening.band.side);
       const through = passage.from === index ? `the ${door} on its ${side} wall` : `the ${door} on the ${side} wall of ${named(other)}`;
-      diagnostics.push({ severity: 'warn', code: 'adjacency-opens-onto', line: passage.opening.opening.line, message: `"${label}" (${ROOM_KIND_NAME[room]}) opens straight onto ${named(other)} (${ROOM_KIND_NAME[kindOf(other) ?? 'other']}) through ${through}: open it onto a hall or lobby instead.` });
+      diagnostics.push({ severity: 'warn', code: 'adjacency-opens-onto', line: passage.opening.opening.line, message: `"${label}" (${KIND_NAME[placed.space.subkind]}) opens straight onto ${named(other)} (${KIND_NAME[(other === null ? null : spaces[other]?.space.subkind) ?? 'other']}) through ${through}: open it onto a hall or lobby instead.` });
     }
   });
 }

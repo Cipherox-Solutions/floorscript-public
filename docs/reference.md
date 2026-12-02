@@ -521,7 +521,7 @@ Also written: `room`.
 | `open` | `top` | open top: no ceiling; the room rises into the floor above (one storey), or is open to the sky on the top floor. (open n, a line without the dot, opens a wall.) |
 | `raise` | HEIGHT | Raises this room's walls and flat roof by HEIGHT above the rest of the floor: a taller volume. (For a floor a step up or down, use level.) |
 | `level` | STEP | This room's floor a step up or down from the storey: level 6in (one step up), level -6in (sunken). Furniture and the walk follow it. |
-| `kind` | `kitchen` `bath` `bedroom` `living` `dining` `garage` `laundry` `office` `closet` `hall` `store` `retail` `food` `plant` `lift` `other` | What the room is for; read from its name when not given ("Master bath" is a bath). Fixtures check it: a stove belongs in a kitchen. |
+| `kind` | `kitchen` `kitchenette` `bath` `toilet` `bedroom` `nursery` `living` `lounge` `media` `dining` `garage` `laundry` `utility` `office` `study` `closet` `dressing` `hall` `foyer` `corridor` `lobby` `store` `retail` `food` `plant` `lift` `other` | What the room is for; read from its name when not given ("Master bath" is a bath, "Powder room" a toilet). A narrower kind is one of a family: a toilet is a bath, a lounge a living room, a study an office; fixtures and rules about the family take it. Fixtures check it: a stove belongs in a kitchen. |
 
 Inside: `finish`, `wall`, `halfwall`, `ledge`, `roof`, `window`, `door`, `open`, `glass`, `furniture`, `fixtures`, `electrical`.
 
@@ -537,7 +537,7 @@ A stair: straight, L, U, spiral, an escalator or a ramp. Risers come from the st
 | `steps` | STEPS | Number of risers (default: the storey height ÷ 7¾″). |
 | `turn` | `start` `end` | Where an L stair turns: at the end (default, near the top) or at the start. |
 | `hand` | `right` `left` | Which way an L, U or curved stair turns going up (default right). |
-| `under` | `solid` `open` `enclosed` | Below the steps: solid (filled, default), open (floating treads on a central stringer, the space below free) or enclosed (walls under the high part, for a washroom or store). For a real room under it, write  space "WC" kind bath  inside the stair: it takes its own door, finishes and fixtures. |
+| `under` | `solid` `open` `enclosed` | Below the steps: solid (filled, default), open (floating treads on a central stringer, the space below free) or enclosed (walls under the high part, for a washroom or store). For a real room under it, write  space "WC" kind toilet  inside the stair: it takes its own door, finishes and fixtures. |
 | `curve` | `start` `end` `both` | A straight stair that curves at the bottom, the top or both: wedge steps turn 90° in a square as wide as the stair, so it needs no extra width. curve start and curve end on two lines is both. |
 | `material` | `wood` `iron` `concrete` `stone` `marble` `glass` | What the steps are made of (3D): wood, iron, concrete, stone, marble or glass. A rounded iron staircase is  type spiral material iron. |
 | `winders` | `3` `2` `4` | Wedge steps in each turn: 3 (default), 2 splits the corner on its diagonal into two triangle steps (steep; for tight spots), 4 gentler. |
@@ -587,7 +587,7 @@ Outdoor space: a railing instead of an exterior wall, deck finish. With outside 
 | `top` | `grill` `glass` `none` | What closes it above instead of the slab or roof: grill (an iron grating, open to air and light, like a wash area), glass (a skylight) or none (open to the sky). On a double-height room it closes the top of the upper storey. |
 | `open` | `top` | open top: no ceiling; the room rises into the floor above (one storey), or is open to the sky on the top floor. (open n, a line without the dot, opens a wall.) |
 | `level` | STEP | This room's floor a step up or down from the storey: level 6in (one step up), level -6in (sunken). Furniture and the walk follow it. |
-| `kind` | `kitchen` `bath` `bedroom` `living` `dining` `garage` `laundry` `office` `closet` `hall` `store` `retail` `food` `plant` `lift` `other` | What the room is for; read from its name when not given ("Master bath" is a bath). Fixtures check it: a stove belongs in a kitchen. |
+| `kind` | `kitchen` `kitchenette` `bath` `toilet` `bedroom` `nursery` `living` `lounge` `media` `dining` `garage` `laundry` `utility` `office` `study` `closet` `dressing` `hall` `foyer` `corridor` `lobby` `store` `retail` `food` `plant` `lift` `other` | What the room is for; read from its name when not given ("Master bath" is a bath, "Powder room" a toilet). A narrower kind is one of a family: a toilet is a bath, a lounge a living room, a study an office; fixtures and rules about the family take it. Fixtures check it: a stove belongs in a kitchen. |
 
 Inside: `finish`, `wall`, `halfwall`, `window`, `door`, `open`, `glass`, `furniture`, `fixtures`, `electrical`.
 
@@ -2428,7 +2428,7 @@ The compiler warns when a plan breaks one; the name in brackets is the diagnosti
 - A kitchen is never reached only through a bedroom: give it a door from a hall, the entry or another room (adjacency-inside).
 - A bathroom or WC door never opens straight onto a kitchen (adjacency-opens-onto).
 - Fine: a pantry or store reached through a kitchen; a walk-in closet or en-suite bath reached through a bedroom.
-- A plan is also checked by rule sets: core always, then residential unless it picks others with `rules commercial` or `rules feng-shui`. A door must not swing over a stair (door-swing-into-stair). A stair must arrive in a space, not at a wall (stair-not-open-in-any). A private room must not be entered through another private room (bedroom-bath-closet-open-in-room). A fridge belongs in a kitchen, not a bedroom or bathroom (bedroom-bath-closet-have-fridge). A kitchen must not open into a bedroom or bathroom (kitchen-open-in-room).
+- A plan is also checked by rule sets: core always, then residential unless it picks others with `rules commercial` or `rules feng-shui`. A door must not swing over a stair (door-swing-into-stair). A stair must arrive in a space, not at a wall (stair-not-open-in-any). A private room must not be entered through another private room (bedroom-bath-closet-open-in-room). A fridge belongs in a kitchen, not a bedroom or bathroom (bedroom-bath-closet-have-fridge). Water ruins carpet and wood: give a wet room a tile or stone floor (bath-laundry-finish-floor-carpet-wood-oak-walnut-laminate). A kitchen must not open into a bedroom or bathroom (kitchen-open-in-room).
 
 ## Catalog sizes
 

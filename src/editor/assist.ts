@@ -1,5 +1,5 @@
-import { CATALOG_BY_KEYWORD, madeFor, offeredIn, type RoomKind } from '../engine/catalog.ts';
-import { roomKindOf } from '../engine/model.ts';
+import { CATALOG_BY_KEYWORD, familyOf, madeFor, offeredIn, type RoomKind } from '../engine/catalog.ts';
+import { subkindOf } from '../engine/model.ts';
 import { snippetCompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
 import type { EditorState } from '@codemirror/state';
 import { hoverTooltip, type Tooltip } from '@codemirror/view';
@@ -149,7 +149,7 @@ function roomKindAt(state: EditorState, lineNumber: number, indent: number): Roo
     const word = text.trim().split(/\s+/)[0]?.toLowerCase() ?? '', name = keywordSpec(word)?.name;
     if (name && (SPACE_KEYWORDS as readonly string[]).includes(name)) {
       const statement = parseSource(state.doc.sliceString(state.doc.line(number).from)).statements[0];
-      return statement ? roomKindOf(statement) : null;
+      return statement ? familyOf(subkindOf(statement)) : null;
     }
   }
   return null;

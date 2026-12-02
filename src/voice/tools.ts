@@ -21,6 +21,8 @@ export interface PlanRoom {
   readonly line: number;
   readonly kind: string;
   readonly roomKind: string;
+  /** Its narrower kind (toilet, lounge…), or its family again. */
+  readonly subkind: string;
   /** Inside the walls, written in the plan's units ("14 ft by 12 ft"). */
   readonly size: string;
 }
@@ -56,6 +58,7 @@ export function roomsOf(compiled: Compiled): PlanRoom[] {
       line: placed.space.line,
       kind: placed.space.kind,
       roomKind: placed.space.roomKind,
+      subkind: placed.space.subkind,
       size: `${lengthText(placed.clear.width, units)} by ${lengthText(placed.clear.height, units)}`,
     }));
 }
@@ -243,7 +246,7 @@ export function createVoiceTools(host: VoiceHost): VoiceTools {
         ok: true,
         units: compiled.document.units,
         selected: host.selected(),
-        rooms: roomsOf(compiled).map(({ number, label, floor, kind, roomKind, size }) => ({ number, label, floor, kind, roomKind, size })),
+        rooms: roomsOf(compiled).map(({ number, label, floor, kind, roomKind, subkind, size }) => ({ number, label, floor, kind, roomKind, subkind, size })),
         problems: problems.slice(0, 20).map(diagnostic => ({ line: diagnostic.line + 1, severity: diagnostic.severity, message: diagnostic.message })),
         source: source.split('\n').map((text, index) => `${index + 1}| ${text}`).join('\n'),
       });

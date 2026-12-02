@@ -24,6 +24,7 @@ plot 50ft 40ft
       furniture
         bed queen against w
     space "Bath" 8ft fill
+      finish tile
       door n 2ft6in
       window s 2ft
       fixtures

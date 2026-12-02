@@ -1,4 +1,4 @@
-import { CATALOG, DOOR_MATERIALS, FEATURE_HOSTS, MATERIALS, ON_FEATURES, PAINT_COLORS, ROOM_KINDS, SITE_FEATURES, WINDOW_FRAMES, materialsFor, CABINETS, ITEM_HOSTS, SET_IN_ITEMS, frontsFor } from './catalog.ts';
+import { CATALOG, DOOR_MATERIALS, FEATURE_HOSTS, MATERIALS, ON_FEATURES, PAINT_COLORS, ROOM_SUBKINDS, SITE_FEATURES, WINDOW_FRAMES, materialsFor, CABINETS, ITEM_HOSTS, SET_IN_ITEMS, frontsFor } from './catalog.ts';
 import { RAMP_USERS, STAIR_MATERIALS, STAIR_TYPES } from './stairs.ts';
 
 /**
@@ -122,7 +122,7 @@ const spaceProps: readonly PropSpec[] = [
   prop('open', [{ name: 'top', kind: 'choice', choices: ['top'] }], 'open top: no ceiling; the room rises into the floor above (one storey), or is open to the sky on the top floor. (open n, a line without the dot, opens a wall.)'),
   prop('raise', [length('height')], 'Raises this room\'s walls and flat roof by HEIGHT above the rest of the floor: a taller volume. (For a floor a step up or down, use level.)'),
   prop('level', [{ name: 'step', kind: 'name' }], 'This room\'s floor a step up or down from the storey: level 6in (one step up), level -6in (sunken). Furniture and the walk follow it.'),
-  prop('kind', [{ name: 'kind', kind: 'choice', choices: ROOM_KINDS }], 'What the room is for; read from its name when not given ("Master bath" is a bath). Fixtures check it: a stove belongs in a kitchen.'),
+  prop('kind', [{ name: 'kind', kind: 'choice', choices: ROOM_SUBKINDS }], 'What the room is for; read from its name when not given ("Master bath" is a bath, "Powder room" a toilet). A narrower kind is one of a family: a toilet is a bath, a lounge a living room, a study an office; fixtures and rules about the family take it. Fixtures check it: a stove belongs in a kitchen.'),
 ];
 /** What each kind of space does not take: a stair has no room kind, a balcony no ledge. */
 const SPACE_LEAVES_OUT: Readonly<Record<string, readonly string[]>> = {
@@ -341,7 +341,7 @@ const GRAMMAR: readonly KeywordSpec[] = [
     prop('steps', [{ name: 'steps', kind: 'count' }], 'Number of risers (default: the storey height ÷ 7¾″).'),
     prop('turn', [{ name: 'turn', kind: 'choice', choices: ['start', 'end'] }], 'Where an L stair turns: at the end (default, near the top) or at the start.'),
     prop('hand', [{ name: 'hand', kind: 'choice', choices: ['right', 'left'] }], 'Which way an L, U or curved stair turns going up (default right).'),
-    prop('under', [{ name: 'under', kind: 'choice', choices: ['solid', 'open', 'enclosed'] }], 'Below the steps: solid (filled, default), open (floating treads on a central stringer, the space below free) or enclosed (walls under the high part, for a washroom or store). For a real room under it, write  space "WC" kind bath  inside the stair: it takes its own door, finishes and fixtures.'),
+    prop('under', [{ name: 'under', kind: 'choice', choices: ['solid', 'open', 'enclosed'] }], 'Below the steps: solid (filled, default), open (floating treads on a central stringer, the space below free) or enclosed (walls under the high part, for a washroom or store). For a real room under it, write  space "WC" kind toilet  inside the stair: it takes its own door, finishes and fixtures.'),
     prop('curve', [{ name: 'where', kind: 'choice', choices: ['start', 'end', 'both'] }], 'A straight stair that curves at the bottom, the top or both: wedge steps turn 90° in a square as wide as the stair, so it needs no extra width. curve start and curve end on two lines is both.'),
     prop('material', [{ name: 'material', kind: 'choice', choices: STAIR_MATERIALS }], 'What the steps are made of (3D): wood, iron, concrete, stone, marble or glass. A rounded iron staircase is  type spiral material iron.'),
     prop('winders', [{ name: 'count', kind: 'choice', choices: ['3', '2', '4'] }], 'Wedge steps in each turn: 3 (default), 2 splits the corner on its diagonal into two triangle steps (steep; for tight spots), 4 gentler.'),

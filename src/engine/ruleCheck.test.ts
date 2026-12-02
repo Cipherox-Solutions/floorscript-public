@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TEMPLATES } from '../templates.ts';
-import { ALIKE_ALL_ROUND, CATALOG, hasFront } from './catalog.ts';
+import { ALIKE_ALL_ROUND, CATALOG, familyOf, hasFront, ROOM_KINDS, ROOM_SUBKINDS, subkindFromName } from './catalog.ts';
 import { compile } from './compile.ts';
 import { parseSource } from './parse.ts';
 import { effectiveRules, readRules } from './ruleLanguage.ts';
@@ -55,14 +55,14 @@ describe('the rule language', () => {
   });
 
   it('says what is wrong with a rule, on its line', () => {
-    const { problems } = read('rules "x"\n  sofaa\n    - against wall\n  space kind bedroom\n    - error\n  space kind bath\n    - have dragon error\n  kitchen\n    - open-in room error\n  furniture kind fridge\n    - against wall\n  space kind lounge\n    - open-in shared ok\n  space "Den"\n    - open-in shared ok\n');
+    const { problems } = read('rules "x"\n  sofaa\n    - against wall\n  space kind bedroom\n    - error\n  space kind bath\n    - have dragon error\n  kitchen\n    - open-in room error\n  furniture kind fridge\n    - against wall\n  space kind attic\n    - open-in shared ok\n  space "Den"\n    - open-in shared ok\n');
     expect(problems.map(problem => `${problem.line + 1}: ${problem.message}`)).toEqual([
       '2: "sofaa" is not a rule subject: write space kind kitchen, space named "My living", space, furniture kind sofa, fixture kind fridge, door, entrance, window, floor or building.',
       '5: A rule needs a relation:  - open-in shared preferred',
       '7: have needs an item after it (fridge, sofa, wardrobe…): "dragon" is not one.',
       '8: "kitchen" is a space kind: write space kind kitchen.',
       '10: fridge is a fixture: fixture kind fridge.',
-      expect.stringMatching(/^12: "lounge" is not a space kind: kitchen, bath/),
+      expect.stringMatching(/^12: "attic" is not a space kind: kitchen, kitchenette/),
       '14: write space kind KIND, space named "NAME", or space alone for every space: space named "Den".',
     ]);
   });
@@ -75,7 +75,7 @@ describe('the rule language', () => {
     const sources = [...TEMPLATES.map(template => [template.name, template.source]), ...readdirSync('examples').map(name => [name, readFileSync(`examples/${name}`, 'utf8')])];
     const problems = sources.flatMap(([name, source]) => read(source ?? '').problems.map(problem => `${name} ${problem.line + 1}: ${problem.message}`));
     expect(problems).toEqual([]);
-    expect(compile(readFileSync('examples/30-rules.pac', 'utf8')).preferences).toMatchObject({ met: 10, total: 11 });
+    expect(compile(readFileSync('examples/30-rules.pac', 'utf8')).preferences).toMatchObject({ met: 11, total: 12 });
   });
 
   it('a plan picks sets, overrides a built-in rule by writing it again, and turns one off', () => {
@@ -171,6 +171,70 @@ space "Bed 2" 10ft fill
   it('an unknown set or relation is an error on its line', () => {
     const errors = compile(plan('space "A" fill fill', 'rules luxury\nrules "x"\n  space\n    - floats-over pool\n')).diagnostics.filter(each => each.severity === 'error').map(each => `${each.line + 1}: ${each.message.slice(0, 40)}`);
     expect(errors).toEqual(['4: No rule set named luxury: pick residenti', '7: "floats-over" is not a relation yet: ope']);
+  });
+});
+
+describe('narrower space kinds', () => {
+  // A hall, a bedroom with a door off it, and a powder room that opens into the bedroom.
+  const house = (rules: string): string => plan('space "Hall" 10ft fill\n  door s 3ft entrance\nspace "Bed" 10ft fill\n  door w 3ft at 2ft\nspace "Powder" 10ft fill\n  door w 3ft at 2ft', rules);
+
+  it('reads a narrower kind from the name, and keeps its family for the catalog', () => {
+    expect(['Powder room', 'Guest WC', 'Family lounge', 'Study', 'Main foyer', 'Master bath'].map(subkindFromName)).toEqual(['toilet', 'toilet', 'lounge', 'study', 'foyer', 'bath']);
+    expect(familyOf('toilet')).toBe('bath');
+    for (const kind of ROOM_SUBKINDS) expect(ROOM_KINDS).toContain(familyOf(kind));
+    // A bed belongs in a bedroom, so a nursery takes it and a lounge does not.
+    const misplaced = (kind: string): string[] => compile(plan(`space "Snug" 12ft 12ft\n  . kind ${kind}\n  door s 3ft entrance\n  furniture\n    bed against w`)).diagnostics.filter(each => /Bed/.test(each.message)).map(each => each.message);
+    expect(misplaced('nursery')).toEqual([]);
+    expect(misplaced('lounge')).toEqual(['Bed usually goes in a bedroom or an office; "Snug" is a lounge. Move it, or set  kind bedroom  on the room if that is what it is.']);
+  });
+
+  it('a rule about a family covers its narrower kinds, and one about a narrower kind does not cover the family', () => {
+    expect(coded(house('rules "x"\n  space kind bath\n    - open-in bedroom error\n'), 'bath-open-in-bedroom').length).toBe(1);
+    expect(coded(house('rules "x"\n  space kind toilet\n    - open-in bedroom error\n'), 'toilet-open-in-bedroom').length).toBe(1);
+    const bath = house('rules "x"\n  space kind toilet\n    - open-in bedroom error\n').replace('space "Powder"', 'space "Bath"');
+    expect(coded(bath, 'toilet-open-in-bedroom')).toEqual([]);
+  });
+
+  it('a relation word may be a narrower kind', () => {
+    expect(coded(house('rules "x"\n  space kind bedroom\n    - has-inside toilet error\n  space kind bedroom\n    - next-to toilet error\n'), 'bedroom-next-to-toilet').length).toBe(1);
+  });
+
+  it('a narrower kind wins over its family, and a name over both', () => {
+    const rules = 'rules "x"\n  space kind bath\n    - open-in bedroom error\n  space kind toilet\n    - open-in bedroom ok\n';
+    expect(coded(house(rules), 'bath-open-in-bedroom')).toEqual([]);
+    const named = `${rules}  space named "Powder"\n    - open-in bedroom error "named"\n`;
+    expect(coded(house(named), 'space-named-powder-open-in-bedroom').length).toBe(1);
+  });
+
+  it('the only kind words that are also items are known: toilet and plant', () => {
+    const items = new Set(CATALOG.map(entry => entry.keyword));
+    expect(ROOM_SUBKINDS.filter(kind => items.has(kind))).toEqual(['toilet', 'plant']);
+  });
+});
+
+describe('finishes', () => {
+  const bath = (finish: string, rules: string): string => plan(`space "Hall" 10ft fill\n  door s 3ft entrance\nspace "Bath" 10ft fill\n${finish}  door w 3ft at 2ft`, rules);
+  const mine = 'rules "mine"\n  space kind bath\n    finish\n      - floor carpet wood error "No carpet or wood in a bath"\n      - walls waterproof preferred\n';
+
+  it('a finish rule reads the floor, its flooring zones, the walls and the ceiling a space writes', () => {
+    expect(coded(bath('  finish carpet\n', mine), 'bath-finish-floor-carpet-wood')).toEqual(['error 5: No carpet or wood in a bath (The finish of "Bath": floor carpet).']);
+    expect(coded(bath('  finish tile\n    flooring wood 4ft 4ft\n', mine), 'bath-finish-floor-carpet-wood').length).toBe(1);
+    expect(coded(bath('  finish tile\n', mine), 'bath-finish-floor-carpet-wood')).toEqual([]);
+    expect(compile(bath('  finish tile\n    wall all tile\n', mine)).preferences).toMatchObject({ met: 2, total: 2 });
+  });
+
+  it('a finish not written is none: it is never a material, and misses waterproof', () => {
+    expect(coded(bath('', mine), 'bath-finish-floor-carpet-wood')).toEqual([]);
+    const missed = compile(bath('', mine)).preferences?.missed.filter(each => each.code.includes('finish')).map(each => each.message);
+    expect(missed).toContain('The finish of "Bath" has a floor of a waterproof material: no floor finish written.');
+  });
+
+  it('says where a finish rule goes and what it takes', () => {
+    const errors = (rules: string): string[] => compile(bath('', rules)).diagnostics.filter(each => each.severity === 'error').map(each => each.message);
+    expect(errors('rules "x"\n  finish\n    - floor tile\n')).toEqual(['finish goes under a space: space kind bath, then finish, then its rules.']);
+    expect(errors('rules "x"\n  space\n    - floor tile\n')[0]).toMatch(/^floor is about a finish: write it under {2}finish {2}in a space/);
+    expect(errors('rules "x"\n  space\n    finish\n      - ceiling carpet\n')[0]).toMatch(/^ceiling: "carpet" is not a ceiling material/);
+    expect(errors('rules "x"\n  space\n    finish\n      - has sofa\n')).toEqual(['a finish takes floor, walls or ceiling:  - floor tile stone preferred']);
   });
 });
 

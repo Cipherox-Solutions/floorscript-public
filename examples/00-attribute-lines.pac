@@ -30,5 +30,6 @@ plot 70ft 84ft
         . name "Bath"
         . kind bath
         . width 8ft
+        finish tile
       space "Kitchen" fill fill
         . kind kitchen

@@ -10,6 +10,7 @@ plot 60ft 50ft
     block 50% 16ft flow down
       space "Bed" 100% 60%
       space "Bath" 100% fill
+        finish tile
     block "Kitchen wing" 20ft 14ft at 0ft 16ft from nw flow across
       space "Kitchen" 12ft fill
       space "Pantry" fill fill

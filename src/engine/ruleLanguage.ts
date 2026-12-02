@@ -3,7 +3,7 @@
  * is (error, a warning, preferred, ok). Parsed from the same lines as a plan; what the words mean is
  * `ruleCheck.ts`. The plan's own `rules` blocks override the built-in sets (`ruleSets.ts`) rule by rule.
  */
-import { CATALOG, ROOM_KINDS, type ItemLayer } from './catalog.ts';
+import { CATALOG, ROOM_SUBKINDS, type ItemLayer } from './catalog.ts';
 import { parseSource, type Statement, type Token } from './parse.ts';
 
 export type RuleLevel = 'error' | 'warn' | 'preferred' | 'ok' | 'off';
@@ -33,16 +33,16 @@ export interface Condition {
 export const MISSPELT_LEVELS: Readonly<Record<string, RuleLevel>> = { prefered: 'preferred', preffered: 'preferred', prefer: 'preferred', warning: 'warn', err: 'error', allowed: 'ok', disabled: 'off' };
 
 /** The relations' names; what each measures is `ruleCheck.ts`, which checks this list against its own. */
-export const RELATION_WORDS: readonly string[] = ['open-in', 'rises-to', 'next-to', 'against', 'faces', 'blocked', 'swing-into', 'has', 'floors', 'smaller', 'narrower'];
+export const RELATION_WORDS: readonly string[] = ['open-in', 'rises-to', 'next-to', 'against', 'faces', 'blocked', 'swing-into', 'has', 'floors', 'smaller', 'floor', 'walls', 'ceiling', 'narrower'];
 
 /** Kinds a `space kind` subject names: the room kinds, a balcony, and a stair or ramp (a subject of its own). */
-export const SPACE_SUBJECT_KINDS: readonly string[] = [...ROOM_KINDS.filter(kind => kind !== 'other'), 'balcony', 'stair', 'ramp'];
+export const SPACE_SUBJECT_KINDS: readonly string[] = [...ROOM_SUBKINDS.filter(kind => kind !== 'other'), 'balcony', 'stair', 'ramp'];
 /** The item layers each item subject covers. */
 export const ITEM_SUBJECT_LAYERS: Readonly<Record<'furniture' | 'fixture', readonly ItemLayer[]>> = { furniture: ['furniture'], fixture: ['fixtures', 'electrical'] };
 /** Words that start a subject line. */
 export const SUBJECT_KEYWORDS = ['space', 'furniture', 'fixture', 'door', 'entrance', 'window', 'floor', 'building'] as const;
 /** Subjects that may sit under a space subject, about those elements of the space. */
-const PART_KEYWORDS = new Set(['furniture', 'fixture', 'door', 'entrance', 'window']);
+const PART_KEYWORDS = new Set(['furniture', 'fixture', 'door', 'entrance', 'window', 'finish']);
 
 /** Which spaces: by kind (null: every room and balcony) or by the name the plan gives one. */
 export interface SpaceMatch { readonly kinds: readonly string[] | null; readonly name: string | null }
@@ -51,13 +51,13 @@ export interface ItemMatch { readonly layers: readonly ItemLayer[]; readonly key
 
 /**
  * What a rule is about: `space kind kitchen`, `space named "My living"`, `furniture kind sofa`, `fixture kind fridge`,
- * `door`, `entrance`, `window`, `floor`, `building`. An item, door or window subject written under a space subject
+ * `door`, `entrance`, `window`, `floor`, `building`. An item, door, window or `finish` subject written under a space subject
  * (or `- have ITEM …`) is about those in that space (`inside`).
  */
 export interface Subject {
   /** Names the subject in a rule's id: `kitchen`, `bedroom-bath`, `space-named-my-living`, `sofa`, `bath-door`. */
   readonly word: string;
-  readonly type: 'room' | 'item' | 'door' | 'window' | 'stair' | 'floor' | 'building';
+  readonly type: 'room' | 'item' | 'door' | 'window' | 'finish' | 'stair' | 'floor' | 'building';
   readonly space: SpaceMatch | null;
   readonly item: ItemMatch | null;
   readonly inside: SpaceMatch | null;
@@ -118,6 +118,10 @@ export function readSubject(keyword: string, args: readonly string[], name: stri
     }
     if (how !== undefined || name !== null) return `write ${keyword} kind KIND, ${keyword} named "NAME", or ${keyword} alone for every one.`;
     return { ...plain, word: keyword, type: 'item', item: { layers, keywords: null, name: null } };
+  }
+  if (keyword === 'finish') {
+    if (args.length || name !== null) return 'finish takes nothing after it; its rules go under it:  - floor tile stone preferred';
+    return { ...plain, word: 'finish', type: 'finish' };
   }
   if (keyword === 'door' || keyword === 'entrance' || keyword === 'window' || keyword === 'floor' || keyword === 'building') {
     if (args.length || name !== null) return `${keyword} takes nothing after it; its rules go under it.`;
@@ -191,6 +195,7 @@ export function readRules(statements: readonly Statement[]): PlanRules {
       }
       const subject = readSubject(block.keyword, block.args.map(token => token.text.toLowerCase()), block.label);
       if (typeof subject === 'string') { problems.push({ line: block.line, message: subject }); return; }
+      if (subject.type === 'finish') { problems.push({ line: block.line, message: 'finish goes under a space: space kind bath, then finish, then its rules.' }); return; }
       if (!block.children.length) problems.push({ line: block.line, message: `"${block.keyword}${block.args.length ? ` ${block.args.map(token => token.text).join(' ')}` : ''}" has no rules: list them under it, one per line:  - open-in shared preferred` });
       for (const line of block.children) {
         if (line.children.length && PART_KEYWORDS.has(line.keyword)) { readPart(line, subject, scope); continue; }

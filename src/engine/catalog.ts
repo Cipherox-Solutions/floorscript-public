@@ -2,36 +2,71 @@
 export type ItemLayer = 'furniture' | 'fixtures' | 'electrical';
 export type Mount = 'floor' | 'wall' | 'ceiling';
 
-/** What a room is for; written as `kind` or read from its name (the last word that names a kind wins: "Master bath" is a bath). */
+/** A room's family: what the catalog, adjacency and layout go by. */
 export const ROOM_KINDS = ['kitchen', 'bath', 'bedroom', 'living', 'dining', 'garage', 'laundry', 'office', 'closet', 'hall', 'store', 'retail', 'food', 'plant', 'lift', 'other'] as const;
 export type RoomKind = (typeof ROOM_KINDS)[number];
-const KIND_WORDS: Readonly<Record<string, RoomKind>> = {
-  kitchen: 'kitchen', kitchenette: 'kitchen',
-  bath: 'bath', bathroom: 'bath', wc: 'bath', toilet: 'bath', powder: 'bath', ensuite: 'bath', shower: 'bath', washroom: 'bath', restroom: 'bath', lavatory: 'bath',
-  bed: 'bedroom', bedroom: 'bedroom', master: 'bedroom', guest: 'bedroom', nursery: 'bedroom', kids: 'bedroom',
-  living: 'living', lounge: 'living', family: 'living', den: 'living', media: 'living', sitting: 'living',
-  dining: 'dining', breakfast: 'dining',
-  garage: 'garage', carport: 'garage', parking: 'garage', carpark: 'garage', park: 'garage',
-  laundry: 'laundry', utility: 'laundry',
-  study: 'office', office: 'office', library: 'office', workshop: 'office',
-  closet: 'closet', wardrobe: 'closet', walk: 'closet', dressing: 'closet',
-  hall: 'hall', hallway: 'hall', foyer: 'hall', entry: 'hall', entrance: 'hall', corridor: 'hall', gallery: 'hall', lobby: 'hall', landing: 'hall', passage: 'hall',
-  store: 'store', storage: 'store', pantry: 'store', warehouse: 'store', stock: 'store', shed: 'store',
-  shop: 'retail', retail: 'retail', boutique: 'retail', anchor: 'retail', showroom: 'retail', supermarket: 'retail', kiosk: 'retail', pharmacy: 'retail',
-  restaurant: 'food', cafe: 'food', food: 'food', eatery: 'food', bistro: 'food',
-  plant: 'plant', mechanical: 'plant', mep: 'plant', electrical: 'plant', boiler: 'plant', generator: 'plant', switchgear: 'plant',
-  lift: 'lift', elevator: 'lift',
-};
-export function roomKindFromName(label: string): RoomKind {
-  let kind: RoomKind = 'other';
-  for (const word of label.toLowerCase().split(/[^a-z]+/)) kind = KIND_WORDS[word] ?? KIND_WORDS[word.replace(/s$/, '')] ?? kind;
+
+interface KindInfo {
+  /** The family a narrower kind belongs to; a family is its own. */
+  readonly family: RoomKind;
+  readonly name: string;
+  /** Words of a space's name that read as this kind. */
+  readonly nameWords: string;
+}
+/**
+ * Every kind a space may be: the families, then narrower kinds that are each one of a family (a toilet is a bath).
+ * Written as `kind`, or read from the name (the last word that names a kind wins: "Master bath" is a bath).
+ */
+const KIND_TABLE = {
+  kitchen: { family: 'kitchen', name: 'a kitchen', nameWords: 'kitchen' },
+  kitchenette: { family: 'kitchen', name: 'a kitchenette', nameWords: 'kitchenette' },
+  bath: { family: 'bath', name: 'a bathroom', nameWords: 'bath bathroom ensuite shower washroom' },
+  toilet: { family: 'bath', name: 'a toilet', nameWords: 'toilet wc powder restroom lavatory' },
+  bedroom: { family: 'bedroom', name: 'a bedroom', nameWords: 'bed bedroom master guest kids' },
+  nursery: { family: 'bedroom', name: 'a nursery', nameWords: 'nursery' },
+  living: { family: 'living', name: 'a living room', nameWords: 'living' },
+  lounge: { family: 'living', name: 'a lounge', nameWords: 'lounge family den sitting' },
+  media: { family: 'living', name: 'a media room', nameWords: 'media cinema theater theatre' },
+  dining: { family: 'dining', name: 'a dining room', nameWords: 'dining breakfast' },
+  garage: { family: 'garage', name: 'a garage', nameWords: 'garage carport parking carpark park' },
+  laundry: { family: 'laundry', name: 'a laundry', nameWords: 'laundry' },
+  utility: { family: 'laundry', name: 'a utility room', nameWords: 'utility' },
+  office: { family: 'office', name: 'an office', nameWords: 'office workshop' },
+  study: { family: 'office', name: 'a study', nameWords: 'study library' },
+  closet: { family: 'closet', name: 'a closet', nameWords: 'closet wardrobe walk' },
+  dressing: { family: 'closet', name: 'a dressing room', nameWords: 'dressing' },
+  hall: { family: 'hall', name: 'a hall', nameWords: 'hall hallway gallery landing passage' },
+  foyer: { family: 'hall', name: 'a foyer', nameWords: 'foyer entry entrance' },
+  corridor: { family: 'hall', name: 'a corridor', nameWords: 'corridor' },
+  lobby: { family: 'hall', name: 'a lobby', nameWords: 'lobby' },
+  store: { family: 'store', name: 'a store room', nameWords: 'store storage pantry warehouse stock shed' },
+  retail: { family: 'retail', name: 'a shop', nameWords: 'shop retail boutique anchor showroom supermarket kiosk pharmacy' },
+  food: { family: 'food', name: 'a restaurant or food court', nameWords: 'restaurant cafe food eatery bistro' },
+  plant: { family: 'plant', name: 'a plant room', nameWords: 'plant mechanical mep electrical boiler generator switchgear' },
+  lift: { family: 'lift', name: 'a lift', nameWords: 'lift elevator' },
+  other: { family: 'other', name: 'a room', nameWords: '' },
+} as const satisfies Record<string, KindInfo>;
+export type RoomSubkind = keyof typeof KIND_TABLE;
+export const ROOM_SUBKINDS = Object.keys(KIND_TABLE) as readonly RoomSubkind[];
+export const isRoomSubkind = (word: string): word is RoomSubkind => Object.hasOwn(KIND_TABLE, word);
+export const familyOf = (kind: RoomSubkind): RoomKind => KIND_TABLE[kind].family;
+export const KIND_NAME: Readonly<Record<RoomSubkind, string>> = Object.fromEntries(ROOM_SUBKINDS.map(kind => [kind, KIND_TABLE[kind].name])) as Record<RoomSubkind, string>;
+/** The narrower kinds of a family, the family first. */
+export const kindsIn = (family: RoomKind): readonly RoomSubkind[] => ROOM_SUBKINDS.filter(kind => familyOf(kind) === family);
+/** A space of this kind is a WORD: the word is its kind or its family (a toilet is a bath). */
+export const kindIs = (kind: RoomSubkind, word: string): boolean => kind === word || familyOf(kind) === word;
+/** A kind in words: "a toilet, one of bath", or "a bathroom; its kinds: toilet". */
+export function kindDoc(kind: RoomSubkind): string {
+  const family = familyOf(kind), narrower = kindsIn(family).filter(each => each !== family);
+  if (family !== kind) return `${KIND_NAME[kind]}, one of ${family}: a rule about ${family} covers it`;
+  return narrower.length ? `${KIND_NAME[kind]}; also covers ${narrower.join(', ')}` : KIND_NAME[kind];
+}
+const KIND_WORDS: ReadonlyMap<string, RoomSubkind> = new Map(ROOM_SUBKINDS.flatMap(kind => KIND_TABLE[kind].nameWords.split(' ').filter(Boolean).map(word => [word, kind] as const)));
+export function subkindFromName(label: string): RoomSubkind {
+  let kind: RoomSubkind = 'other';
+  for (const word of label.toLowerCase().split(/[^a-z]+/)) kind = KIND_WORDS.get(word) ?? KIND_WORDS.get(word.replace(/s$/, '')) ?? kind;
   return kind;
 }
-export const ROOM_KIND_NAME: Readonly<Record<RoomKind, string>> = {
-  kitchen: 'a kitchen', bath: 'a bathroom', bedroom: 'a bedroom', living: 'a living room', dining: 'a dining room', garage: 'a garage',
-  laundry: 'a laundry', office: 'a study or office', closet: 'a closet', hall: 'a hall', store: 'a store room',
-  retail: 'a shop', food: 'a restaurant or food court', plant: 'a plant room', lift: 'a lift', other: 'a room',
-};
 
 /** Free floor an item wants: in front, on both sides, all round, or on at least one side (a bed). */
 export interface Clearance { readonly front?: number; readonly sides?: number; readonly around?: number; readonly beside?: number; readonly why: string }
@@ -346,6 +381,8 @@ export interface Material {
   readonly surfaces: readonly Surface[];
   readonly color: string;
   readonly pattern: MaterialPattern;
+  /** Takes standing water: fit for a wet room's floor or a shower wall. */
+  readonly waterproof?: true;
 }
 
 export const MATERIALS: readonly Material[] = [
@@ -353,15 +390,15 @@ export const MATERIALS: readonly Material[] = [
   { keyword: 'oak', name: 'Oak', surfaces: ['floor', 'wall', 'ceiling'], color: '#d6b98f', pattern: 'planks' },
   { keyword: 'walnut', name: 'Walnut', surfaces: ['floor', 'wall', 'ceiling'], color: '#7a5233', pattern: 'planks' },
   { keyword: 'laminate', name: 'Laminate', surfaces: ['floor'], color: '#cfb08a', pattern: 'planks' },
-  { keyword: 'vinyl', name: 'Vinyl', surfaces: ['floor'], color: '#c4bcae', pattern: 'planks' },
-  { keyword: 'tile', name: 'Ceramic tile', surfaces: ['floor', 'wall'], color: '#c9d0d6', pattern: 'tiles' },
-  { keyword: 'porcelain', name: 'Porcelain tile', surfaces: ['floor', 'wall'], color: '#e4e1da', pattern: 'large-tiles' },
-  { keyword: 'marble', name: 'Marble', surfaces: ['floor', 'wall'], color: '#ece8e1', pattern: 'speckle' },
-  { keyword: 'granite', name: 'Granite', surfaces: ['floor', 'wall'], color: '#8f8c89', pattern: 'speckle' },
-  { keyword: 'terrazzo', name: 'Terrazzo', surfaces: ['floor'], color: '#ddd5ca', pattern: 'speckle' },
+  { keyword: 'vinyl', name: 'Vinyl', surfaces: ['floor'], color: '#c4bcae', pattern: 'planks', waterproof: true },
+  { keyword: 'tile', name: 'Ceramic tile', surfaces: ['floor', 'wall'], color: '#c9d0d6', pattern: 'tiles', waterproof: true },
+  { keyword: 'porcelain', name: 'Porcelain tile', surfaces: ['floor', 'wall'], color: '#e4e1da', pattern: 'large-tiles', waterproof: true },
+  { keyword: 'marble', name: 'Marble', surfaces: ['floor', 'wall'], color: '#ece8e1', pattern: 'speckle', waterproof: true },
+  { keyword: 'granite', name: 'Granite', surfaces: ['floor', 'wall'], color: '#8f8c89', pattern: 'speckle', waterproof: true },
+  { keyword: 'terrazzo', name: 'Terrazzo', surfaces: ['floor'], color: '#ddd5ca', pattern: 'speckle', waterproof: true },
   { keyword: 'carpet', name: 'Carpet', surfaces: ['floor'], color: '#d8d0c2', pattern: 'plain' },
-  { keyword: 'concrete', name: 'Concrete', surfaces: ['floor', 'wall', 'ceiling', 'cladding', 'ground', 'roof'], color: '#b5b3ad', pattern: 'plain' },
-  { keyword: 'stone', name: 'Stone', surfaces: ['floor', 'wall', 'cladding', 'ground'], color: '#cfc8bb', pattern: 'large-tiles' },
+  { keyword: 'concrete', name: 'Concrete', surfaces: ['floor', 'wall', 'ceiling', 'cladding', 'ground', 'roof'], color: '#b5b3ad', pattern: 'plain', waterproof: true },
+  { keyword: 'stone', name: 'Stone', surfaces: ['floor', 'wall', 'cladding', 'ground'], color: '#cfc8bb', pattern: 'large-tiles', waterproof: true },
   { keyword: 'deck', name: 'Deck boards', surfaces: ['floor'], color: '#a98560', pattern: 'planks' },
   { keyword: 'paint', name: 'Paint', surfaces: ['wall', 'ceiling'], color: '#f3f1ed', pattern: 'plain' },
   { keyword: 'plaster', name: 'Plaster', surfaces: ['wall', 'ceiling', 'cladding'], color: '#ebe6dc', pattern: 'plain' },

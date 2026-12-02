@@ -19,7 +19,7 @@ export interface PlanJson {
     readonly width: number;
     readonly depth: number;
     /** type: room, stair or void; kind: what the room is for, as the language's  kind  (written, or read from its name). */
-    readonly spaces: readonly (PlanRect & { readonly name: string; readonly type: string; readonly kind: string; readonly line: number })[];
+    readonly spaces: readonly (PlanRect & { readonly name: string; readonly type: string; readonly kind: string; readonly subkind: string; readonly line: number })[];
     readonly openings: readonly { readonly type: string; readonly side: string | null; readonly width: number; readonly at: number; readonly line: number }[];
     readonly items: readonly (PlanRect & { readonly keyword: string; readonly name: string; readonly rotation: number; readonly line: number })[];
   }[];
@@ -44,7 +44,7 @@ export function toJson(compiled: Compiled): PlanJson {
       at: { x: round(layout.floor.at.x), y: round(layout.floor.at.y) },
       width: round(layout.floor.width),
       depth: round(layout.floor.depth),
-      spaces: layout.spaces.map(placed => ({ ...planRect(placed), name: placed.space.label, type: placed.space.kind, kind: placed.space.roomKind, line: placed.space.line + 1 })),
+      spaces: layout.spaces.map(placed => ({ ...planRect(placed), name: placed.space.label, type: placed.space.kind, kind: placed.space.roomKind, subkind: placed.space.subkind, line: placed.space.line + 1 })),
       openings: layout.openings.map(placed => ({ type: placed.opening.type, side: placed.opening.side, width: round(placed.width), at: round(placed.at), line: placed.opening.line + 1 })),
       items: layout.items.map(placed => ({ ...planRect(placed.rect), keyword: placed.item.entry.keyword, name: placed.item.label, rotation: placed.rotation, line: placed.item.line + 1 })),
     })),

@@ -67,7 +67,7 @@ plot 70ft 104ft
       space "Family room" 16ft 16ft
         . at 0ft 0ft
         . use "Bedroom"
-        . kind living
+        . kind lounge
         window w 6ft frame black
         door n 6ft at 6.5ft style french material glass   // onto the patio
         furniture
@@ -119,7 +119,7 @@ plot 70ft 104ft
           shower fill against n
       space "Powder" 8ft 7ft
         . at 24ft 21ft
-        . kind bath
+        . kind toilet
         finish porcelain
         door s 2ft6in at 2.5ft
         fixtures
@@ -387,7 +387,7 @@ plot 60ft 84ft
           chandelier
       space "Foyer" 8ft 16ft
         . at 22ft 16ft
-        . kind hall
+        . kind foyer
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -450,7 +450,7 @@ plot 60ft 84ft
           shower fill against w
       space "Powder" 8ft 9ft
         . at 22ft 7ft
-        . kind bath
+        . kind toilet
         . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 3ft9in at 6in
@@ -492,7 +492,7 @@ plot 60ft 84ft
           light
       space "Lounge" 16ft 16ft
         . at 14ft 16ft
-        . kind living
+        . kind lounge
         finish oak
         open n 6ft3in at 6in
         door s 8ft at 1ft style sliding material glass
@@ -677,7 +677,7 @@ plot 64ft 70ft
           plant style palm at 9ft 9ft
           chair style lounge at 2ft 6ft
       space "Powder" 12% fill
-        . kind bath
+        . kind toilet
         . use "Bath"
         door w 2ft6in at 6ft            // off the court
       space "Study" fill fill
@@ -702,7 +702,7 @@ plot 64ft 70ft
         electrical
           ceilingfan
       space "Foyer" 20% fill
-        . kind hall
+        . kind foyer
         finish stone
         open e 12ft at 6in
         door s 5ft style double entrance surround stone
@@ -778,7 +778,7 @@ plot 40ft 30ft
         shower 3ft 3ft against ne
     space "Powder" 4ft 7ft
       . at 13ft 9ft
-      . kind bath
+      . kind toilet
       . use "Bath"
       door s 2ft6in at 0.5ft
     space "Laundry" 3ft 7ft
@@ -834,7 +834,7 @@ plot 40ft 30ft
         chandelier
     space "Foyer" 10ft 14ft
       . at 13ft 16ft
-      . kind hall
+      . kind foyer
       finish marble
       open e 12ft at 6in
       door s 3ft6in entrance style double
@@ -926,7 +926,7 @@ plot 60ft 84ft
           light
       space "Foyer" 8ft 16ft
         . at 22ft 16ft
-        . kind hall
+        . kind foyer
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -977,7 +977,7 @@ plot 60ft 84ft
           shower fill against w
       space "Powder" 8ft 9ft
         . at 22ft 7ft
-        . kind bath
+        . kind toilet
         . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 3ft9in at 6in
@@ -1014,7 +1014,7 @@ plot 60ft 84ft
           light
       space "Lounge" 16ft 16ft
         . at 14ft 16ft
-        . kind living
+        . kind lounge
         finish oak
         open n 6ft3in at 6in
         door s 8ft at 1ft style sliding material glass
@@ -1171,7 +1171,7 @@ plot 70ft 90ft
           light
       space "Foyer" 8ft 16ft
         . at 26ft 20ft
-        . kind hall
+        . kind foyer
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -1200,7 +1200,7 @@ plot 70ft 90ft
           light
       space "Family room" 16ft 10ft
         . at 0ft 0ft
-        . kind living
+        . kind lounge
         finish oak
         door n 6ft at 5ft style french material glass
         open s 14ft3in at 6in
@@ -1241,7 +1241,7 @@ plot 70ft 90ft
           shower fill against n
       space "Powder" 10ft 8ft
         . at 24ft 12ft
-        . kind bath
+        . kind toilet
         . use "Ensuite"
         door s 2ft6in at 3ft
         glass n 5ft9in at 6in
@@ -1285,7 +1285,7 @@ plot 70ft 90ft
           light
       space "Lounge" 18ft 16ft
         . at 16ft 20ft
-        . kind living
+        . kind lounge
         finish oak
         open n 6ft3in at 6in
         door s 8ft at 1ft style sliding material glass
@@ -1471,7 +1471,7 @@ plot 70ft 92ft
           light
       space "Foyer" 8ft 16ft
         . at 26ft 20ft
-        . kind hall
+        . kind foyer
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -1551,7 +1551,7 @@ plot 70ft 92ft
           shower fill against n
       space "Powder" 8ft 8ft
         . at 26ft 12ft
-        . kind bath
+        . kind toilet
         . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 3ft9in at 6in
@@ -1764,7 +1764,7 @@ plot 60ft 96ft
           light
       space "Foyer" 8ft 16ft
         . at 22ft 16ft
-        . kind hall
+        . kind foyer
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -1815,7 +1815,7 @@ plot 60ft 96ft
           shower fill against w
       space "Powder" 8ft 9ft
         . at 22ft 7ft
-        . kind bath
+        . kind toilet
         . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 3ft9in at 6in
@@ -1887,7 +1887,7 @@ plot 60ft 96ft
           light
       space "Lounge" 16ft 16ft
         . at 14ft 16ft
-        . kind living
+        . kind lounge
         finish oak
         open n 6ft3in at 6in
         furniture
@@ -2057,7 +2057,7 @@ plot 76ft 96ft
           light
       space "Foyer" 8ft 16ft
         . at 28ft 18ft
-        . kind hall
+        . kind foyer
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -2096,7 +2096,7 @@ plot 76ft 96ft
           light
       space "Family room" 18ft 8ft
         . at 0ft 0ft
-        . kind living
+        . kind lounge
         finish oak
         door n 6ft at 6ft style french material glass
         open s 16ft3in at 6in
@@ -2128,7 +2128,7 @@ plot 76ft 96ft
           shower fill against n
       space "Powder" 10ft 8ft
         . at 26ft 10ft
-        . kind bath
+        . kind toilet
         . use "Ensuite"
         door s 2ft6in at 3ft
         glass n 5ft9in at 6in
@@ -2346,7 +2346,7 @@ plot 28ft 84ft
           light
       space "Foyer" 8ft 16ft
         . at 14ft 32ft
-        . kind hall
+        . kind foyer
         finish stone
         open w 14ft3in at 6in
         door s 4ft at 1ft7in entrance style pivot material walnut canopy 3ft
@@ -2379,7 +2379,7 @@ plot 28ft 84ft
           light
       space "Powder" 8ft 8ft
         . at 6ft 0ft
-        . kind bath
+        . kind toilet
         . use "Ensuite"
         door w 2ft6in at 4ft            // off the wash court, not the kitchen
         window n 3ft sill 4ft height 2ft6in frame black
@@ -2593,7 +2593,7 @@ plot 66ft 84ft
           light
       space "Foyer" 8ft 12ft
         . at 22ft 18ft
-        . kind hall
+        . kind foyer
         finish stone
         open w 10ft3in at 6in
         open e 10ft3in at 6in
@@ -2655,7 +2655,7 @@ plot 66ft 84ft
           shower fill against n
       space "Powder" 8ft 8ft
         . at 22ft 10ft
-        . kind bath
+        . kind toilet
         . use "Ensuite"
         door s 2ft6in at 1ft
         fixtures
@@ -2718,7 +2718,7 @@ plot 66ft 84ft
           shower fill against e
       space "Lounge" 10ft 20ft
         . at 22ft 10ft
-        . kind living
+        . kind lounge
         finish oak
         open w 17ft3in at 1ft6in
         door s 6ft at 1ft style sliding material glass
@@ -2958,7 +2958,7 @@ plot 60ft 84ft
           light
       space "Foyer" 8ft 16ft
         . at 22ft 16ft
-        . kind hall
+        . kind foyer
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -3009,7 +3009,7 @@ plot 60ft 84ft
           shower fill against w
       space "Powder" 8ft 9ft
         . at 22ft 7ft
-        . kind bath
+        . kind toilet
         . use "Ensuite"
         door s 2ft6in at 1ft
         glass n 3ft9in at 6in
@@ -3046,7 +3046,7 @@ plot 60ft 84ft
           light
       space "Lounge" 16ft 16ft
         . at 14ft 16ft
-        . kind living
+        . kind lounge
         finish oak
         open n 6ft3in at 6in
         door s 8ft at 1ft style sliding material glass
@@ -3750,7 +3750,7 @@ plot 124ft 100ft
       . height 10ft
       space "Corridor" 104ft 8ft
         . at 0ft 28ft
-        . kind hall
+        . kind corridor
       stair "Stair" 12ft 18ft
         . at 46ft 0ft
         . type u
@@ -3930,7 +3930,7 @@ plot 124ft 100ft
           desk against w align start gap 2ft
       space "Lobby" 46ft 28ft
         . at 0ft 36ft
-        . kind hall
+        . kind lobby
         open n
         door s 6ft at 14ft style glass entrance
         window s 12ft at 4ft
@@ -3939,7 +3939,7 @@ plot 124ft 100ft
       . height 10ft
       space "Corridor" 104ft 8ft
         . at 0ft 28ft
-        . kind hall
+        . kind corridor
       stair "Stair" 12ft 18ft
         . at 46ft 0ft
         . type u
@@ -4231,6 +4231,7 @@ plot 120ft 110ft
         electrical
           light
       space "WC" fill fill
+        finish tile
         door w 2ft6in at 1ft
         fixtures
           toilet against e
@@ -4269,7 +4270,7 @@ plot 120ft 110ft
           light
       space "Foyer" 8ft 16ft
         . at 26ft 20ft
-        . kind hall
+        . kind foyer
         finish stone
         open w 14ft3in at 6in
         open e 14ft3in at 6in
@@ -4298,7 +4299,7 @@ plot 120ft 110ft
           light
       space "Family room" 16ft 10ft
         . at 0ft 0ft
-        . kind living
+        . kind lounge
         finish oak
         door n 6ft at 5ft style french material glass
         open s 14ft3in at 6in
@@ -4339,7 +4340,7 @@ plot 120ft 110ft
           shower fill against n
       space "Powder" 10ft 8ft
         . at 24ft 12ft
-        . kind bath
+        . kind toilet
         . use "Ensuite"
         door s 2ft6in at 3ft
         glass n 5ft9in at 6in
@@ -4374,7 +4375,7 @@ plot 120ft 110ft
           light
       space "Lounge" 18ft 16ft
         . at 16ft 20ft
-        . kind living
+        . kind lounge
         finish oak
         open n 6ft3in at 6in
         door s 8ft at 1ft style sliding material glass
@@ -4812,7 +4813,7 @@ plot 210ft 170ft
         open s
       space "Toilets" 16ft 40ft
         . at 79ft 30ft
-        . kind bath
+        . kind toilet
         door w 3ft at 30ft
         fixtures
           toilet against e align start gap 1ft count 4
@@ -4877,7 +4878,7 @@ plot 210ft 170ft
         open s
       space "Toilets" 16ft 40ft
         . at 79ft 30ft
-        . kind bath
+        . kind toilet
         door w 3ft at 30ft
         fixtures
           toilet against e align start gap 1ft count 4
@@ -5006,7 +5007,7 @@ plot 230ft 140ft
         door s 3ft
       space "Toilets" 16ft 64ft
         . at 164ft 12ft
-        . kind bath
+        . kind toilet
         door w 4ft at 30ft
         fixtures
           toilet against e align start gap 1ft count 6
@@ -5129,7 +5130,7 @@ plot 180ft 120ft
         . type u
       space "Lobby" 10ft 24ft
         . at 140ft 22ft
-        . kind hall
+        . kind lobby
         open n
         open s
         door e 3ft entrance
@@ -5166,7 +5167,7 @@ plot 180ft 120ft
         . type u
       space "Lobby" 10ft 34ft
         . at 140ft 12ft
-        . kind hall
+        . kind lobby
         open s
       space "Store" 20ft 26ft
         . at 130ft 46ft
@@ -5192,7 +5193,7 @@ plot 180ft 120ft
         door w 4ft
       space "Lobby" 10ft 34ft
         . at 140ft 12ft
-        . kind hall
+        . kind lobby
         open w
       space "Plant room" 20ft 26ft
         . at 130ft 46ft
@@ -5273,7 +5274,7 @@ plot 220ft 200ft
         door s 3ft
       space "WC" 12ft 18ft
         . at 148ft 0ft
-        . kind bath
+        . kind toilet
         door s 3ft
         fixtures
           toilet against n align start gap 1ft count 2

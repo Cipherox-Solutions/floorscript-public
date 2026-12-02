@@ -1,4 +1,4 @@
-import { belongsIn, CATALOG_BY_KEYWORD, PAINT_COLORS, ROOM_KIND_NAME, ROOM_KINDS, SITE_FEATURES, roomKindFromName, type CatalogEntry, type RoomKind, type SiteFeature, type Clearance, FRONTS, ITEM_HOSTS, type Front } from './catalog.ts';
+import { belongsIn, CATALOG_BY_KEYWORD, PAINT_COLORS, KIND_NAME, SITE_FEATURES, familyOf, isRoomSubkind, subkindFromName, type CatalogEntry, type RoomKind, type RoomSubkind, type SiteFeature, type Clearance, FRONTS, ITEM_HOSTS, type Front } from './catalog.ts';
 import type { Statement, Token } from './parse.ts';
 import { facing, insetPolygon } from './geometry.ts';
 import { pitchOf } from './roof.ts';
@@ -244,8 +244,9 @@ export interface Space {
   readonly covered: boolean;
   readonly posts: 'square' | 'round' | 'classical' | null;
   readonly ceiling: { readonly material: Finish; readonly height: number | null; readonly color: string | null } | null;
-  /** What the room is for: written as kind, or read from its name. */
+  /** What the room is for, written as kind or read from its name: its family (what the catalog and adjacency go by), and its `subkind`, which may be narrower (a toilet is a bath). */
   readonly roomKind: RoomKind;
+  readonly subkind: RoomSubkind;
   readonly steps: number | null;
   readonly up: Side | null;
   readonly stairType: StairType;
@@ -1170,10 +1171,10 @@ function accessFrom(read: ReadStatement, context: BuildContext): Access | null {
 }
 
 /** What a space line's room is for: its `kind`, written on the line or under it, else read from its name. */
-export function roomKindOf(statement: Statement): RoomKind {
+export function subkindOf(statement: Statement): RoomSubkind {
   const words = statement.args.map(token => token.text.toLowerCase()), at = words.indexOf('kind');
   const written = at >= 0 ? words[at + 1] : statement.children.find(child => child.keyword === 'kind')?.args[0]?.text.toLowerCase();
-  return written && (ROOM_KINDS as readonly string[]).includes(written) ? written as RoomKind : roomKindFromName(statement.label ?? '');
+  return written && isRoomSubkind(written) ? written : subkindFromName(statement.label ?? '');
 }
 
 function buildSpace(statement: Statement, spec: KeywordSpec, context: BuildContext): Space {
@@ -1311,14 +1312,14 @@ function buildSpace(statement: Statement, spec: KeywordSpec, context: BuildConte
     }
   }
   const kindText = read.props.get('kind')?.values[0]?.text.toLowerCase();
-  const roomKind: RoomKind = kindText && (ROOM_KINDS as readonly string[]).includes(kindText) ? kindText as RoomKind : roomKindFromName(label);
+  const subkind = kindText && isRoomSubkind(kindText) ? kindText : subkindFromName(label), roomKind = familyOf(subkind);
   for (const item of items) {
     const rooms = item.entry.rooms;
     if (!rooms || belongsIn(item.entry, roomKind)) continue;
-    const where = rooms.map(room => ROOM_KIND_NAME[room]).join(', ').replace(/, ([^,]*)$/, ' or $1');
+    const where = rooms.map(room => KIND_NAME[room]).join(', ').replace(/, ([^,]*)$/, ' or $1');
     const message = item.entry.strict
       ? `A ${item.entry.name.toLowerCase()} goes in ${where}${item.entry.keyword === 'car' ? ', or on a driveway, parking, porch or patio' : ''}, not in "${label}". Move it, or give the room  kind ${rooms[0]}.`
-      : `${item.entry.name} usually goes in ${where}; "${label}" is ${ROOM_KIND_NAME[roomKind]}. Move it, or set  kind ${rooms[0]}  on the room if that is what it is.`;
+      : `${item.entry.name} usually goes in ${where}; "${label}" is ${KIND_NAME[subkind]}. Move it, or set  kind ${rooms[0]}  on the room if that is what it is.`;
     context.diagnostics.push({ severity: item.entry.strict ? 'error' : 'warn', line: item.line, message });
   }
   const outsideUse = read.props.get('outside');
@@ -1335,7 +1336,7 @@ function buildSpace(statement: Statement, spec: KeywordSpec, context: BuildConte
   const rises = doubleUse ? Math.max(1, parseInt(doubleText ?? '1', 10) || 1) : openTop ? 1 : 0;
   if (ledges.length && !rises && kind !== 'void') context.warn(statement.line, 'A ledge is the floor above reaching into a double-height room; add  double  (or  open top) to it.');
   if ((read.props.has('covered') || postsText) && kind !== 'balcony') context.warn(statement.line, 'covered and posts are for a balcony or porch.');
-  return { type: 'space', at: pinnedFrom(read, context), outside, kind, statement, facades, solidWalls, raise, floorLevel, rises, openTop, ledges, halfWalls, under, below, roof: ownRoof, stairOptions, top: topText === 'grill' || topText === 'glass' || topText === 'none' ? topText : null, openRisers: read.props.get('risers')?.values[0]?.text.toLowerCase() === 'open', stairRail, stairMaterial, covered: read.props.has('covered'), posts: postsText === 'round' || postsText === 'square' || postsText === 'classical' ? postsText : null, line: statement.line, label, width, depth, finish: finish ?? (kind === 'balcony' ? 'deck' : null), flooring, wallFinishes, ceiling, roomKind, steps: steps && steps > 1 ? steps : null, up, stairType, openings, items };
+  return { type: 'space', at: pinnedFrom(read, context), outside, kind, statement, facades, solidWalls, raise, floorLevel, rises, openTop, ledges, halfWalls, under, below, roof: ownRoof, stairOptions, top: topText === 'grill' || topText === 'glass' || topText === 'none' ? topText : null, openRisers: read.props.get('risers')?.values[0]?.text.toLowerCase() === 'open', stairRail, stairMaterial, covered: read.props.has('covered'), posts: postsText === 'round' || postsText === 'square' || postsText === 'classical' ? postsText : null, line: statement.line, label, width, depth, finish: finish ?? (kind === 'balcony' ? 'deck' : null), flooring, wallFinishes, ceiling, roomKind, subkind, steps: steps && steps > 1 ? steps : null, up, stairType, openings, items };
 }
 
 function materialFrom(token: Token | undefined, allowed: readonly string[], surface: string, line: number, context: BuildContext): Finish | null {

@@ -1,4 +1,4 @@
-import { CABINETS, CATALOG, DOOR_MATERIALS, frontsFor, PAINT_COLORS, ROOM_KINDS, WINDOW_FRAMES, madeFor, offeredIn, defaultFronts, materialsFor, type Front } from '../engine/catalog.ts';
+import { CABINETS, CATALOG, DOOR_MATERIALS, frontsFor, kindsIn, PAINT_COLORS, ROOM_KINDS, WINDOW_FRAMES, madeFor, offeredIn, defaultFronts, materialsFor, type Front } from '../engine/catalog.ts';
 import type { Compiled } from '../engine/compile.ts';
 import { insertChild, insertItem, removeBlock, setCeiling, setFloorFinish, setHalfWall, setLabel, setOption, setPositional, setWallFinish, statementAt, setAnchor, writtenValues, type EditResult } from '../engine/edits.ts';
 import { sideName, type PlacedItem, type PlacedOpening, type PlacedSpace } from '../engine/layout.ts';
@@ -56,6 +56,12 @@ function cabinetFields(placed: PlacedItem): string {
 }
 const selectField = (field: string, label: string, values: readonly string[], current: string | null, blank?: string): string =>
   `<div class="field-row"><label for="inspect-${field}">${escape(label)}</label><select id="inspect-${field}" data-field="${field}">${options(values, current, blank)}</select></div>`;
+/** The kind picker: a family with narrower kinds is a group, the family first in it. */
+const kindField = (current: string | null, blank: string): string =>
+  `<div class="field-row"><label for="inspect-kind">Kind</label><select id="inspect-kind" data-field="kind"><option value=""${current === null ? ' selected' : ''}>${escape(blank)}</option>${ROOM_KINDS.map(family => {
+    const kinds = kindsIn(family);
+    return kinds.length > 1 ? `<optgroup label="${escape(family)}">${options(kinds, current)}</optgroup>` : options(kinds, current);
+  }).join('')}</select></div>`;
 const textField = (field: string, label: string, value: string, hint = ''): string =>
   `<div class="field-row"><label for="inspect-${field}">${escape(label)}</label><input id="inspect-${field}" data-field="${field}" value="${escape(value)}" spellcheck="false" autocomplete="off"${hint ? ` placeholder="${escape(hint)}"` : ''}></div>`;
 const checkField = (field: string, label: string, checked: boolean): string =>
@@ -163,7 +169,7 @@ export class Inspector {
         title: space.label,
         body: `<p class="inspect-hint">${dim(placed.clear.width)} × ${dim(placed.clear.height)} inside · ${formatArea(placed.clear.width * placed.clear.height, units)}</p>
           ${textField('label', 'Name', space.label)}
-          ${selectField('kind', 'Kind', ROOM_KINDS, space.statement.children.some(c => c.keyword === 'kind') || /\bkind\b/.test(this.lineText(space.line)) ? space.roomKind : null, `auto (${space.roomKind})`)}
+          ${kindField(space.statement.children.some(c => c.keyword === 'kind') || /\bkind\b/.test(this.lineText(space.line)) ? space.subkind : null, `auto (${space.subkind})`)}
           ${textField('width', 'Width', sizeText(space.width), 'fill')}
           ${textField('depth', 'Depth', sizeText(space.depth), 'fill')}
           ${textField('level', 'Floor level', space.floorLevel ? `${space.floorLevel < 0 ? '-' : ''}${formatLength(Math.abs(space.floorLevel), units === 'm' ? 'm' : 'ft')}` : '', '6in up, -6in down')}

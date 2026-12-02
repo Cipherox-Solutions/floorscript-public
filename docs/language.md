@@ -101,7 +101,9 @@ Copies keep the lines they came from, so dragging a wall on any of them moves it
 
 ## Room kinds
 
-`kind kitchen | bath | bedroom | living | dining | garage | laundry | office | closet | hall | store | retail | food | plant | lift | other`, or read from the name (the last word that names a kind wins, plurals count: "Master bath" is a bath, "Toilets" a bath, "Shop 3" retail, "Food court" food, "Car park" a garage). Catalog items say where they belong: a stove outside a kitchen warns, a car outside a garage is an error, and the plan will not drag an item into a room it does not belong in.
+`kind kitchen | bath | bedroom | living | dining | garage | laundry | office | closet | hall | store | retail | food | plant | lift | other`, or read from the name (the last word that names a kind wins, plurals count: "Master bath" is a bath, "Shop 3" retail, "Food court" food, "Car park" a garage). Catalog items say where they belong: a stove outside a kitchen warns, a car outside a garage is an error, and the plan will not drag an item into a room it does not belong in.
+
+A kind may be narrower, one of those families: `toilet` (a bath: "Powder room", "WC", "Toilets"), `lounge` and `media` (living: "Family room", "Den", "Cinema"), `study` (office: "Library"), `nursery` (bedroom), `dressing` (closet), `utility` (laundry), `kitchenette` (kitchen), `foyer`, `corridor` and `lobby` (hall: "Entry"). The catalog treats it as its family (a lounge takes a sofa); a design rule about the family covers it, and a rule about the narrower kind wins over the family's.
 
 ## Buildings and construction
 
@@ -531,6 +533,10 @@ rules "this house"                # a set of your own
     - back not faces wall 2ft error "The back of the fridge shows"
   furniture kind table
     - around any 2ft error        # a side and no relation faces: around faces any 2ft
+  space kind bath
+    finish                        # its floor, walls and ceiling
+      - floor carpet wood error   # a carpet or wood floor is the fault
+      - walls waterproof preferred
   space
     door                          # the doors of every space, seen from it
       - front faces any 2ft error
@@ -541,10 +547,12 @@ rules "this house"                # a set of your own
       - has balcony preferred
 ```
 
-- **Subjects:** `space kind KIND…` (kitchen, bath, bedroom, living, dining, office, closet, hall, garage, laundry, store, retail, food, plant, lift, balcony; `stair` and `ramp` on their own), `space named "NAME"`, `space` (every space), `furniture kind ITEM…`, `fixture kind ITEM…` (fixtures, lights and outlets), `furniture|fixture named "NAME"`, `furniture`, `fixture`, `door`, `entrance`, `window`, `floor`, `building`. A space's kind is its `kind`, or read from its name when no kind is written. A name nothing in the plan has is a warning.
-- **Parts of a space:** a `door`, `entrance`, `window`, `furniture …` or `fixture …` block under a space subject is about those of that space; `- have ITEM …` is the short form for one item. A door between two spaces is checked from each.
+- **Subjects:** `space kind KIND…` (a room kind or a narrower one, `balcony`; `stair` and `ramp` on their own), `space named "NAME"`, `space` (every space), `furniture kind ITEM…`, `fixture kind ITEM…` (fixtures, lights and outlets), `furniture|fixture named "NAME"`, `furniture`, `fixture`, `door`, `entrance`, `window`, `floor`, `building`. A space's kind is its `kind`, or read from its name when no kind is written. `space kind bath` covers toilets; `space kind toilet` covers toilets only. A name nothing in the plan has is a warning.
+- **Which rule wins:** the plan's own over a built-in one, an `on` rule over one for every floor, then the narrower subject: a name, then a narrower kind (toilet), one kind (bath), several kinds, every space. An `ok` silences only rules no narrower than itself.
+- **Parts of a space:** a `door`, `entrance`, `window`, `furniture …`, `fixture …` or `finish` block under a space subject is about those of that space; `- have ITEM …` is the short form for one item. A door between two spaces is checked from each.
 - **Sides:** `front`, `back`, `left`, `right`, `sides` (left or right), `around` (any side), before `faces` or `against`; `not` goes before or after the side. An item's front is where it is used from (a fridge's door, a sofa's seat); a table, rug, pool table and the like are alike all round and take only `around`. A door's or window's front looks away from its space, its back into it: a window's front is outside.
-- **Relations:** `open-in`, `rises-to`, `next-to`, `against`, `faces`, `blocked swing`, `swing-into`, `has`, `floors over|under N`, `smaller W D`, `narrower LENGTH`. Join them with `and` / `or` (`and` first); `not` turns one round. `faces WHAT [DISTANCE]` looks out from a side (the front when none is written) up to the wall, or as far as the distance; `against WHAT` is touching it (an item's back when no side is written).
+- **Relations:** `open-in`, `rises-to`, `next-to`, `against`, `faces`, `blocked swing`, `swing-into`, `has`, `floors over|under N`, `smaller W D`, `narrower LENGTH`, and under `finish`: `floor`, `walls`, `ceiling`. Join them with `and` / `or` (`and` first); `not` turns one round. `faces WHAT [DISTANCE]` looks out from a side (the front when none is written) up to the wall, or as far as the distance; `against WHAT` is touching it (an item's back when no side is written).
+- **Finishes:** under `finish`, `- floor MATERIALS…` holds when the floor's finish or a flooring zone is one of them; `- walls …` a wall finish, `- ceiling …` the ceiling. `waterproof` stands for tile, porcelain, marble, granite, terrazzo, concrete, stone and vinyl; `any` for any finish. A finish not written is none (the drawing shows wood in its place): `- floor carpet wood error` passes it, `- floor waterproof preferred` misses it.
 - **What faces and against look for:** `any`, `wall`, `door`, `window`, `glass`, `stair`, `furniture`, `fixture`, an item, or a space (for doors and windows: what is beyond).
 - **Spaces after a relation:** a space kind, `room` (a bedroom, bath or closet), `shared` (hall, living, dining, open floor), `wet`, `open`, `outdoors`, `stair`, `balcony`, `any`.
 - A rule's id is its subject and words joined (`kitchen-open-in-room`, `fridge-front-faces-any-2ft`): it names the rule in problems, and writing the same rule again replaces it.
