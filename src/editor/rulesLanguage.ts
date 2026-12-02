@@ -3,8 +3,9 @@ import { snippetCompletion, type Completion, type CompletionContext, type Comple
 import { indentService, StreamLanguage, syntaxHighlighting, type StreamParser, type StringStream } from '@codemirror/language';
 import type { Extension } from '@codemirror/state';
 import { hoverTooltip, type Tooltip } from '@codemirror/view';
-import { CATALOG, hasFront as ITEM_FRONTS, isRoomSubkind, kindDoc, MATERIAL_BY_KEYWORD, MATERIALS, materialsFor, type Surface } from '../engine/catalog.ts';
+import { CATALOG, hasFront as ITEM_FRONTS, isRoomSubkind, kindDoc, MATERIAL_BY_KEYWORD, materialsFor, type Surface } from '../engine/catalog.ts';
 import { RULE_VOCABULARY } from '../engine/ruleCheck.ts';
+import { RULE_LEVEL_DOCS, RULE_LOOK_DOCS, RULE_RELATION_DOCS, RULE_SIDE_DOCS, RULE_SPACE_WORD_DOCS, RULE_SUBJECT_DOCS, RULE_WORD_DOCS, WATERPROOF_MATERIALS } from '../engine/ruleDocs.ts';
 import { haveSubject, ITEM_KEYWORDS, MISSPELT_LEVELS, ITEM_SUBJECT_LAYERS, readSubject, RULE_LEVELS, RULE_SCOPES, SIDE_WORDS, SPACE_SUBJECT_KINDS, SUBJECT_KEYWORDS, type Subject } from '../engine/ruleLanguage.ts';
 import { RULE_SET_TEXT } from '../engine/ruleSets.ts';
 import { codeOf, highlightStyle, indentWidth } from './language.ts';
@@ -115,20 +116,19 @@ const kindOptions = (subject: string): Completion[] => {
 };
 const SET_NAMES = Object.keys(RULE_SET_TEXT).filter(name => name !== 'core');
 const spaceOptions = (): Completion[] => [
-  ...RULE_VOCABULARY.spaces.map(word => option(word, 'enum', 'space', 1)),
+  ...RULE_VOCABULARY.spaces.map(word => option(word, 'enum', RULE_SPACE_WORD_DOCS[word] ?? 'space', 1)),
   ...SPACE_SUBJECT_KINDS.filter(isRoomSubkind).map(kind => option(kind, 'class', kindDoc(kind))),
 ];
 const itemOptions = (): Completion[] => [...ITEM_KEYWORDS].map(item => option(item, 'type', 'item'));
 
 const lookOptions = (): Completion[] => [
-  ...['any', 'wall', 'door', 'window', 'glass', 'stair', 'furniture', 'fixture'].map(word => option(word, 'enum', LOOK_DOCS[word] ?? 'faces', 1)),
+  ...Object.entries(RULE_LOOK_DOCS).map(([word, doc]) => option(word, 'enum', doc, 1)),
   ...itemOptions(), ...spaceOptions().filter(each => each.label !== 'any' && each.label !== 'stair'),
 ];
-const LOOK_DOCS: Readonly<Record<string, string>> = { any: 'anything: an item, a wall or a stair', wall: 'a wall', stair: 'a stair', furniture: 'any furniture', fixture: 'any fixture' };
-const sideOptions = (): Completion[] => SIDE_WORDS.map(side => option(side, 'property', SIDE_DOCS[side] ?? side, 1));
+const sideOptions = (): Completion[] => SIDE_WORDS.map(side => option(side, 'property', RULE_SIDE_DOCS[side], 1));
 
 const FINISH_SURFACE: Readonly<Record<string, Surface>> = { floor: 'floor', walls: 'wall', ceiling: 'ceiling' };
-const WATERPROOF = MATERIALS.filter(material => material.waterproof).map(material => material.keyword).join(', ');
+const WATERPROOF = WATERPROOF_MATERIALS.join(', ');
 
 /** What a relation takes after it. */
 function wordsFor(relation: string): Completion[] {
@@ -144,15 +144,7 @@ function wordsFor(relation: string): Completion[] {
   return spaceOptions();
 }
 
-const SIDE_DOCS: Readonly<Record<string, string>> = {
-  front: 'the side it is used from; a door or window: away from its space', back: 'the side opposite its front; a door or window: into its space',
-  left: 'its left, facing out from its front', right: 'its right, facing out from its front', sides: 'its left or right', around: 'any side',
-};
-const LEVEL_DOCS: Readonly<Record<string, string>> = {
-  error: 'this is a fault', warn: 'this is worth a warning', preferred: 'this is wanted: scored, a hint when missed',
-  ok: 'this is allowed: other rules let it be', off: 'turns this built-in rule off',
-};
-const levelOptions = (): Completion[] => RULE_LEVELS.map(level => option(level, 'keyword', LEVEL_DOCS[level] ?? level, 2));
+const levelOptions = (): Completion[] => RULE_LEVELS.map(level => option(level, 'keyword', RULE_LEVEL_DOCS[level], 2));
 
 export function ruleCompletions(context: CompletionContext): CompletionResult | null {
   const line = context.state.doc.lineAt(context.pos);
@@ -207,32 +199,6 @@ export function ruleCompletions(context: CompletionContext): CompletionResult | 
   return result([...(relation && !afterRelation.length ? wordsFor(relation) : []), ...(afterRelation.length ? [...wordsFor(relation ?? ''), option('and', 'keyword', 'both'), option('or', 'keyword', 'either'), ...levelOptions()] : [])]);
 }
 
-const RELATION_DOCS: Readonly<Record<string, string>> = {
-  'open-in': 'open-in SPACES: a door or open wall joins it to one of these (a room, a door, a stair\'s ends).',
-  'rises-to': 'rises-to SPACES: the top of a stair arrives in one of these.',
-  'next-to': 'next-to SPACES: shares at least 2ft of wall with one of these.',
-  against: '[SIDE] against WHAT: touching it on that side (an item\'s back when no side is given): wall, window, door, an item…',
-  faces: '[SIDE] faces WHAT [DISTANCE]: looking out from that side (the front when no side is given), WHAT is there, within the distance or up to the wall.',
-  blocked: 'blocked swing: an item stands where the door swings.',
-  'swing-into': 'swing-into SPACES: the door swings over one of these.',
-  has: 'has WHAT: the space, floor or building has one of these items or spaces.',
-  floors: 'floors over N | under N: the building has more or fewer floors.',
-  smaller: 'smaller WIDTH DEPTH: the room is smaller than this inside.',
-  narrower: 'narrower LENGTH: the room, door, window or stair is narrower than this.',
-  floor: 'Under finish: floor MATERIALS: the floor\'s finish or a flooring zone is one of these (waterproof, any). As a subject: each floor.',
-  walls: 'Under finish: walls MATERIALS: a wall finish is one of these (waterproof, any).',
-  ceiling: 'Under finish: ceiling MATERIALS: the ceiling is one of these (any).',
-};
-const SUBJECT_DOCS: Readonly<Record<string, string>> = {
-  space: 'space kind KIND… · space named "NAME" · space: every space. Rules under it are about those spaces; door, window, furniture or fixture blocks under it about theirs.',
-  furniture: 'furniture kind KIND… · furniture named "NAME" · furniture: every piece.', fixture: 'fixture kind KIND… · fixture named "NAME" · fixture: every fixture, light and outlet.',
-  door: 'Doors; under a space, the doors of that space, seen from it.', entrance: 'Entrance doors.', window: 'Windows and glass walls; the front looks outside.',
-  finish: 'Under a space: its floor, walls and ceiling, with  - floor MATERIALS,  - walls …,  - ceiling …. A finish not written counts as none.',
-  building: 'Each building.', kind: 'By kind: the kind the plan gives a space (or reads from its name), or a catalog item.', named: 'By the quoted name the plan gives it.',
-  not: 'The opposite of the relation after it (before or after a side).', and: 'Both hold.', or: 'Either holds.', have: 'have ITEM …: about those items in these spaces.',
-  on: 'on ground | upper | basement | top | "Floor name": only rules on those floors.', rules: 'rules SET…: the built-in sets this plan is checked by · rules "NAME": a set of your own, or overrides of a built-in one.',
-};
-
 /** What a word of a rule means, on hover. */
 const ruleHover = hoverTooltip((view, position): Tooltip | null => {
   const line = view.state.doc.lineAt(position), text = line.text;
@@ -245,7 +211,8 @@ const ruleHover = hoverTooltip((view, position): Tooltip | null => {
   const material = MATERIAL_BY_KEYWORD.get(word);
   const surfaces = material ? `${material.name}: a material for ${material.surfaces.join(', ')}${material.waterproof ? ', waterproof' : ''}.` : word === 'waterproof' ? `Any waterproof material: ${WATERPROOF}.` : undefined;
   const kind = isRoomSubkind(word) && word !== 'other' ? `A space kind: ${kindDoc(word)}.` : SPACE_SUBJECT_KINDS.includes(word) ? `A space kind: ${word}.` : undefined;
-  const body = RELATION_DOCS[word] ?? SIDE_DOCS[word] ?? (LEVEL_DOCS[word] ? `Level: ${LEVEL_DOCS[word]}.` : undefined) ?? SUBJECT_DOCS[word]
+  const side = (RULE_SIDE_DOCS as Readonly<Record<string, string>>)[word], level = (RULE_LEVEL_DOCS as Readonly<Record<string, string>>)[word];
+  const body = ([RULE_RELATION_DOCS[word], (RULE_SUBJECT_DOCS as Readonly<Record<string, string>>)[word]].filter(Boolean).join(' Or ') || undefined) ?? side ?? (level ? `Level: ${level}.` : undefined) ?? RULE_WORD_DOCS[word]
     ?? ([item, kind, surfaces].filter(Boolean).join(' Or ') || undefined);
   if (!body) return null;
   return {

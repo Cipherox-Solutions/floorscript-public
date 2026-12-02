@@ -56,12 +56,14 @@ export const kindsIn = (family: RoomKind): readonly RoomSubkind[] => ROOM_SUBKIN
 /** A space of this kind is a WORD: the word is its kind or its family (a toilet is a bath). */
 export const kindIs = (kind: RoomSubkind, word: string): boolean => kind === word || familyOf(kind) === word;
 /** A kind in words: "a toilet, one of bath", or "a bathroom; its kinds: toilet". */
+/** The words of a space's name that read as this kind. */
+export const kindNameWords = (kind: RoomSubkind): readonly string[] => KIND_TABLE[kind].nameWords.split(' ').filter(Boolean);
 export function kindDoc(kind: RoomSubkind): string {
   const family = familyOf(kind), narrower = kindsIn(family).filter(each => each !== family);
   if (family !== kind) return `${KIND_NAME[kind]}, one of ${family}: a rule about ${family} covers it`;
   return narrower.length ? `${KIND_NAME[kind]}; also covers ${narrower.join(', ')}` : KIND_NAME[kind];
 }
-const KIND_WORDS: ReadonlyMap<string, RoomSubkind> = new Map(ROOM_SUBKINDS.flatMap(kind => KIND_TABLE[kind].nameWords.split(' ').filter(Boolean).map(word => [word, kind] as const)));
+const KIND_WORDS: ReadonlyMap<string, RoomSubkind> = new Map(ROOM_SUBKINDS.flatMap(kind => kindNameWords(kind).map(word => [word, kind] as const)));
 export function subkindFromName(label: string): RoomSubkind {
   let kind: RoomSubkind = 'other';
   for (const word of label.toLowerCase().split(/[^a-z]+/)) kind = KIND_WORDS.get(word) ?? KIND_WORDS.get(word.replace(/s$/, '')) ?? kind;

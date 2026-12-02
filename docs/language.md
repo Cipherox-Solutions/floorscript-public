@@ -547,6 +547,7 @@ rules "this house"                # a set of your own
       - has balcony preferred
 ```
 
+- **A rule line:** `- [not] [SIDE] [not] RELATION WORDS [and|or …] [LEVEL] ["message"]`. The message, when written, is what a problem says.
 - **Subjects:** `space kind KIND…` (a room kind or a narrower one, `balcony`; `stair` and `ramp` on their own), `space named "NAME"`, `space` (every space), `furniture kind ITEM…`, `fixture kind ITEM…` (fixtures, lights and outlets), `furniture|fixture named "NAME"`, `furniture`, `fixture`, `door`, `entrance`, `window`, `floor`, `building`. A space's kind is its `kind`, or read from its name when no kind is written. `space kind bath` covers toilets; `space kind toilet` covers toilets only. A name nothing in the plan has is a warning.
 - **Which rule wins:** the plan's own over a built-in one, an `on` rule over one for every floor, then the narrower subject: a name, then a narrower kind (toilet), one kind (bath), several kinds, every space. An `ok` silences only rules no narrower than itself.
 - **Parts of a space:** a `door`, `entrance`, `window`, `furniture …`, `fixture …` or `finish` block under a space subject is about those of that space; `- have ITEM …` is the short form for one item. A door between two spaces is checked from each.
@@ -557,6 +558,7 @@ rules "this house"                # a set of your own
 - **Spaces after a relation:** a space kind, `room` (a bedroom, bath or closet), `shared` (hall, living, dining, open floor), `wet`, `open`, `outdoors`, `stair`, `balcony`, `any`.
 - A rule's id is its subject and words joined (`kitchen-open-in-room`, `fridge-front-faces-any-2ft`): it names the rule in problems, and writing the same rule again replaces it.
 - In the playground the rules have their own tab beside the code, with colours, suggestions (Ctrl+Space), problems on their lines and a description of each word on hover; the tab shows how many preferences the plan meets. The file keeps them at its end. The example "Design rules" uses each part; the built-in sets are listed in the Rules tab.
+- Every word, kind, material and built-in set is listed in [reference.md](reference.md), generated from what the checker reads.
 
 ## Checks (warnings unless noted)
 

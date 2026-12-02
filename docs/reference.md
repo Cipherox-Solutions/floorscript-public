@@ -2430,6 +2430,243 @@ The compiler warns when a plan breaks one; the name in brackets is the diagnosti
 - Fine: a pantry or store reached through a kitchen; a walk-in closet or en-suite bath reached through a bedroom.
 - A plan is also checked by rule sets: core always, then residential unless it picks others with `rules commercial` or `rules feng-shui`. A door must not swing over a stair (door-swing-into-stair). A stair must arrive in a space, not at a wall (stair-not-open-in-any). A private room must not be entered through another private room (bedroom-bath-closet-open-in-room). A fridge belongs in a kitchen, not a bedroom or bathroom (bedroom-bath-closet-have-fridge). Water ruins carpet and wood: give a wet room a tile or stone floor (bath-laundry-finish-floor-carpet-wood-oak-walnut-laminate). A kitchen must not open into a bedroom or bathroom (kitchen-open-in-room).
 
+## Rule language
+
+Every word a `rules` block takes. The [guide](language.md#design-rules) explains them with examples.
+
+```
+rules "NAME"
+  [on SCOPE]
+    SUBJECT
+      [PART]
+        - [not] [SIDE] [not] RELATION WORDS [and|or [not] RELATION WORDS …] [LEVEL] ["message"]
+```
+
+A rule with no level is a warning. `and` binds before `or`. A rule's id is its subject and words joined with dashes: it names the rule in problems, and writing the same rule again replaces it.
+
+### Subjects
+
+| subject | meaning |
+|---|---|
+| `space` | space kind KIND… · space named "NAME" · space: every space. Rules under it are about those spaces; door, window, furniture, fixture or finish blocks under it about theirs. |
+| `furniture` | furniture kind KIND… · furniture named "NAME" · furniture: every piece. |
+| `fixture` | fixture kind KIND… · fixture named "NAME" · fixture: every fixture, light and outlet. |
+| `door` | Doors; under a space, the doors of that space, seen from it. |
+| `entrance` | Entrance doors. |
+| `window` | Windows and glass walls; the front looks outside. |
+| `floor` | Each floor (storey) of a building. |
+| `building` | Each building. |
+| `finish` | Under a space: its floor, walls and ceiling, with  - floor MATERIALS,  - walls …,  - ceiling …. A finish not written counts as none. |
+
+| word | meaning |
+|---|---|
+| `kind` | By kind: the kind the plan gives a space (or reads from its name), or a catalog item. |
+| `named` | By the quoted name the plan gives it. |
+| `not` | The opposite of the relation after it (before or after a side). |
+| `and` | Both hold. |
+| `or` | Either holds. |
+| `have` | have ITEM …: about those items in these spaces. |
+| `on` | on ground \| upper \| basement \| top \| "Floor name": only rules on those floors. |
+| `rules` | rules SET…: the built-in sets this plan is checked by · rules "NAME": a set of your own, or overrides of a built-in one. |
+
+### Space kinds
+
+A space's kind is its `kind`, or the last word of its name that names a kind. A rule about a family covers its narrower kinds; a rule about a narrower kind wins over the family's. `space kind` also takes `balcony`, `stair` and `ramp`.
+
+| family | narrower kinds | read from names with |
+|---|---|---|
+| `kitchen` (a kitchen) | `kitchenette` | kitchen: kitchen; kitchenette: kitchenette |
+| `bath` (a bathroom) | `toilet` | bath: bath bathroom ensuite shower washroom; toilet: toilet wc powder restroom lavatory |
+| `bedroom` (a bedroom) | `nursery` | bedroom: bed bedroom master guest kids; nursery: nursery |
+| `living` (a living room) | `lounge`, `media` | living: living; lounge: lounge family den sitting; media: media cinema theater theatre |
+| `dining` (a dining room) | — | dining: dining breakfast |
+| `garage` (a garage) | — | garage: garage carport parking carpark park |
+| `laundry` (a laundry) | `utility` | laundry: laundry; utility: utility |
+| `office` (an office) | `study` | office: office workshop; study: study library |
+| `closet` (a closet) | `dressing` | closet: closet wardrobe walk; dressing: dressing |
+| `hall` (a hall) | `foyer`, `corridor`, `lobby` | hall: hall hallway gallery landing passage; foyer: foyer entry entrance; corridor: corridor; lobby: lobby |
+| `store` (a store room) | — | store: store storage pantry warehouse stock shed |
+| `retail` (a shop) | — | retail: shop retail boutique anchor showroom supermarket kiosk pharmacy |
+| `food` (a restaurant or food court) | — | food: restaurant cafe food eatery bistro |
+| `plant` (a plant room) | — | plant: plant mechanical mep electrical boiler generator switchgear |
+| `lift` (a lift) | — | lift: lift elevator |
+| `other` (a room) | — | other: — |
+
+### Which rule wins
+
+1. The plan's own rule over a built-in one.
+2. A rule under `on` over one for every floor.
+3. The narrower subject: a name, then one narrower kind (`toilet`), one kind (`bath`), several kinds, every space; the same for a part's space and for items.
+
+`ok` silences only rules no more specific than itself, so a built-in `ok` never silences a plan's rule.
+
+### Relations
+
+| relation | written | about | sides |
+|---|---|---|---|
+| `open-in` | open-in SPACES: a door or open wall joins it to one of these (a room, a door, a stair's ends). | space, door, entrance, space kind stair | — |
+| `rises-to` | rises-to SPACES: the top of a stair arrives in one of these. | space kind stair | — |
+| `next-to` | next-to SPACES: shares at least 2ft of wall with one of these. | space | — |
+| `against` | [SIDE] against WHAT: touching it on that side (an item's back, a door's or window's front, when no side is given): wall, window, door, an item… | furniture, fixture, door, entrance, window | yes |
+| `faces` | [SIDE] faces WHAT [DISTANCE]: looking out from that side (the front when no side is given), WHAT is there, within the distance or up to the wall. | furniture, fixture, door, entrance, window | yes |
+| `blocked` | blocked swing: an item stands where the door swings. | door, entrance | — |
+| `swing-into` | swing-into SPACES: the door swings over one of these. | door, entrance | — |
+| `has` | has WHAT: the space, floor or building has one of these items or spaces. | space, floor, building | — |
+| `floors` | floors over N \| under N: the building has more or fewer floors. | building | — |
+| `smaller` | smaller WIDTH DEPTH: the room is smaller than this inside. | space | — |
+| `floor` | Under finish: floor MATERIALS: the floor's finish or a flooring zone is one of these (waterproof, any). | finish | — |
+| `walls` | Under finish: walls MATERIALS: a wall finish is one of these (waterproof, any). | finish | — |
+| `ceiling` | Under finish: ceiling MATERIALS: the ceiling is one of these (any). | finish | — |
+| `narrower` | narrower LENGTH: the room, door, window or stair is narrower than this. | space, door, entrance, window, space kind stair | — |
+
+### Sides
+
+Before `faces` or `against`; `not` may come before or after the side. An item alike on every side (a table, a rug) takes only `around`; a door or window takes `front`, `back` or `around`.
+
+| side | meaning |
+|---|---|
+| `front` | the side it is used from; a door or window: away from its space |
+| `back` | the side opposite its front; a door or window: into its space |
+| `left` | its left, facing out from its front |
+| `right` | its right, facing out from its front |
+| `sides` | its left or right |
+| `around` | any side |
+
+### What faces and against look for
+
+One of these, an item keyword (`sofa`, `fridge`…), or, from a door or window, a space word; `faces` then takes one distance, last.
+
+| word | meaning |
+|---|---|
+| `any` | anything: an item, a wall or a stair |
+| `wall` | a wall |
+| `door` | a door in the wall it reaches |
+| `window` | a window in the wall it reaches |
+| `glass` | a glass wall in the wall it reaches |
+| `stair` | a stair |
+| `furniture` | any furniture |
+| `fixture` | any fixture |
+
+### Space words
+
+After `open-in`, `rises-to`, `next-to`, `swing-into` and `has`: a space kind (it covers its narrower kinds) or one of these.
+
+| word | meaning |
+|---|---|
+| `any` | any space, open floor or the outdoors: anything but a wall |
+| `room` | a private room: bedroom, bath or closet |
+| `shared` | a shared space: hall, living or dining, or open floor |
+| `wet` | a wet room: bath, kitchen or laundry |
+| `open` | open floor, where no room is drawn |
+| `outdoors` | the outdoors |
+| `stair` | a stair |
+| `balcony` | a balcony |
+
+### Finish materials
+
+Under `finish`: `floor`, `walls` or `ceiling`, then materials of that surface, `waterproof` (vinyl, tile, porcelain, marble, granite, terrazzo, concrete, stone) or `any`. The rule holds when one material written on that surface is one of them; the floor counts its finish and its flooring zones. A finish not written is none.
+
+| surface | materials |
+|---|---|
+| `floor` | `wood`, `oak`, `walnut`, `laminate`, `vinyl`, `tile`, `porcelain`, `marble`, `granite`, `terrazzo`, `carpet`, `concrete`, `stone`, `deck` |
+| `walls` | `wood`, `oak`, `walnut`, `tile`, `porcelain`, `marble`, `granite`, `concrete`, `stone`, `paint`, `plaster`, `wallpaper`, `brick`, `glass` |
+| `ceiling` | `wood`, `oak`, `walnut`, `concrete`, `paint`, `plaster`, `gypsum`, `cove` |
+
+### Levels
+
+| level | meaning |
+|---|---|
+| `error` | this is a fault |
+| `warn` | this is worth a warning |
+| `preferred` | this is wanted: scored, a hint when missed |
+| `ok` | this is allowed: other rules let it be |
+| `off` | turns this built-in rule off |
+
+A misspelt level is refused with the word to write: `prefered` → `preferred`, `preffered` → `preferred`, `prefer` → `preferred`, `warning` → `warn`, `err` → `error`, `allowed` → `ok`, `disabled` → `off`.
+
+### Floor scopes
+
+| `on` | floors |
+|---|---|
+| `ground` | the ground floor (level 0) |
+| `upper` | every floor above the ground |
+| `basement` | every floor below the ground |
+| `top` | the highest floor of each building |
+| `"NAME"` | the floor with that name |
+
+### Built-in sets
+
+`core` checks every plan; `residential` checks it unless the plan picks others (`rules commercial feng-shui`).
+
+#### core
+
+```
+rules "core"
+  door
+    - swing-into stair error "A door must not swing over a stair"
+  space kind stair
+    - not open-in any error "A stair must arrive in a space, not at a wall"
+```
+
+#### residential
+
+```
+rules "residential"
+  space kind bedroom bath closet
+    - open-in room error "A private room must not be entered through another private room"
+    - have fridge error "A fridge belongs in a kitchen, not a bedroom or bathroom"
+  space kind bath
+    - open-in bedroom closet bath ok
+  space kind closet
+    - open-in bedroom bath ok
+  space kind bath laundry
+    finish
+      - floor carpet wood oak walnut laminate "Water ruins carpet and wood: give a wet room a tile or stone floor"
+      - floor waterproof preferred
+  space kind bedroom
+    - open-in shared preferred
+    - next-to bath preferred
+    - have wardrobe against wall preferred
+  space kind office
+    - open-in shared preferred
+  space kind kitchen
+    - open-in room error "A kitchen must not open into a bedroom or bathroom"
+  furniture kind bed
+    - against wall preferred
+  space kind living
+    - have sofa faces tv preferred
+  space kind stair
+    - rises-to shared preferred
+```
+
+#### commercial
+
+```
+rules "commercial"
+  space kind bath
+    - open-in food error "A toilet must not open straight into a dining or food area"
+  space kind stair
+    - narrower 3ft6in error "A stair in a public building is at least 3ft 6in wide"
+  entrance
+    - narrower 3ft "A public entrance door is at least 3ft wide"
+```
+
+#### feng-shui
+
+```
+rules "feng-shui"
+  furniture kind bed
+    - not faces door preferred
+    - not against window preferred
+  furniture kind desk
+    - faces door preferred
+  furniture kind sofa
+    - against wall preferred
+  entrance
+    - not swing-into stair preferred
+```
+
+
 ## Catalog sizes
 
 | item | layer | default size (ft) | presets |

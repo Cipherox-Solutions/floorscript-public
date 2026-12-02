@@ -38,9 +38,9 @@ interface Relation {
 }
 
 /** Private rooms: what `room` means after a relation. */
-const PRIVATE: readonly RoomKind[] = ['bedroom', 'bath', 'closet'];
-const SHARED: readonly RoomKind[] = ['hall', 'living', 'dining'];
-const WET: readonly RoomKind[] = ['bath', 'kitchen', 'laundry'];
+export const PRIVATE_ROOM_KINDS: readonly RoomKind[] = ['bedroom', 'bath', 'closet'];
+export const SHARED_ROOM_KINDS: readonly RoomKind[] = ['hall', 'living', 'dining'];
+export const WET_ROOM_KINDS: readonly RoomKind[] = ['bath', 'kitchen', 'laundry'];
 const SPACE_WORDS = ['any', 'room', 'shared', 'wet', 'open', 'outdoors', 'stair', 'balcony'];
 /** Where a passage or a stair end leads: a space, open floor (no room drawn there), the outdoors, or a wall. */
 type Place = PlacedSpace | 'open' | 'outdoors' | 'wall';
@@ -61,9 +61,9 @@ function placeMatches(word: string, place: Place): boolean {
   if (word === 'stair' || word === 'balcony') return place.space.kind === word;
   if (place.space.kind !== 'room') return false;
   const kind = place.space.roomKind;
-  if (word === 'room') return PRIVATE.includes(kind);
-  if (word === 'shared') return SHARED.includes(kind);
-  if (word === 'wet') return WET.includes(kind);
+  if (word === 'room') return PRIVATE_ROOM_KINDS.includes(kind);
+  if (word === 'shared') return SHARED_ROOM_KINDS.includes(kind);
+  if (word === 'wet') return WET_ROOM_KINDS.includes(kind);
   return kindIs(place.space.subkind, word);
 }
 const placeName = (place: Place): string => (place === 'wall' ? 'a wall' : place === 'outdoors' ? 'the outdoors' : place === 'open' ? 'open floor' : `"${place.space.label}"`);
