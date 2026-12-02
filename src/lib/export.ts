@@ -2,7 +2,6 @@ import { DxfWriter, LWPolylineFlags, Units, point2d, point3d } from '@tarikjabir
 import { arrangePanels, type Compiled, type Panel } from '../engine/compile.ts';
 import type { Rect } from '../engine/layout.ts';
 import type { Severity } from '../engine/model.ts';
-import type { DiagnosticCode } from '../engine/rules.ts';
 
 /** A rectangle in feet, x east and y south from the floor's corner (the plan's own axes). */
 export interface PlanRect { readonly x: number; readonly y: number; readonly width: number; readonly depth: number }
@@ -25,8 +24,8 @@ export interface PlanJson {
     readonly items: readonly (PlanRect & { readonly keyword: string; readonly name: string; readonly rotation: number; readonly line: number })[];
   }[];
   readonly site: readonly (PlanRect & { readonly keyword: string; readonly name: string; readonly line: number })[];
-  /** code: the design rule broken (`item-overlap`…), when one is. */
-  readonly problems: readonly { readonly severity: Severity; readonly line: number; readonly message: string; readonly code?: DiagnosticCode }[];
+  /** code: the design rule broken (`item-overlap`, `kitchen-open-in-bath`…), when one is. */
+  readonly problems: readonly { readonly severity: Severity; readonly line: number; readonly message: string; readonly code?: string }[];
 }
 
 const planRect = (rect: Rect): PlanRect => ({ x: round(rect.x), y: round(rect.y), width: round(rect.width), depth: round(rect.height) });

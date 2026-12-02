@@ -75,7 +75,21 @@ label.inline { display: inline-flex; align-items: center; gap: 6px; color: var(-
 .problem:hover { background: var(--accent-soft); }
 .problem .ln { color: var(--muted); font-family: ui-monospace, Consolas, monospace; min-width: 34px; }
 .problem .sev { font-weight: 700; width: 12px; }
-.problem.error .sev { color: var(--err); } .problem.warn .sev { color: var(--warn); } .problem.info .sev { color: var(--muted); }
+.problem.error .sev { color: var(--err); } .problem.warn .sev { color: var(--warn); } .problem.info .sev { color: var(--muted); } .problem.hint .sev { color: var(--accent); }
+.source-tabs { display: flex; gap: 2px; padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.source-tabs [role="tab"] { border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; font: inherit; color: var(--muted); padding: 6px 10px; cursor: pointer; }
+.source-tabs [role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.source-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tab-note { color: var(--muted); font-size: 11px; margin-left: 2px; font-variant-numeric: tabular-nums; }
+.source-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.source-panel[hidden] { display: none; }
+.rules-sets { margin: 0; padding: 5px 12px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); }
+.rules-builtin { border-top: 1px solid var(--line); background: var(--panel); max-height: 40%; overflow: auto; font-size: 12px; }
+.rules-builtin summary { padding: 5px 12px; cursor: pointer; color: var(--muted); }
+.rules-builtin details summary { padding-left: 24px; }
+.rules-builtin pre { margin: 0; padding: 2px 24px 8px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--ink); overflow: auto; }
+.editor .cm-placeholder { white-space: pre; color: var(--muted); }
+body[data-source-tab="rules"] .signature { display: none; }
 
 .view-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .viewbar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
@@ -191,7 +205,7 @@ body.hand #plan:active, body.hand #plan:active *, body.hand #elevation:active, b
 /* The mouse-only builder, in place of the code when it is hidden. */
 .builder { flex: 1; min-height: 0; display: none; flex-direction: column; background: var(--panel); }
 body[data-code="hidden"] .builder { display: flex; }
-body[data-code="hidden"] .editor-wrap, body[data-code="hidden"] .signature { display: none; }
+body[data-code="hidden"] .editor-wrap, body[data-code="hidden"] .signature, body[data-code="hidden"] .source-tabs { display: none; }
 body[data-code="hidden"] .workspace { grid-template-columns: var(--panel-width, 300px) 5px minmax(0, 1fr); }
 @media (max-width: 900px) {
   /* One column: the panel above the drawing, with nothing to drag. */

@@ -1,6 +1,6 @@
 {
   "name": "floorscript",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Floorscript: house plans as text. The compiler, formatter, linter and exporters (SVG, PDF, PNG, DXF, JSON), the floorscript CLI and a <floor-plan> web component.",
   "license": "Apache-2.0",
   "type": "module",

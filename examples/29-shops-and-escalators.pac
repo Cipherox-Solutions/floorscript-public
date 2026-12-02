@@ -37,6 +37,7 @@ plot 162ft 130ft
       stair "Fire stair" 16ft 24ft
         . at 116ft 76ft
         . type u
+        . up s
     floor "Ground" 120ft 100ft
       . at 12ft 0ft
       . height 16ft
@@ -62,8 +63,12 @@ plot 162ft 130ft
       space "Plant room" 8ft 12ft
         . at 112ft 0ft
         door s 3ft
-      space "Toilets" 16ft 64ft
+      space "Toilets" 16ft 52ft
         . at 104ft 12ft
+        door s 4ft
+      space "Toilet lobby" 16ft 12ft
+        . at 104ft 64ft
+        . kind hall
         door w 4ft
       space "Concourse" 50ft 60ft
         . at 0ft 40ft
@@ -87,6 +92,7 @@ plot 162ft 130ft
       stair "Fire stair" 16ft 24ft
         . at 104ft 76ft
         . type u
+        . up s
     floor "Level 1"
       . use "Ground"
       void "Escalator up" 6ft 60ft
@@ -97,3 +103,5 @@ plot 162ft 130ft
       space "Cinema" 44ft 40ft
         . at 60ft 0ft
         door s 8ft
+
+rules commercial

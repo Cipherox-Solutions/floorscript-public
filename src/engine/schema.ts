@@ -224,6 +224,10 @@ const FLOOR_REUSE_PROPS: readonly PropSpec[] = [
 ];
 
 const GRAMMAR: readonly KeywordSpec[] = [
+  { name: 'rules', group: 'document', label: 'optional', snippet: 'rules #{residential}',
+    positional: [{ name: 'sets', kind: 'choice', choices: ['residential', 'commercial', 'feng-shui'], repeat: true }], props: [],
+    doc: 'Design rules the plan is checked by. With no name it picks the built-in sets (residential when none is picked; core always). With a name it writes a set: subjects (room, bedroom, bed, door, stair…) indented under it, each with rules such as  - open-in room error. A rule written again with another level overrides the built-in one; off removes it.',
+    children: [] },
   { name: 'units', group: 'document', doc: 'Unit of bare numbers and of dimension labels.', label: 'none', snippet: 'units #{ft}',
     positional: [{ name: 'units', kind: 'choice', choices: ['ft', 'm'] }], props: [], children: [] },
   { name: 'preset', group: 'document', label: 'required', snippet: 'preset "#{Luxury room}"', positional: [], props: [],
@@ -407,7 +411,7 @@ const GRAMMAR: readonly KeywordSpec[] = [
 
 export const DOCUMENT_SPEC: KeywordSpec = {
   name: 'document', group: 'document', doc: 'Top level.', label: 'none', snippet: '', positional: [], props: [],
-  children: ['units', 'preset', 'plot'],
+  children: ['units', 'rules', 'preset', 'plot'],
 };
 
 /** Another name a value's own line answers to: sides for side, and the other way round. */

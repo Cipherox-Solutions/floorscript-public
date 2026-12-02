@@ -12,7 +12,8 @@ ${ground}
       . height 15ft
 ${upper}`;
 
-const problems = (source: string): string[] => compile(source).diagnostics.filter(each => each.severity !== 'info').map(each => each.message);
+// The stair's own problems; the design rules (coded) are tested in rules.test.ts and ruleCheck.test.ts.
+const problems = (source: string): string[] => compile(source).diagnostics.filter(each => each.severity !== 'info' && !each.code).map(each => each.message);
 
 describe('escalator', () => {
   it('climbs at 30° between level ends, with glass balustrades', () => {

@@ -4,6 +4,7 @@
  */
 import { ROOM_KIND_NAME, type RoomKind } from './catalog.ts';
 import type { DoorStyle } from './model.ts';
+import { BUILT_IN_RULES, DEFAULT_RULE_SETS } from './ruleSets.ts';
 
 /** A machine-readable name for a design-rule diagnostic, so a repair loop can pick the ones it sends back. */
 export type DiagnosticCode = 'item-overlap' | 'door-zone' | 'adjacency-inside' | 'adjacency-opens-onto';
@@ -76,5 +77,6 @@ export function designRules(): string[] {
       ? `${capital(roomsOf(rule))} is never reached only through ${kindsWords(rule.hosts)}: give it a door from a hall, the entry or another room (adjacency-inside).`
       : `${capital(roomsOf(rule))} door never opens straight onto ${kindsWords(rule.hosts)} (adjacency-opens-onto).`)),
     `Fine: ${ADJACENCY_FINE.map(rule => `${roomsOf(rule)} reached through ${kindsWords(rule.hosts)}`).join('; ')}.`,
+    `A plan is also checked by rule sets: core always, then ${DEFAULT_RULE_SETS.join(' and ')} unless it picks others with \`rules commercial\` or \`rules feng-shui\`. ${BUILT_IN_RULES.filter(set => set.name === 'core' || DEFAULT_RULE_SETS.includes(set.name)).flatMap(set => set.rules).filter(rule => rule.message && (rule.level === 'error' || rule.level === 'warn')).map(rule => `${rule.message ?? ''} (${rule.id}).`).join(' ')}`,
   ];
 }

@@ -3,11 +3,13 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { foldGutter, foldKeymap, indentUnit } from '@codemirror/language';
 import { lintGutter, linter, lintKeymap, type Diagnostic as LintDiagnostic } from '@codemirror/lint';
 import { indentationMarkers } from '@replit/codemirror-indentation-markers';
-import { EditorSelection, EditorState, Transaction } from '@codemirror/state';
-import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, rectangularSelection, ViewPlugin } from '@codemirror/view';
-import { compile, type Compiled } from '../engine/compile.ts';
+import { EditorSelection, EditorState, StateEffect, Transaction, type Extension } from '@codemirror/state';
+import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, placeholder, rectangularSelection, ViewPlugin } from '@codemirror/view';
+import type { Compiled } from '../engine/compile.ts';
+import type { Diagnostic } from '../engine/model.ts';
 import { floorscriptCompletions, floorscriptHover } from './assist.ts';
 import { floorscript } from './language.ts';
+import { ruleCompletions, rulesLanguage } from './rulesLanguage.ts';
 import { scrubKeymap } from './scrub.ts';
 
 /** Pointing at a suggestion selects it, so its picture shows as the mouse moves down the list. */
@@ -29,7 +31,12 @@ export interface EditorCallbacks {
   /** The caret moved to another line (0-based). */
   readonly onCaretLine: (line: number) => void;
   readonly getCompiled: () => Compiled | null;
+  /** The problems on this editor's lines, for its text as it is now (0-based lines of this editor). */
+  readonly diagnostics: (source: string) => readonly Diagnostic[];
 }
+
+/** plan: the Code tab, with the plan's suggestions, hover and number scrubbing. rules: the Rules tab. */
+export type EditorLanguage = 'plan' | 'rules';
 
 /** One change covering only what differs, so the caret and scroll stay put. */
 function minimalChange(current: string, next: string): { from: number; to: number; insert: string } {
@@ -40,23 +47,30 @@ function minimalChange(current: string, next: string): { from: number; to: numbe
   return { from: start, to: endCurrent, insert: next.slice(start, endNext) };
 }
 
+const RULES_PLACEHOLDER = 'rules residential feng-shui\n\nrules "this house"\n  bedroom\n    - next-to bath preferred\n    - open-in kitchen error\n\nPick built-in sets, or write your own. Ctrl+Space lists what fits.';
+
+function languageExtensions(language: EditorLanguage, callbacks: EditorCallbacks): Extension[] {
+  const suggest = (source: typeof floorscriptCompletions): Extension => autocompletion({ override: [source], activateOnTyping: true, icons: true, defaultKeymap: true, maxRenderedOptions: 60 });
+  if (language === 'rules') return [rulesLanguage(), suggest(ruleCompletions), placeholder(RULES_PLACEHOLDER)];
+  return [floorscript(), scrubKeymap(() => callbacks.getCompiled()?.document.units ?? 'ft'), suggest(floorscriptCompletions), floorscriptHover(callbacks.getCompiled)];
+}
+
+const relintEffect = StateEffect.define<null>();
+
 export class SourceEditor {
   readonly view: EditorView;
   private lastCaretLine = -1;
   private previewBase: string | null = null;
 
-  constructor(parent: HTMLElement, initial: string, callbacks: EditorCallbacks) {
+  constructor(parent: HTMLElement, initial: string, callbacks: EditorCallbacks, language: EditorLanguage = 'plan') {
     const lint = linter(view => {
-      const source = view.state.doc.toString();
-      const latest = callbacks.getCompiled();
-      const compiled = latest && latest.source === source ? latest : compile(source);
-      return compiled.diagnostics.flatMap((diagnostic): LintDiagnostic[] => {
+      return callbacks.diagnostics(view.state.doc.toString()).flatMap((diagnostic): LintDiagnostic[] => {
         if (diagnostic.line < 0 || diagnostic.line >= view.state.doc.lines) return [];
         const line = view.state.doc.line(diagnostic.line + 1);
         const indent = line.text.length - line.text.trimStart().length;
         return [{ from: line.from + indent, to: Math.max(line.from + indent, line.to), severity: diagnostic.severity === 'warn' ? 'warning' : diagnostic.severity, message: diagnostic.message }];
       });
-    }, { delay: 150 });
+    }, { delay: 150, needsRefresh: update => update.transactions.some(transaction => transaction.effects.some(effect => effect.is(relintEffect))) });
 
     this.view = new EditorView({
       parent,
@@ -65,13 +79,10 @@ export class SourceEditor {
         extensions: [
           lineNumbers(), highlightActiveLineGutter(), foldGutter(), lintGutter(), history(), drawSelection(), rectangularSelection(),
           highlightActiveLine(), closeBrackets(), EditorState.tabSize.of(2), indentUnit.of('  '),
-          floorscript(),
+          ...languageExtensions(language, callbacks),
           // Depth is meaning in Floorscript: one guide per indent level, the block around the cursor in the accent colour.
           indentationMarkers({ thickness: 1, activeThickness: 1, colors: { light: 'var(--indent-guide)', dark: 'var(--indent-guide)', activeLight: 'var(--indent-guide-active)', activeDark: 'var(--indent-guide-active)' } }),
-          scrubKeymap(() => callbacks.getCompiled()?.document.units ?? 'ft'),
-          completionFollowsMouse,
-          autocompletion({ override: [floorscriptCompletions], activateOnTyping: true, icons: true, defaultKeymap: true, maxRenderedOptions: 60 }),
-          floorscriptHover(callbacks.getCompiled), lint,
+          completionFollowsMouse, lint,
           keymap.of([...closeBracketsKeymap, ...completionKeymap, ...defaultKeymap, ...historyKeymap, ...foldKeymap, ...lintKeymap, indentWithTab]),
           EditorView.updateListener.of(update => {
             if (update.docChanged) {
@@ -92,7 +103,7 @@ export class SourceEditor {
               if (line !== this.lastCaretLine) { this.lastCaretLine = line; callbacks.onCaretLine(line); }
             }
           }),
-          EditorView.contentAttributes.of({ 'aria-label': 'Plan source. Tab indents; press Escape then Tab to leave the editor.', spellcheck: 'false', autocapitalize: 'off' }),
+          EditorView.contentAttributes.of({ 'aria-label': `${language === 'plan' ? 'Plan source' : 'Design rules'}. Tab indents; press Escape then Tab to leave the editor.`, spellcheck: 'false', autocapitalize: 'off' }),
         ],
       }),
     });
@@ -142,4 +153,7 @@ export class SourceEditor {
   }
 
   focus(): void { this.view.focus(); }
+
+  /** Checks the text again: its problems changed without it (the other tab was edited). */
+  relint(): void { this.view.dispatch({ effects: relintEffect.of(null) }); }
 }

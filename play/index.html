@@ -27,7 +27,19 @@
         <div id="guide" class="guide" hidden></div>
         <nav class="builder-outline" aria-label="Parts of the plan"></nav>
       </div>
-      <div class="editor-wrap"><div id="editor" class="editor"></div><button type="button" class="icon-btn beautify" id="beautify" title="Beautify: tidy spacing and indentation, comments stay (Shift+Alt+F)" aria-label="Beautify the code">✨</button></div>
+      <div class="source-tabs" role="tablist" aria-label="Source">
+        <button type="button" role="tab" id="tab-code" aria-controls="code-panel" aria-selected="true">Code</button>
+        <button type="button" role="tab" id="tab-rules" aria-controls="rules-panel" aria-selected="false" tabindex="-1">Rules <span id="rules-score" class="tab-note"></span></button>
+      </div>
+      <div class="editor-wrap">
+        <div id="code-panel" class="source-panel" role="tabpanel" aria-labelledby="tab-code"><div id="editor" class="editor"></div></div>
+        <div id="rules-panel" class="source-panel" role="tabpanel" aria-labelledby="tab-rules" hidden>
+          <p id="rules-sets" class="rules-sets"></p>
+          <div id="rules-editor" class="editor"></div>
+          <details class="rules-builtin"><summary>Built-in sets</summary><div id="rules-builtin"></div></details>
+        </div>
+        <button type="button" class="icon-btn beautify" id="beautify" title="Beautify: tidy spacing and indentation, comments stay (Shift+Alt+F)" aria-label="Beautify the code">✨</button>
+      </div>
       <div id="signature" class="signature" aria-live="polite"></div>
       <ul id="problems" class="problems" aria-label="Problems"></ul>
     </section>

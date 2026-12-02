@@ -9,7 +9,6 @@ import {
 } from './schema.ts';
 import { formatDimension, parseAngle, parseLength, type DocUnits, type LengthUnit } from './units.ts';
 import { STAIR_MATERIALS, STAIR_TYPES, type StairMaterial } from './stairs.ts';
-import type { DiagnosticCode } from './rules.ts';
 
 /** info: a spacing tip; nothing is wrong with the plan. */
 /** Whether an item lives on a wall: wall devices, cabinets and hoods, a hung TV or mirror. */
@@ -20,8 +19,8 @@ export interface Diagnostic {
   readonly severity: Severity;
   readonly line: number;
   readonly message: string;
-  /** Set on design-rule findings (`rules.ts`), so a repair loop can tell them from the rest. */
-  readonly code?: DiagnosticCode;
+  /** Set on design-rule findings: a built-in check's DiagnosticCode (`rules.ts`) or a rule's id (`ruleLanguage.ts`). */
+  readonly code?: string;
 }
 
 export type Side = (typeof SIDES)[number];

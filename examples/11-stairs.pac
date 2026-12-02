@@ -4,7 +4,7 @@
 plot 70ft 44ft
   . setback 5ft
 
-  floor "Ground" 54ft 18ft
+  floor "Ground" 54ft 22ft
     stair "Straight" 4ft 18ft
       . up n
       . type straight
@@ -39,7 +39,7 @@ plot 70ft 44ft
         fixtures
           toilet against n
     stair "Measured" 4ft 16ft
-      . at 0ft 0ft from se
+      . at 0ft 4ft from se
       . rail grill
       . material glass
       . under solid

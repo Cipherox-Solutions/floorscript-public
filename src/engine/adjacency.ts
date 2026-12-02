@@ -15,7 +15,7 @@ const lineOf = (rect: PlacedSpace, side: Side): number =>
   side === 'n' ? rect.y : side === 's' ? rect.y + rect.height : side === 'w' ? rect.x : rect.x + rect.width;
 
 /** The space across an opening's wall, or null when at least half of it leads outdoors or onto open floor. */
-function spaceAcross(opening: PlacedOpening, spaces: readonly PlacedSpace[]): number | null {
+export function spaceAcross(opening: PlacedOpening, spaces: readonly PlacedSpace[]): number | null {
   const { band } = opening, facing = FACING[band.side];
   let best: number | null = null, bestShare = 0;
   for (const [index, other] of spaces.entries()) {

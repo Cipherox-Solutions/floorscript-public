@@ -504,6 +504,37 @@ One material catalog says which surface each fits (floor, wall, ceiling, claddin
 - Outdoor features flow into the plot around the ground floors, or sit `at X Y`; a fill one takes the largest free area. Nothing goes inside a building.
 - A lawn, garden, patio, porch or deck holds what stands on it, placed from its corner (or the first free spot on it) and kept on it when dragged: `tree`, `shrub`, `hedge`, `pot`, `lounger`, `seat`, `patiotable`, `umbrella`, `shade`, `pergola`, `firepit`. Pots and the rest may also stand anywhere on the plot.
 
+## Design rules
+
+A plan is checked against design rules: a stair arrives in a space, not at a wall; no bedroom is entered only through another; a kitchen does not open into a bathroom. Rules come in sets. `core` checks every plan, and `residential` checks it unless the plan picks others:
+
+```
+rules commercial feng-shui
+```
+
+A set is a list of subjects, each with its rules under it. A rule describes a situation, and its last word says what that situation is: `error`, a warning when no word is given, `preferred` (wanted: the plan scores it, and a miss is a hint, not a problem), `ok` (allowed: other rules let it be) or `off` (turns a built-in rule off).
+
+```
+rules "residential"              # the same name as a built-in set: these rules override its rules
+  bedroom
+    - next-to bath off            # turn one off
+  kitchen
+    - open-in room warn           # or change its level
+
+rules "this house"                # a set of your own
+  living
+    - not has sofa warn "A living room needs somewhere to sit"
+  on upper                        # only on some floors: ground, upper, basement, top, or "Floor name"
+    bedroom
+      - has balcony preferred
+```
+
+- **Subjects:** `room` (a bedroom, bath or closet), a room kind (`kitchen`, `living`…), `item` or an item (`bed`, `sofa`…), `door`, `entrance`, `stair`, `floor`, `building`. Under a room, `- have ITEM …` makes the rule about that item in those rooms: `- have wardrobe against wall preferred`.
+- **Relations:** `open-in`, `rises-to`, `next-to`, `against`, `faces`, `blocked`, `swing-into`, `has`, `floors over|under N`, `smaller W D`, `narrower LENGTH`. Join them with `and` / `or` (`and` first); `not` turns one round.
+- **Spaces after a relation:** a room kind, `room`, `shared` (hall, living, dining, open floor), `wet`, `open`, `outdoors`, `stair`, `balcony`, `any`.
+- A rule's id is its subject and words joined (`kitchen-open-in-room`): it names the rule in problems, and writing the same rule again replaces it.
+- In the playground the rules have their own tab beside the code; the tab shows how many preferences the plan meets. The file keeps them at its end. The example "Design rules" uses each part; the built-in sets are listed in the Rules tab.
+
 ## Checks (warnings unless noted)
 
 Unknown keywords (with the nearest valid one) and keywords in the wrong place (with where they go) are errors, as are spaces that do not fit and overlapping pins. Also reported: openings longer than their wall, windows on interior walls, columns in doors or windows, furniture sticking out of its room, plot outlines that do not close, floors outside the plot or in the setbacks, and the **structure** rules of thumb: slabs spanning further than the construction's typical span, upper walls with nothing under them, overhangs over 2ft.

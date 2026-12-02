@@ -101,7 +101,8 @@ describe('pictures of suggestions', () => {
     for (const preview of previews) {
       expect(preview).not.toBeNull();
       const compiled = compile(preview!.plan);
-      expect(compiled.diagnostics.filter(d => d.severity === 'error').map(d => `${preview!.title}: ${d.message}`)).toEqual([]);
+      // A preview pictures one thing alone, so design rules (coded) do not apply: a lone stair opens into nothing.
+      expect(compiled.diagnostics.filter(d => d.severity === 'error' && !d.code).map(d => `${preview!.title}: ${d.message}`)).toEqual([]);
       if (preview!.shown === 'item') expect(compiled.floors[0]?.items.length, preview!.title).toBe(1);
       if (preview!.shown === 'site') expect(compiled.site.length, preview!.title).toBe(1);
     }

@@ -1,7 +1,6 @@
 import { compile, type Compiled } from '../engine/compile.ts';
 import { beautify } from '../engine/format.ts';
 import type { Severity } from '../engine/model.ts';
-import type { DiagnosticCode } from '../engine/rules.ts';
 
 /** `compiler`: the plan is wrong or doubtful. `format`: the text is not in its Beautified form. */
 export type LintRule = 'compiler' | 'format';
@@ -13,7 +12,7 @@ export interface LintProblem {
   readonly line: number;
   readonly message: string;
   /** A design rule's name (`item-overlap`…), on compiler problems that come from one. */
-  readonly code?: DiagnosticCode;
+  readonly code?: string;
 }
 
 export interface LintResult {

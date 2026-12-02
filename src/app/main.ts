@@ -7,7 +7,8 @@ import { decodeSource, encodeSource, SHARE_PREFIX } from '../engine/share.ts';
 import { LAYERS, SHEETS, sheetMatching, type Layer } from '../engine/sheets.ts';
 import { formatArea, formatDimension } from '../engine/units.ts';
 import { signatureAt } from '../editor/assist.ts';
-import { SourceEditor } from '../editor/setup.ts';
+import { PlanSource } from './planSource.ts';
+import { RULE_SET_TEXT } from '../engine/ruleSets.ts';
 import { LIGHT_PALETTE, renderStandalone } from '../render/svg.ts';
 import { DEFAULT_TEMPLATE_ID, TEMPLATE_GROUPS, TEMPLATES, type Template } from '../templates.ts';
 import type { PlanScene } from '../view3d/scene.ts';
@@ -90,14 +91,21 @@ const recompile = (() => {
   };
 })();
 
-const editor = new SourceEditor(element('editor'), compiled.source, {
+const editor = new PlanSource({
+  tabs: { code: element<HTMLButtonElement>('tab-code'), rules: element<HTMLButtonElement>('tab-rules') },
+  panels: { code: element('code-panel'), rules: element('rules-panel') },
+  editors: { code: element('editor'), rules: element('rules-editor') },
+  initial: compiled.source,
   getCompiled: () => compiled,
   onChange: (source, typed) => {
     writeStore(STORE.source, source);
     recompile.request(source, typed);
   },
   onCaretLine: line => { plan.showLine(line); builder.show(line); renderSignature(); },
+  onTab: tab => { document.body.dataset['sourceTab'] = tab; },
 });
+// A file whose rules sat inside the plan opens with them moved to the end.
+if (editor.source !== compiled.source) compiled = compile(editor.source);
 
 const elevationSvg = document.getElementById('elevation');
 if (!(elevationSvg instanceof SVGSVGElement)) throw new Error('Missing <svg id="elevation"> in index.html');
@@ -198,7 +206,7 @@ function setCode(shown: boolean): void {
   codeToggle.setAttribute('aria-pressed', String(shown));
   writeStore(STORE.code, shown ? 'shown' : 'hidden');
   leftSplitter.apply();
-  if (shown) editor.view.requestMeasure();
+  if (shown) editor.shown.view.requestMeasure();
 }
 codeToggle.addEventListener('click', () => setCode(document.body.dataset['code'] !== 'shown'));
 setCode(readStore(STORE.code) === 'shown');
@@ -249,9 +257,24 @@ function refresh(): Promise<void> {
 // ------------------------------------------------------------------ problems, status, signature
 
 function renderProblems(): void {
-  const list = element('problems');
-  list.innerHTML = [...compiled.diagnostics].sort((a, b) => Number(a.severity === 'info') - Number(b.severity === 'info')).map(d => `<li><button type="button" class="problem ${d.severity}" data-line="${d.line}"><span class="sev" aria-label="${d.severity === 'info' ? 'spacing tip' : d.severity}">${d.severity === 'error' ? '✕' : d.severity === 'info' ? 'i' : '!'}</span><span class="ln">L${d.line + 1}</span><span>${escapeHtml(d.message)}</span></button></li>`).join('');
+  const list = element('problems'), rulesStart = editor.rulesStart;
+  const where = (line: number): string => (line >= rulesStart ? `Rules L${line - rulesStart + 1}` : `L${line + 1}`);
+  const hints = compiled.preferences.missed.map(missed => ({ severity: 'hint', line: missed.line, message: `Preferred: ${missed.message}` }));
+  const order = (severity: string): number => ['error', 'warn', 'info', 'hint'].indexOf(severity);
+  list.innerHTML = [...compiled.diagnostics, ...hints].sort((a, b) => order(a.severity) - order(b.severity)).map(d => `<li><button type="button" class="problem ${d.severity}" data-line="${d.line}"><span class="sev" aria-label="${d.severity === 'info' ? 'spacing tip' : d.severity === 'hint' ? 'preference not met' : d.severity}">${d.severity === 'error' ? '✕' : d.severity === 'info' ? 'i' : d.severity === 'hint' ? '○' : '!'}</span><span class="ln">${where(d.line)}</span><span>${escapeHtml(d.message)}</span></button></li>`).join('');
+  renderRulesSummary();
 }
+
+/** The Rules tab's label and head: how many preferences the plan meets, and which sets check it. */
+function renderRulesSummary(): void {
+  const { met, total } = compiled.preferences;
+  element('rules-score').textContent = total ? `${met}/${total}` : '';
+  element('tab-rules').title = total ? `Design rules: the plan meets ${met} of ${total} preferences` : 'Design rules';
+  const { names, byDefault } = compiled.ruleSets;
+  element('rules-sets').textContent = `Checked by ${names.join(' · ')}${byDefault ? ' (the default)' : ''}.`;
+}
+
+element('rules-builtin').innerHTML = Object.entries(RULE_SET_TEXT).map(([name, text]) => `<details><summary>${escapeHtml(name)}</summary><pre>${escapeHtml(text)}</pre></details>`).join('');
 element('problems').addEventListener('click', event => {
   const button = event.target instanceof Element ? event.target.closest('[data-line]') : null;
   if (button instanceof HTMLElement) { editor.revealLine(Number(button.dataset['line'])); editor.focus(); }
@@ -270,7 +293,7 @@ function renderStatus(): void {
 }
 
 function renderSignature(): void {
-  const state = editor.view.state;
+  const state = editor.code.view.state;
   const signature = signatureAt(state, state.selection.main.head);
   const bar = element('signature');
   if (!signature) { bar.innerHTML = '<span class="muted">Type a keyword; Ctrl+Space lists what fits here.</span>'; return; }

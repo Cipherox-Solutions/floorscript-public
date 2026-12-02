@@ -2,6 +2,9 @@ import { checkLiftShafts } from './shafts.ts';
 import { layoutDocument, type Boundary, type ColumnLoad, type FloorLayout, type PlacedBeam, type PlacedSiteItem, type Post } from './layout.ts';
 import { buildDocument, type Diagnostic, type FloorplanDocument } from './model.ts';
 import { parseSource, type SourceTree } from './parse.ts';
+import { checkRules, type RuleScore } from './ruleCheck.ts';
+import { effectiveRules, readRules } from './ruleLanguage.ts';
+import { BUILT_IN_RULES, DEFAULT_RULE_SETS } from './ruleSets.ts';
 
 export interface Compiled {
   readonly source: string;
@@ -18,15 +21,25 @@ export interface Compiled {
   readonly loads: readonly ColumnLoad[];
   /** Sorted by line, duplicates removed. */
   readonly diagnostics: readonly Diagnostic[];
+  /** How many of the preferred rules the plan meets. */
+  readonly preferences: RuleScore;
+  /** The rule sets that check the plan (`core` first, then those it picks, then its own); byDefault: it picks none. */
+  readonly ruleSets: { readonly names: readonly string[]; readonly byDefault: boolean };
 }
 
 export function compile(source: string): Compiled {
   const tree = parseSource(source);
-  const { document, diagnostics } = buildDocument(tree.statements);
+  const ruleStatements = tree.statements.filter(statement => statement.keyword === 'rules');
+  const { document, diagnostics } = buildDocument(tree.statements.filter(statement => statement.keyword !== 'rules'));
   for (const problem of tree.problems) diagnostics.push({ severity: 'error', ...problem });
   if (tree.unclosedComment !== null) diagnostics.push({ severity: 'error', line: tree.unclosedComment, message: 'This /* comment is never closed, so everything after it is ignored: add */ where it ends.' });
   const { floors, site, boundary, posts, beams, loads } = layoutDocument(document, diagnostics);
   checkLiftShafts(floors, diagnostics);
+  const written = readRules(ruleStatements);
+  for (const problem of written.problems) diagnostics.push({ severity: 'error', ...problem });
+  const { rules, unknown, picked } = effectiveRules(BUILT_IN_RULES, written, DEFAULT_RULE_SETS);
+  if (unknown.length) diagnostics.push({ severity: 'error', line: ruleStatements[0]?.line ?? 0, message: `No rule set named ${unknown.join(', ')}: pick ${BUILT_IN_RULES.filter(set => set.name !== 'core').map(set => set.name).join(', ')} or write your own with rules "name".` });
+  const preferences = checkRules(document, floors, rules, diagnostics);
   const seen = new Set<string>();
   const unique = diagnostics
     .filter(diagnostic => {
@@ -36,7 +49,7 @@ export function compile(source: string): Compiled {
       return true;
     })
     .sort((a, b) => a.line - b.line);
-  return { source, tree, document, floors, site, boundary, posts, beams, loads, diagnostics: unique };
+  return { source, tree, document, floors, site, boundary, posts, beams, loads, diagnostics: unique, preferences, ruleSets: { names: [...picked, ...written.sets.map(set => set.name).filter(name => !picked.includes(name))], byDefault: written.picked === null } };
 }
 
 /** Where each floor is drawn: side by side in one sheet, each panel holding the plot outline. */

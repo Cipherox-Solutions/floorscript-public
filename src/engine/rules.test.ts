@@ -10,7 +10,7 @@ const roomWith = (items: string, size = '20ft 16ft'): string =>
   `plot 40ft 30ft\n  floor "G" ${size}\n    space "A" fill fill\n${items.split('\n').map(line => `      ${line}`).join('\n')}\n`;
 const furnished = (items: string, size?: string): string => roomWith(`furniture\n${items.split('\n').map(line => `  ${line}`).join('\n')}`, size);
 const fitted = (items: string): string => roomWith(`. kind kitchen\nfixtures\n${items.split('\n').map(line => `  ${line}`).join('\n')}`);
-const coded = (source: string, code: DiagnosticCode): { line: number; message: string }[] =>
+const coded = (source: string, code: string): { line: number; message: string }[] =>
   compile(source).diagnostics.filter(diagnostic => diagnostic.code === code).map(({ line, message }) => ({ line, message }));
 
 describe('items never overlap', () => {
@@ -114,7 +114,7 @@ describe('rooms open off the rooms they should', () => {
     '    space "WC" 6ft 10ft', '      . at 10ft 0ft', ...wc.split('\n').map(line => `      ${line}`),
     ...more.split('\n').filter(Boolean).map(line => `    ${line}`), '',
   ].join('\n');
-  const findings = (source: string): { code: DiagnosticCode | undefined; line: number; message: string }[] =>
+  const findings = (source: string): { code: string | undefined; line: number; message: string }[] =>
     compile(source).diagnostics.filter(diagnostic => diagnostic.code?.startsWith('adjacency')).map(({ code, line, message }) => ({ code, line, message }));
   it('a WC whose only door opens onto the dining room warns, on the room', () => {
     const found = findings(house('door s 2ft6in at 1ft'));

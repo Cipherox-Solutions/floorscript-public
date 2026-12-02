@@ -4,7 +4,7 @@
 plot 50ft 36ft
   . setback 5ft
 
-  floor "Ground" 28ft 16ft
+  floor "Ground" 28ft 20ft
     stair "Curved start" 4ft 16ft
       . curve start
       . winders 3

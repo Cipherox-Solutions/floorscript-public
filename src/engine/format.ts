@@ -23,7 +23,8 @@ export function attributeLines(statements: readonly Statement[], parent: Keyword
       for (const value of statement.children) if (findProp(inner, value.keyword)) found.add(value.line);
       continue;
     }
-    const spec = keywordSpec(statement.keyword);
+    // A rules block's subjects (stair, door, bed…) share names with plan keywords but take no attributes.
+    const spec = statement.keyword === 'rules' ? undefined : keywordSpec(statement.keyword);
     if (spec) attributeLines(statement.children, spec, found);
   }
   return found;
@@ -51,11 +52,15 @@ export function markAttributes(source: string): string {
 
 export function beautify(source: string): string {
   const tree = parseSource(source);
-  const depths = new Map<number, number>();
-  const walk = (statements: readonly Statement[], depth: number): void => {
-    for (const statement of statements) { depths.set(statement.line, depth); walk(statement.children, depth + 1); }
+  const depths = new Map<number, number>(), ruleLines = new Set<number>();
+  const walk = (statements: readonly Statement[], depth: number, inRules: boolean): void => {
+    for (const statement of statements) {
+      depths.set(statement.line, depth);
+      if (inRules) ruleLines.add(statement.line);
+      walk(statement.children, depth + 1, inRules || statement.keyword === 'rules');
+    }
   };
-  walk(tree.statements, 0);
+  walk(tree.statements, 0, false);
   const attributes = attributeLines(tree.statements);
   const lines = source.replace(/\r/g, '').split('\n');
   const statementLines = [...depths.keys()].sort((a, b) => a - b);
@@ -96,9 +101,11 @@ export function beautify(source: string): string {
     const parts = [...words, ...found.spans.map(span => ({ at: span.start, text: raw.slice(span.start, span.end).trimEnd(), comment: true }))].sort((a, b) => a.at - b.at);
     const lastWord = Math.max(...words.map(word => word.at));
     const text = parts.map((part, i) => (i === 0 ? '' : part.comment && part.at > lastWord ? '  ' : ' ') + part.text).join('');
-    // A bullet counts as indentation, so it takes its two columns out of the line's own.
+    // A bullet counts as indentation, so it takes its two columns out of the line's own; a rule's bullet is
+    // a list mark under its subject, so it sits one level in.
     const bullet = bulleted && depth > 0 ? '- ' : '';
-    out.push(' '.repeat(depth * INDENT - bullet.length) + bullet + text);
+    const indent = depth * INDENT - (ruleLines.has(index) ? 0 : bullet.length);
+    out.push(' '.repeat(indent) + bullet + text);
   });
   while (out[out.length - 1] === '') out.pop();
   const result = out.join('\n') + (out.length ? '\n' : '');

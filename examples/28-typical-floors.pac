@@ -45,3 +45,5 @@ plot 100ft 90ft
         . kind living
       remove "Stair"
     roof flat parapet 4ft
+
+rules commercial

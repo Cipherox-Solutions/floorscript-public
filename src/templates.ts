@@ -791,11 +791,11 @@ plot 40ft 30ft
       . at 20ft 0ft
       finish oak
         wall e walnut height 9ft slats
-      door s 3ft at 4ft
+      door s 3ft at 0ft
       door e 2ft6in at 3ft
       window n 5ft
       furniture
-        wardrobe fill against w style shaker fronts hanging drawers open hanging carousel
+        wardrobe 10ft against w at 0ft style shaker fronts hanging drawers open hanging carousel
         bed queen style canopy against n at 4ft
         dressingtable against e at 11ft
       electrical
@@ -832,7 +832,7 @@ plot 40ft 30ft
         plant at 10ft 11ft
       electrical
         chandelier
-    space "Foyer" 7ft 14ft
+    space "Foyer" 10ft 14ft
       . at 13ft 16ft
       . kind hall
       finish marble
@@ -841,8 +841,8 @@ plot 40ft 30ft
       furniture
         sideboard against w at 4ft
         painting style landscape against w at 4ft
-    space "Kitchen" 20ft 14ft
-      . at 20ft 16ft
+    space "Kitchen" 17ft 14ft
+      . at 23ft 16ft
       finish tile
       window s 5ft
       window e 6ft
@@ -851,13 +851,13 @@ plot 40ft 30ft
           sink at 3ft
           stove at 8ft
         uppercabinet fill against e style slatted color charcoal fronts glass doors vent microwave open
-        pantry 6ft against n at 6ft color white fronts oven doors open
-        fridge sidebyside against n at 13ft
-        island 6ft 3ft at 8ft 6ft style shaker color sage fronts drawers doors open
+        pantry 6ft against n at 3.5ft color white fronts oven doors open
+        fridge sidebyside against n at 10ft
+        island 5ft 3ft at 6ft 6ft style shaker color sage fronts drawers doors open
       furniture
-        table 4seater style glass at 2ft 6ft
-        chair style stool at 9ft 10ft
-        chair style stool at 12ft 10ft
+        table 4seater style glass at 1.5ft 9.5ft
+        chair style stool at 7ft 10ft
+        chair style stool at 9.5ft 10ft
       electrical
         pendant at 11ft 7ft
     balcony "Balcony" 12ft 5ft
@@ -3523,11 +3523,17 @@ plot 40ft 52ft
           nightstand against sw
         electrical
           sconce s at 0.5ft outside
-      space "Kitchen and dining" 12ft 14ft
+      space "Dining" 5ft 14ft
         . at 11ft 0ft
-        . kind kitchen
         finish porcelain
-        door n 3ft at 1ft
+        open e
+        open s
+        furniture
+          table 4seater at 0.9ft 5ft rotate 90 clear 1ft
+      space "Kitchen" 7ft 14ft
+        . at 16ft 0ft
+        finish porcelain
+        door n 2ft8in at 0.25ft
         window e 4ft at 9ft frame black
         open s
         fixtures
@@ -3535,8 +3541,6 @@ plot 40ft 52ft
           stove against e at 6.5ft
           sink against e at 3ft
           fridge against ne
-        furniture
-          table 6seater at 2ft 6ft rotate 90 clear 1ft6in
       space "Living" 12ft 13ft
         . at 11ft 14ft
         . raise 1ft6in
@@ -4468,6 +4472,8 @@ plot 120ft 110ft
   lawn 34ft 10ft at 26ft 50ft
   tree 8ft 8ft at 60ft 90ft
   hedge 30ft 2ft at 22ft 104ft
+
+rules residential commercial
 `,
   },
   {
@@ -4498,31 +4504,37 @@ plot 34ft 66ft
           shelving fill against s
         fixtures
           counter 8ft 2ft at 18ft 18ft
-      space "Store" 14ft fill
+      space "Store" 14ft 7ft
+        . at 0ft 26ft
         finish concrete
         door n 3ft at 1ft
         window w 4ft grill bars
         furniture
-          shelving fill against s
           shelving fill against e
-      stair "Stair" 4ft fill
-        . up s
-        open n
-      space "WC" 6ft 6ft
-        finish tile
-        door s 2ft6in at 1ft
-        fixtures
-          toilet against e at 0.5ft
-          vanity against w at 0ft
-      space "Utility" 6ft 6ft
-        . kind laundry
-        door s 2ft6in at 1ft
-        fixtures
-          washer against n
-      space "Back hall" fill fill
-        open n
+      space "Stock" 14ft 7ft
+        . at 0ft 33ft
+        . kind store
+        finish concrete
+        door n 3ft at 6ft
+        furniture
+          shelving fill against s
+      stair "Stair" 4ft 14ft
+        . at 14ft 26ft
+        . up n
         door s 3ft
+      space "Back hall" 12ft 9ft
+        . at 18ft 26ft
+        door n 3ft at 1ft
         door e 3ft
+      space "Washroom" 12ft 5ft
+        . at 18ft 35ft
+        . kind bath
+        finish tile
+        door n 2ft6in at 0.5ft
+        fixtures
+          toilet against s at 3.5ft
+          vanity against s at 5.5ft
+          washer against e
 
     floor "Flat" 30ft 40ft
       . cladding plaster cream
@@ -4552,46 +4564,60 @@ plot 34ft 66ft
           fridge against e at 9ft
         furniture
           table 2seater at 5ft 8ft
-      space "Bedroom" 14ft 13ft
+      space "Dining" 14ft 13ft
+        . at 0ft 13ft
         finish oak
-          wall all paint color blush
-          ceiling cove
         window w 5ft
         furniture
-          bed queen against w at 4ft
-          wardrobe fill against e
-          nightstand against w at 1.5ft
-      space "Study" fill 13ft
+          table 4seater at 5ft 5ft
+      space "Family room" 16ft 13ft
+        . at 14ft 13ft
         finish oak
           wall all paint color sage
         window e 5ft
         door n 3ft at 1ft
         furniture
           desk against e at 4ft
-          bookshelf against s at 1ft
-      space "Bed 2" 14ft fill
+          bookshelf against s at 7ft
+      space "Bed 2" 14ft 7ft
+        . at 0ft 26ft
         finish carpet
         window w 4ft
-        window s 4ft
-        door n 3ft at 9ft
+        door n 2ft8in at 9ft
         furniture
-          bed full against w at 4ft
-      void "Stairwell" 4ft fill
-      space "Bath" fill 6ft
-        finish marble
-          wall all tile color white height 4ft
-        window e 3ft
-        door w 2ft6in at 1ft
-        fixtures
-          tub against n at 6ft
-          toilet against s at 4ft
-          vanity against n at 3ft
-      space "Laundry" fill fill
+          bed full against w
+      space "Bath 2" 14ft 7ft
+        . at 0ft 33ft
+        . kind bath
         finish tile
-        window s 3ft
-        door w 2ft6in at 1ft
+        window w 3ft
+        door n 2ft6in at 9ft
         fixtures
-          washer against e at 1ft
+          shower against sw
+          toilet against s at 5ft
+          vanity against s at 10ft
+      void "Stairwell" 4ft 14ft
+        . at 14ft 26ft
+      space "Bedroom" 12ft 9ft
+        . at 18ft 26ft
+        finish oak
+          wall all paint color blush
+          ceiling cove
+        window e 3ft at 4ft
+        door n 3ft at 3ft
+        door s 2ft6in at 0.5ft
+        furniture
+          bed queen against n at 6ft
+          wardrobe 5ft against w at 0ft
+      space "Ensuite" 12ft 5ft
+        . at 18ft 35ft
+        . kind bath
+        finish marble
+        window s 2ft at 4ft
+        fixtures
+          shower against se
+          toilet against s at 3ft
+          vanity against s at 5ft
       balcony "Balcony" 12ft 4ft outside n 9ft
         furniture
           chair against n at 1ft
@@ -4600,6 +4626,8 @@ plot 34ft 66ft
 
   patio fill fill
   tree 6ft 6ft at 24ft 52ft
+
+rules residential commercial
 `,
   },
   {
@@ -4869,6 +4897,8 @@ plot 210ft 170ft
     floor "L3"
       . use "L2"
       . repeat 10
+
+rules commercial
 `,
   },
   {
@@ -4923,6 +4953,7 @@ plot 230ft 140ft
       stair "Fire stair" 16ft 24ft
         . at 176ft 76ft
         . type u
+        . up s
 
     floor "Ground" 180ft 100ft
       . at 12ft 0ft
@@ -4983,6 +5014,7 @@ plot 230ft 140ft
       stair "Fire stair" 16ft 24ft
         . at 164ft 76ft
         . type u
+        . up s
       space "Concourse" 50ft 60ft
         . at 0ft 40ft
         . kind hall
@@ -5045,6 +5077,8 @@ plot 230ft 140ft
       remove "Promenade"
       void "Atrium" 60ft 30ft
         . at 104ft 40ft
+
+rules commercial
 `,
   },
   {
@@ -5164,6 +5198,8 @@ plot 180ft 120ft
         . at 130ft 46ft
         . kind plant
         door w 4ft
+
+rules commercial
 `,
   },
   {
@@ -5245,6 +5281,8 @@ plot 220ft 200ft
         . at 134ft 18ft
         . kind hall
         open s
+
+rules commercial
 `,
   },
 ];

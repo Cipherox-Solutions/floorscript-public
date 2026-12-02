@@ -58,7 +58,7 @@ export const floorscriptTokens: StreamParser<LineState> = {
 };
 const floorscriptLanguage = StreamLanguage.define<LineState>(floorscriptTokens);
 
-const highlightStyle = HighlightStyle.define([
+export const highlightStyle = HighlightStyle.define([
   { tag: tags.keyword, color: 'var(--syn-keyword)', fontWeight: '600' },
   { tag: tags.typeName, color: 'var(--syn-space)', fontWeight: '600' },
   { tag: tags.tagName, color: 'var(--syn-opening)' },

@@ -31,6 +31,11 @@ describe('beautify', () => {
     expect(problems(source).filter(each => each.startsWith('error'))).toEqual([]);
   });
 
+  it('keeps a rule\'s bullet one level in, under its subject', () => {
+    const source = 'rules "mine"\n  bedroom\n  - next-to bath preferred\n  on upper\n    bath\n        -   open-in kitchen error\n';
+    expect(beautify(source)).toBe('rules "mine"\n  bedroom\n    - next-to bath preferred\n  on upper\n    bath\n      - open-in kitchen error\n');
+  });
+
   it('says when a comment is never closed', () => {
     expect(problems('plot 50ft 40ft\n/* oops\n  floor "G" 30ft 20ft\n').join()).toContain('never closed');
   });

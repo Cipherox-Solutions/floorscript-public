@@ -41,6 +41,7 @@ let scene: PlanScene | null = null;
 const northArrow = compass(document.querySelector<SVGSVGElement>('#compass') ?? (() => { throw new Error('Missing svg#compass in voice/index.html'); })());
 
 const editor = new SourceEditor(element('editor'), compiled.source, {
+  diagnostics: source => (compiled.source === source ? compiled : compile(source)).diagnostics,
   onChange: source => {
     writeStore(localStorage, STORE.source, source);
     compiled = compile(source);
