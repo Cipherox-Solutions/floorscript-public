@@ -47,7 +47,7 @@ function minimalChange(current: string, next: string): { from: number; to: numbe
   return { from: start, to: endCurrent, insert: next.slice(start, endNext) };
 }
 
-const RULES_PLACEHOLDER = 'rules residential feng-shui\n\nrules "this house"\n  bedroom\n    - next-to bath preferred\n    - open-in kitchen error\n\nPick built-in sets, or write your own. Ctrl+Space lists what fits.';
+const RULES_PLACEHOLDER = 'rules residential feng-shui\n\nrules "this house"\n  space kind bedroom\n    - next-to bath preferred\n    - open-in kitchen error\n\nPick built-in sets, or write your own. Ctrl+Space lists what fits.';
 
 function languageExtensions(language: EditorLanguage, callbacks: EditorCallbacks): Extension[] {
   const suggest = (source: typeof floorscriptCompletions): Extension => autocompletion({ override: [source], activateOnTyping: true, icons: true, defaultKeymap: true, maxRenderedOptions: 60 });

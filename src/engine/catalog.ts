@@ -218,6 +218,13 @@ export const CATALOG: readonly CatalogEntry[] = CATALOG_ITEMS.map(entry => {
   return { ...entry, ...(clearance ? { clearance } : {}), ...(styles ? { styles } : {}), ...(ON_WALL.has(entry.keyword) ? { onWall: true } : {}) };
 });
 
+/** Items alike on every side: no front to use them from, so rules about them look `around`. Every other item has a front. */
+export const ALIKE_ALL_ROUND: ReadonlySet<string> = new Set([
+  'ottoman', 'table', 'coffeetable', 'sidetable', 'stool', 'beanbag', 'floorlamp', 'aquarium', 'pooltable', 'pingpong', 'rug', 'plant', 'planterbox', 'weightbench',
+  'gondola', 'trashbin', 'dryingrack', 'jacuzzi', 'ceilingfan', 'chandelier', 'pendant', 'light',
+]);
+export const hasFront = (keyword: string): boolean => !ALIKE_ALL_ROUND.has(keyword);
+
 /** Whether an item may stand in a room of this kind; a room of no known kind takes anything but strict items. */
 export const belongsIn = (entry: CatalogEntry, kind: RoomKind): boolean =>
   !entry.rooms || entry.rooms.includes(kind) || (kind === 'other' && !entry.strict);

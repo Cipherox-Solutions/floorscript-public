@@ -1,5 +1,5 @@
 # Design rules
-# rules picks the sets a plan is checked by; a rules "name" block writes its own, or overrides a built-in rule by writing it again. Each rule ends in error, warn, preferred, ok or off.
+# rules picks the sets a plan is checked by; a subject is space kind KIND, space named "NAME", furniture kind KIND or fixture kind KIND; a rules "name" block writes its own, or overrides a built-in rule by writing it again. Each rule ends in error, warn, preferred, ok or off.
 
 units ft
 plot 50ft 40ft
@@ -38,14 +38,16 @@ plot 50ft 40ft
 rules residential feng-shui
 
 rules "residential"
-  bedroom
+  space kind bedroom
     - next-to bath off
-  office
+  space kind office
     - open-in shared off
 
 rules "this house"
-  living
+  space kind living
     - not has sofa warn "A living room needs somewhere to sit"
+  space named "Study"
+    - has desk preferred
   on ground
-    kitchen
+    space kind kitchen
       - have fridge against wall preferred

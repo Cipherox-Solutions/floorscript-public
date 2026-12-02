@@ -2,19 +2,20 @@
  * Checks a laid-out plan against its rules (`ruleLanguage.ts`). Each relation is a measurement written here; a
  * rule only combines them. Faults become warnings or errors on the element's line; preferences are scored.
  */
-import { ROOM_KIND_NAME, type RoomKind } from './catalog.ts';
+import { hasFront as HAS_FRONT, ROOM_KIND_NAME, ROOM_KINDS, type RoomKind } from './catalog.ts';
 import { spaceAcross } from './adjacency.ts';
 import { blocksDoor } from './clearance.ts';
 import type { FloorLayout, PlacedItem, PlacedOpening, PlacedSpace, Rect } from './layout.ts';
 import type { Diagnostic, FloorplanDocument, Point, Side } from './model.ts';
-import { roomKindOf, type Condition, type FloorScope, type Rule } from './ruleLanguage.ts';
+import { ITEM_KEYWORDS, RELATION_WORDS, type Condition, type FloorScope, type ItemMatch, type Rule, type SideWord, type SpaceMatch } from './ruleLanguage.ts';
 import { DOOR_ZONE } from './rules.ts';
 import { formatDimension, parseLength } from './units.ts';
 
 type Element =
   | { readonly type: 'room'; readonly floor: number; readonly index: number }
   | { readonly type: 'item'; readonly floor: number; readonly index: number }
-  | { readonly type: 'door'; readonly floor: number; readonly index: number }
+  /** A door or window, seen from one of the spaces it joins (`from`): its front looks away from that space. */
+  | { readonly type: 'door' | 'window'; readonly floor: number; readonly index: number; readonly from: number }
   | { readonly type: 'stair'; readonly floor: number; readonly index: number }
   | { readonly type: 'floor'; readonly floor: number }
   | { readonly type: 'building'; readonly building: number };
@@ -29,7 +30,9 @@ interface Relation {
   readonly phrase: string;
   /** Why these words do not fit, or null. */
   readonly words: (words: readonly string[]) => string | null;
-  readonly measure: (world: World, element: Element, words: readonly string[]) => Finding;
+  /** Takes a side: `back against wall`, `front faces any 2ft`. */
+  readonly sided?: boolean;
+  readonly measure: (world: World, element: Element, words: readonly string[], side: SideWord | null) => Finding;
 }
 
 /** Private rooms: what `room` means after a relation. */
@@ -45,7 +48,8 @@ const SIDE_WORD: Readonly<Record<Side, string>> = { n: 'north', e: 'east', s: 's
 /** An item's own side (n is its back, s its front) turned to the floor. */
 const turned = (local: Side, rotation: number): Side => SIDES[(SIDES.indexOf(local) + rotation / 90) % 4] as Side;
 
-const isSpaceWord = (word: string): boolean => SPACE_WORDS.includes(word) || roomKindOf(word) !== null;
+const isRoomKind = (word: string): word is RoomKind => word !== 'other' && (ROOM_KINDS as readonly string[]).includes(word);
+const isSpaceWord = (word: string): boolean => SPACE_WORDS.includes(word) || isRoomKind(word);
 
 function placeMatches(word: string, place: Place): boolean {
   if (word === 'any') return place !== 'wall';
@@ -58,7 +62,7 @@ function placeMatches(word: string, place: Place): boolean {
   if (word === 'room') return PRIVATE.includes(kind);
   if (word === 'shared') return SHARED.includes(kind);
   if (word === 'wet') return WET.includes(kind);
-  return roomKindOf(word) === kind;
+  return word === kind;
 }
 const placeName = (place: Place): string => (place === 'wall' ? 'a wall' : place === 'outdoors' ? 'the outdoors' : place === 'open' ? 'open floor' : `"${place.space.label}"`);
 
@@ -88,7 +92,7 @@ class World {
     if (cached) return cached;
     const layout = this.layout(floor);
     const found = layout.openings.flatMap((placed, opening) => (placed.opening.type === 'door' || placed.opening.type === 'open'
-      ? [{ opening, from: placed.spaceIndex, to: spaceAcross(placed, layout.spaces), across: this.across(floor, placed) }] : []));
+      ? [{ opening, from: placed.spaceIndex, to: spaceAcross(placed, layout.spaces), across: this.beyond(floor, placed) }] : []));
     this.passageCache.set(floor, found);
     return found;
   }
@@ -101,13 +105,13 @@ class World {
   /** The space at a point of a floor (floor coordinates): a room, open floor, or a wall when neither is. */
   placeAt(floor: number, point: Point, through?: PlacedOpening): Place {
     const layout = this.layout(floor);
-    if (through) { const across = spaceAcross(through, layout.spaces); return across === null ? this.across(floor, through) : layout.spaces[across] ?? 'wall'; }
+    if (through) { const across = spaceAcross(through, layout.spaces); return across === null ? this.beyond(floor, through) : layout.spaces[across] ?? 'wall'; }
     const candidates = layout.spaces.filter(placed => placed.space.kind !== 'void' && contains(placed, point));
     candidates.sort((a, b) => a.width * a.height - b.width * b.height);
     return candidates[0] ?? (layout.openAreas.some(area => contains(area, point)) ? 'open' : 'wall');
   }
   /** What lies past an opening with no room across: open floor, or the outdoors. */
-  private across(floor: number, placed: PlacedOpening): Place {
+  beyond(floor: number, placed: PlacedOpening): Place {
     const { band } = placed, middle = (placed.start + placed.end) / 2, out = band.outerFace - band.inward * 0.5;
     const point: Point = band.horizontal ? [middle, out] : [out, middle];
     return this.layout(floor).openAreas.some(area => contains(area, point)) ? 'open' : 'outdoors';
@@ -160,7 +164,7 @@ class World {
     return found;
   }
   opening(element: Element): PlacedOpening {
-    if (element.type !== 'door') throw new Error('not a door');
+    if (element.type !== 'door' && element.type !== 'window') throw new Error('not an opening');
     const found = this.layout(element.floor).openings[element.index];
     if (!found) throw new Error(`No door ${element.index}`);
     return found;
@@ -169,7 +173,7 @@ class World {
     switch (element.type) {
       case 'room': return `"${this.room(element).space.label}"`;
       case 'item': return `"${this.item(element).item.label}"`;
-      case 'door': { const placed = this.opening(element); return `The door on the ${SIDE_WORD[placed.band.side]} wall of "${this.layout(element.floor).spaces[placed.spaceIndex]?.space.label ?? ''}"`; }
+      case 'door': case 'window': { const placed = this.opening(element); return `The ${element.type} on the ${SIDE_WORD[placed.band.side]} wall of "${this.layout(element.floor).spaces[placed.spaceIndex]?.space.label ?? ''}"`; }
       case 'stair': { const layout = this.layout(element.floor); return `"${layout.spaces[layout.stairs[element.index]?.spaceIndex ?? -1]?.space.label ?? 'Stair'}"`; }
       case 'floor': return `"${this.layout(element.floor).floor.label}"`;
       case 'building': return `"${this.document.buildings[element.building]?.label ?? 'Building'}"`;
@@ -179,7 +183,7 @@ class World {
     switch (element.type) {
       case 'room': return this.room(element).space.line;
       case 'item': return this.item(element).item.line;
-      case 'door': return this.opening(element).opening.line;
+      case 'door': case 'window': return this.opening(element).opening.line;
       case 'stair': { const layout = this.layout(element.floor); return layout.spaces[layout.stairs[element.index]?.spaceIndex ?? -1]?.space.line ?? layout.floor.line; }
       case 'floor': return this.layout(element.floor).floor.line;
       case 'building': return this.document.buildings[element.building]?.line ?? 0;
@@ -193,7 +197,8 @@ function spot(element: Element): { floor: number; index: number } {
   return element;
 }
 
-const key = (element: Element): string => (element.type === 'building' ? `b${element.building}` : element.type === 'floor' ? `f${element.floor}` : `${element.type[0]}${element.floor}:${element.index}`);
+const key = (element: Element): string => (element.type === 'building' ? `b${element.building}` : element.type === 'floor' ? `f${element.floor}`
+  : `${element.type[0]}${element.floor}:${element.index}${element.type === 'door' || element.type === 'window' ? `@${element.from}` : ''}`);
 
 const lengthWord = (word: string | undefined): number | null => (word ? parseLength(word, 'ft')?.value ?? null : null);
 const needSpaces = (words: readonly string[]): string | null =>
@@ -201,6 +206,108 @@ const needSpaces = (words: readonly string[]): string | null =>
 
 /** The item's back (its `against` wall) and front, on the floor. */
 const backOf = (placed: PlacedItem): Side => turned('n', placed.rotation);
+/** Turning left from facing one way: facing south, your left is east. */
+const LEFT_OF: Readonly<Record<Side, Side>> = { s: 'e', e: 'n', n: 'w', w: 's' };
+/** How close `against` is: a gap under this is touching. */
+const AGAINST = 0.5;
+
+/** What `faces` and `against` look for: anything, a wall, an opening, a stair, an item, furniture or a fixture, or a space. */
+const LOOK_WORDS = ['any', 'wall', 'door', 'window', 'glass', 'stair', 'furniture', 'fixture'];
+const isLookWord = (word: string): boolean => LOOK_WORDS.includes(word) || ITEM_KEYWORDS.has(word) || isSpaceWord(word);
+function targetProblem(words: readonly string[], reach: boolean, relation: string): string | null {
+  const targets = words.filter(word => !reach || lengthWord(word) === null);
+  if (!targets.length) return `${relation} takes what is there: any, wall, door, window, stair, furniture, fixture, an item (sofa…) or a space (outdoors, bath…)${reach ? ', then how far: faces any 2ft' : ''}`;
+  const wrong = targets.find(word => !isLookWord(word));
+  if (wrong) return `"${wrong}" is not something to face: any, wall, door, window, stair, furniture, fixture, an item or a space`;
+  if (words.length - targets.length > 1 || (reach && lengthWord(words[words.length - 1]) === null && targets.length !== words.length)) return `${relation} takes one distance, last: faces any 2ft`;
+  return null;
+}
+const reachOf = (words: readonly string[]): number | null => {
+  const length = words.find(word => lengthWord(word) !== null);
+  return length === undefined ? null : lengthWord(length);
+};
+const itemIs = (item: PlacedItem, word: string): boolean => word === item.item.entry.keyword || (word === 'furniture' && item.item.entry.layer === 'furniture')
+  || (word === 'fixture' && item.item.entry.layer !== 'furniture');
+
+/** One side of an element: the strip of floor out from it, the space that strip starts in, and the floor side it looks to. */
+interface Look { readonly strip: Rect; readonly room: PlacedSpace | null; readonly place: Place; readonly toward: Side; readonly gap: number | null }
+
+/** A strip `depth` deep off one side of a rectangle. */
+function stripOff(rect: Rect, toward: Side, depth: number): Rect {
+  if (toward === 'n') return { x: rect.x, y: rect.y - depth, width: rect.width, height: depth };
+  if (toward === 's') return { x: rect.x, y: rect.y + rect.height, width: rect.width, height: depth };
+  if (toward === 'e') return { x: rect.x + rect.width, y: rect.y, width: depth, height: rect.height };
+  return { x: rect.x - depth, y: rect.y, width: depth, height: rect.height };
+}
+/** How far a rectangle's side is from the wall of the room it stands in. */
+function gapToWall(rect: Rect, toward: Side, clear: Rect): number {
+  if (toward === 'n') return rect.y - clear.y;
+  if (toward === 's') return clear.y + clear.height - (rect.y + rect.height);
+  if (toward === 'w') return rect.x - clear.x;
+  return clear.x + clear.width - (rect.x + rect.width);
+}
+
+/** The sides a side word names, as looks out from the element; reach null: up to the wall (items) or just past (openings). */
+function looksOf(world: World, element: Element, side: SideWord, reach: number | null): Look[] {
+  const on = spot(element), layout = world.layout(on.floor);
+  if (element.type === 'item') {
+    const placed = world.item(element), room = layout.spaces[placed.spaceIndex] ?? null;
+    const front = OPPOSITE[backOf(placed)], left = LEFT_OF[front];
+    const sides: Side[] = side === 'front' ? [front] : side === 'back' ? [OPPOSITE[front]] : side === 'left' ? [left] : side === 'right' ? [OPPOSITE[left]]
+      : side === 'sides' ? [left, OPPOSITE[left]] : SIDES.slice();
+    return sides.map(toward => {
+      const gap = room ? gapToWall(placed.rect, toward, room.clear) : null;
+      return { strip: stripOff(placed.rect, toward, reach ?? Math.max(0, gap ?? 0) + AGAINST), room, place: room ?? 'open', toward, gap };
+    });
+  }
+  if (element.type !== 'door' && element.type !== 'window') throw new Error(`A ${element.type} has no sides`);
+  const placed = world.opening(element), band = placed.band;
+  const across = spaceAcross(placed, layout.spaces);
+  const seenFromOwn = element.from === placed.spaceIndex;
+  const awayFromOwn: Side = band.side;
+  const own = layout.spaces[placed.spaceIndex] ?? null, other = across === null ? null : layout.spaces[across] ?? null;
+  const outerPlace: Place = other ?? world.beyond(on.floor, placed);
+  const span: Rect = band.horizontal ? { x: placed.start, y: Math.min(band.innerFace, band.outerFace), width: placed.end - placed.start, height: Math.abs(band.outerFace - band.innerFace) }
+    : { x: Math.min(band.innerFace, band.outerFace), y: placed.start, width: Math.abs(band.outerFace - band.innerFace), height: placed.end - placed.start };
+  // The opening's own room lies inward of the wall; `awayFromOwn` is the wall's side of that room.
+  const outward: Look = { strip: stripOff(span, awayFromOwn, reach ?? 1), room: other, place: outerPlace, toward: awayFromOwn, gap: null };
+  const inward: Look = { strip: stripOff(span, OPPOSITE[awayFromOwn], reach ?? 1), room: own, place: own ?? 'open', toward: OPPOSITE[awayFromOwn], gap: null };
+  const [front, back] = seenFromOwn ? [outward, inward] : [inward, outward];
+  return side === 'front' ? [front] : side === 'back' ? [back] : [front, back];
+}
+
+/** Whether something named is on a side within reach: the finding holds when any looked-at side has one. */
+function looking(world: World, element: Element, side: SideWord, words: readonly string[], reach: number | null): Finding {
+  const on = spot(element), layout = world.layout(on.floor), units = world.document.units;
+  const self = element.type === 'item' ? world.item(element) : null;
+  const about: string[] = [];
+  let holds = false;
+  for (const look of looksOf(world, element, side, reach)) {
+    const found: string[] = [];
+    const items = layout.items.filter(other => other !== self && overlaps(look.strip, other.rect));
+    for (const item of items) if (words.some(word => word === 'any' || itemIs(item, word))) found.push(`"${item.item.label}"`);
+    // A wall: the strip runs past the clear floor of the space it starts in.
+    const room = look.room;
+    const wallHit = room !== null && !insideRect(look.strip, room.clear);
+    if (wallHit && words.some(word => word === 'any' || word === 'wall')) found.push('a wall');
+    for (const type of ['door', 'window', 'glass'] as const) {
+      if (!words.includes(type) || !room) continue;
+      const along = look.toward === 'n' || look.toward === 's';
+      const from = along ? look.strip.x : look.strip.y, to = from + (along ? look.strip.width : look.strip.height);
+      const index = layout.spaces.indexOf(room);
+      if (wallHit && layout.openings.some(opening => opening.spaceIndex === index && opening.band.side === look.toward && opening.opening.type === type && opening.start < to && opening.end > from)) found.push(`a ${type}`);
+    }
+    const stairs = layout.spaces.filter(space => space.space.kind === 'stair' && space !== room && overlaps(look.strip, space));
+    if (stairs.length && words.some(word => word === 'any' || word === 'stair')) found.push(...stairs.map(space => `"${space.space.label}"`));
+    if (element.type !== 'item' && words.some(word => isSpaceWord(word) && word !== 'any' && word !== 'stair' && placeMatches(word, look.place))) found.push(placeName(look.place));
+    if (found.length) holds = true;
+    about.push(...found.map(what => (side === 'around' || side === 'sides' ? `${sideName(side, look)}: ${what}` : what)));
+    if (!found.length && words.includes('wall') && look.gap !== null && look.gap >= AGAINST) about.push(`its ${sideName(side, look)} is ${formatDimension(Math.max(0, look.gap), units)} off the ${SIDE_WORD[look.toward]} wall`);
+  }
+  return { holds, targets: [], about: [...new Set(about)] };
+}
+const sideName = (side: SideWord, look: Look): string => (side === 'around' || side === 'sides' ? `${SIDE_WORD[look.toward]} side` : side);
+const insideRect = (inner: Rect, outer: Rect): boolean => inner.x >= outer.x - 0.05 && inner.y >= outer.y - 0.05 && inner.x + inner.width <= outer.x + outer.width + 0.05 && inner.y + inner.height <= outer.y + outer.height + 0.05;
 
 const RELATIONS: Readonly<Record<string, Relation>> = {
   'open-in': {
@@ -243,58 +350,27 @@ const RELATIONS: Readonly<Record<string, Relation>> = {
     },
   },
   against: {
-    subjects: ['item'], phrase: 'stands against', words: words => (words.length === 1 && ['wall', 'window', 'glass', 'door'].includes(words[0] ?? '') ? null : 'against takes wall, window, glass or door'),
-    measure(world, element, words) {
-      const on = spot(element);
-      const placed = world.item(element), layout = world.layout(on.floor);
-      const room = layout.spaces[placed.spaceIndex];
-      if (!room) return { holds: false, targets: [], about: [] };
-      const back = backOf(placed), rect = placed.rect, clear = room.clear;
-      const gap = back === 'n' ? rect.y - clear.y : back === 's' ? clear.y + clear.height - (rect.y + rect.height) : back === 'w' ? rect.x - clear.x : clear.x + clear.width - (rect.x + rect.width);
-      const onWall = gap < 0.5;
-      if (words[0] === 'wall') return { holds: onWall, targets: [], about: onWall ? [] : [`its back is ${formatDimension(Math.max(0, gap), world.document.units)} off the ${SIDE_WORD[back]} wall`] };
-      const type = words[0] === 'window' ? 'window' : words[0] === 'glass' ? 'glass' : 'door';
-      const from = back === 'n' || back === 's' ? rect.x : rect.y, to = from + (back === 'n' || back === 's' ? rect.width : rect.height);
-      const behind = layout.openings.filter(opening => opening.spaceIndex === placed.spaceIndex && opening.band.side === back && opening.opening.type === type && opening.start < to && opening.end > from);
-      return { holds: onWall && behind.length > 0, targets: [], about: behind.length ? [`a ${type} is behind it`] : [] };
-    },
+    subjects: ['item', 'door', 'window'], sided: true, phrase: 'stands against',
+    words: words => targetProblem(words, false, 'against'),
+    measure: (world, element, words, side) => looking(world, element, side ?? (element.type === 'item' ? 'back' : 'front'), words, AGAINST),
   },
   faces: {
-    subjects: ['item'], phrase: 'faces', words: words => (words.length ? null : 'faces takes an item (tv, sofa…) or door'),
-    measure(world, element, words) {
-      const on = spot(element);
-      const placed = world.item(element), layout = world.layout(on.floor);
-      const room = layout.spaces[placed.spaceIndex];
-      if (!room) return { holds: false, targets: [], about: [] };
-      const front = OPPOSITE[backOf(placed)], rect = placed.rect, clear = room.clear;
-      const ahead: Rect = front === 's' ? { x: rect.x, y: rect.y + rect.height, width: rect.width, height: clear.y + clear.height - rect.y - rect.height + 0.5 }
-        : front === 'n' ? { x: rect.x, y: clear.y - 0.5, width: rect.width, height: rect.y - clear.y + 0.5 }
-          : front === 'e' ? { x: rect.x + rect.width, y: rect.y, width: clear.x + clear.width - rect.x - rect.width + 0.5, height: rect.height }
-            : { x: clear.x - 0.5, y: rect.y, width: rect.x - clear.x + 0.5, height: rect.height };
-      const items = layout.items.filter((other, index) => index !== on.index && other.spaceIndex === placed.spaceIndex && words.includes(other.item.entry.keyword) && overlaps(ahead, other.rect));
-      const doors = words.includes('door') ? layout.openings.filter(opening => opening.opening.type === 'door' && opening.spaceIndex === placed.spaceIndex && opening.band.side === front
-        && opening.start < (front === 'n' || front === 's' ? rect.x + rect.width : rect.y + rect.height) && opening.end > (front === 'n' || front === 's' ? rect.x : rect.y)) : [];
-      return { holds: items.length + doors.length > 0, targets: [], about: [...items.map(other => `"${other.item.label}"`), ...doors.map(() => 'the door')] };
-    },
+    subjects: ['item', 'door', 'window'], sided: true, phrase: 'faces',
+    words: words => targetProblem(words, true, 'faces'),
+    measure: (world, element, words, side) => looking(world, element, side ?? 'front', words.filter(word => lengthWord(word) === null), reachOf(words)),
   },
   blocked: {
     subjects: ['door'], phrase: 'is blocked',
-    words: words => (words[0] === 'swing' && words.length === 1) || (words[0] === 'front' && lengthWord(words[1]) !== null && (words.length === 2 || (words.length === 3 && words[2] === 'both-sides'))) ? null : 'blocked takes swing, or front LENGTH with both-sides: blocked front 2ft6in both-sides',
-    measure(world, element, words) {
+    words: words => (words[0] === 'swing' && words.length === 1 ? null : 'blocked takes swing; for what stands near a door write  - back faces any 2ft6in  or  - around faces any 2ft6in'),
+    measure(world, element) {
       const on = spot(element);
       const placed = world.opening(element), layout = world.layout(on.floor), band = placed.band;
       const zones: Rect[] = [];
       const strip = (face: number, toward: 1 | -1, depth: number): Rect => (band.horizontal
         ? { x: placed.start, y: toward > 0 ? face : face - depth, width: placed.end - placed.start, height: depth }
         : { x: toward > 0 ? face : face - depth, y: placed.start, width: depth, height: placed.end - placed.start });
-      if (words[0] === 'swing') {
-        const depth = placed.width * DOOR_ZONE.swing[placed.opening.style];
-        if (depth > 0) zones.push(placed.opening.swing === 'in' ? strip(band.innerFace, band.inward, depth) : strip(band.outerFace, band.inward > 0 ? -1 : 1, depth));
-      } else {
-        const depth = lengthWord(words[1]) ?? 0;
-        zones.push(strip(band.innerFace, band.inward, depth));
-        if (words[2] === 'both-sides') zones.push(strip(band.outerFace, band.inward > 0 ? -1 : 1, depth));
-      }
+      const depth = placed.width * DOOR_ZONE.swing[placed.opening.style];
+      if (depth > 0) zones.push(placed.opening.swing === 'in' ? strip(band.innerFace, band.inward, depth) : strip(band.outerFace, band.inward > 0 ? -1 : 1, depth));
       const blocking = layout.items.filter(item => zones.some(zone => blocksDoor(item, zone)));
       return { holds: blocking.length > 0, targets: blocking.map(item => `i${on.floor}:${layout.items.indexOf(item)}`), about: blocking.map(item => `"${item.item.label}" is in the way`) };
     },
@@ -326,7 +402,7 @@ const RELATIONS: Readonly<Record<string, Relation>> = {
       for (const floor of floors) {
         const layout = world.layout(floor);
         if (element.type === 'room') {
-          for (const item of layout.items) if (item.spaceIndex === element.index && words.includes(item.item.entry.keyword)) found.push(`"${item.item.label}"`);
+          for (const item of layout.items) if (item.spaceIndex === element.index && words.some(word => itemIs(item, word))) found.push(`"${item.item.label}"`);
         } else {
           for (const space of layout.spaces) if (words.some(word => isSpaceWord(word) && placeMatches(word, space))) found.push(`"${space.space.label}"`);
         }
@@ -355,11 +431,11 @@ const RELATIONS: Readonly<Record<string, Relation>> = {
     },
   },
   narrower: {
-    subjects: ['room', 'door', 'stair'], phrase: 'is narrower than', words: words => (words.length === 1 && lengthWord(words[0]) !== null ? null : 'narrower takes a length: narrower 3ft'),
+    subjects: ['room', 'door', 'window', 'stair'], phrase: 'is narrower than', words: words => (words.length === 1 && lengthWord(words[0]) !== null ? null : 'narrower takes a length: narrower 3ft'),
     measure(world, element, words) {
       const on = spot(element);
       const limit = lengthWord(words[0]) ?? 0, units = world.document.units;
-      const width = element.type === 'door' ? world.opening(element).width
+      const width = element.type === 'door' || element.type === 'window' ? world.opening(element).width
         : element.type === 'stair' ? world.layout(on.floor).stairs[on.index]?.plan.width ?? 0
           : Math.min(world.room(element).clear.width, world.room(element).clear.height);
       return { holds: width < limit - 0.01, targets: [], about: [`${formatDimension(width, units)} wide`] };
@@ -368,9 +444,11 @@ const RELATIONS: Readonly<Record<string, Relation>> = {
 };
 
 /** The length of wall two rooms share. */
+if (Object.keys(RELATIONS).join() !== RELATION_WORDS.join()) throw new Error('RELATION_WORDS in ruleLanguage.ts must list the relations in RELATIONS, in order');
+
 /** The relations, what each is about and the space words: the editor's suggestions. */
 export const RULE_VOCABULARY = {
-  relations: Object.entries(RELATIONS).map(([name, relation]) => ({ name, phrase: relation.phrase, subjects: relation.subjects })),
+  relations: Object.entries(RELATIONS).map(([name, relation]) => ({ name, phrase: relation.phrase, subjects: relation.subjects, sided: relation.sided === true })),
   spaces: SPACE_WORDS,
 } as const;
 
@@ -382,6 +460,21 @@ function sharedWall(a: Rect, b: Rect): number {
   return Math.max(touchX ? alongY : 0, touchY ? alongX : 0);
 }
 
+/** Why a side does not fit: a relation with no sides, a door's left, or the front of an item alike all round. */
+function sideProblemOf(rule: Rule, condition: Condition, relation: Relation): string | null {
+  const side = condition.side;
+  if (side && !relation.sided) return `${condition.relation} has no sides: only faces and against take front, back, left, right, sides or around`;
+  if (!relation.sided) return null;
+  const type = rule.subject.type;
+  if ((type === 'door' || type === 'window') && (side === 'left' || side === 'right' || side === 'sides')) return `a ${type} has a front (away from its space) and a back (into it): write front, back or around`;
+  const keywords = rule.subject.item?.keywords;
+  if (type === 'item' && keywords && side !== 'around') {
+    const alike = keywords.find(keyword => !HAS_FRONT(keyword));
+    if (alike) return `a ${alike} is alike on every side, so it has no ${side ?? (condition.relation === 'against' ? 'back' : 'front')}: write  - around ${condition.relation} …`;
+  }
+  return null;
+}
+
 /** Why a rule cannot be checked as written, or null. */
 export function ruleProblem(rule: Rule): string | null {
   for (const group of rule.alternatives) {
@@ -389,6 +482,8 @@ export function ruleProblem(rule: Rule): string | null {
       const relation = RELATIONS[condition.relation];
       if (!relation) return `"${condition.relation}" is not a relation yet: ${Object.keys(RELATIONS).join(', ')}`;
       if (!relation.subjects.includes(rule.subject.type)) return `${condition.relation} does not measure a ${rule.subject.type}: it takes ${relation.subjects.join(', ')}`;
+      const sideProblem = sideProblemOf(rule, condition, relation);
+      if (sideProblem) return sideProblem;
       const wrong = relation.words(condition.words);
       if (wrong) return `${condition.relation}: ${wrong}`;
     }
@@ -406,24 +501,49 @@ function inScope(world: World, floor: number, scope: FloorScope | null): boolean
   return here.level === Math.max(...world.floors.filter(each => each.floor.building === here.building).map(each => each.floor.level));
 }
 
+/** A space a rule names: by its name, or a room or balcony of one of the kinds. */
+function spaceFits(space: PlacedSpace | undefined, match: SpaceMatch): boolean {
+  if (!space) return false;
+  if (match.name !== null) return space.space.statement.label?.toLowerCase() === match.name.toLowerCase();
+  if (space.space.kind !== 'room' && space.space.kind !== 'balcony') return false;
+  return match.kinds === null || match.kinds.includes(space.space.kind === 'balcony' ? 'balcony' : space.space.roomKind);
+}
+
+function itemFits(item: PlacedItem, match: ItemMatch): boolean {
+  if (!match.layers.includes(item.item.entry.layer)) return false;
+  if (match.name !== null) return item.item.statement.label?.toLowerCase() === match.name.toLowerCase();
+  return match.keywords === null || match.keywords.includes(item.item.entry.keyword);
+}
+
 /** Every element a rule is about. */
 function elementsOf(world: World, rule: Rule): Element[] {
   const { subject } = rule, found: Element[] = [];
-  // `room` as a subject is the private rooms, as it is after a relation.
-  const roomFits = (space: PlacedSpace | undefined, word: string, kind: RoomKind | null): boolean => space !== undefined && space.space.kind === 'room'
-    && (kind !== null ? space.space.roomKind === kind : word !== 'room' || PRIVATE.includes(space.space.roomKind));
+  // A table has no front: rules about fronts and backs of every item pass it by.
+  const usesFront = rule.alternatives.some(group => group.some(condition => RELATIONS[condition.relation]?.sided && condition.side !== 'around'));
   world.floors.forEach((layout, floor) => {
     if (!inScope(world, floor, rule.scope)) return;
-    if (subject.type === 'room') layout.spaces.forEach((space, index) => { if (roomFits(space, subject.word, subject.roomKind) && space.beneath === undefined) found.push({ type: 'room', floor, index }); });
+    const spaces = subject.space;
+    if (spaces) layout.spaces.forEach((space, index) => { if (spaceFits(space, spaces) && space.beneath === undefined) found.push({ type: 'room', floor, index }); });
     if (subject.type === 'item') {
       layout.items.forEach((item, index) => {
-        if (subject.itemKeyword !== null && item.item.entry.keyword !== subject.itemKeyword) return;
-        if (subject.inside && !roomFits(layout.spaces[item.spaceIndex], subject.inside.word, subject.inside.roomKind)) return;
+        if (subject.item && !itemFits(item, subject.item)) return;
+        if (usesFront && !HAS_FRONT(item.item.entry.keyword)) return;
+        if (subject.inside && !spaceFits(layout.spaces[item.spaceIndex], subject.inside)) return;
         found.push({ type: 'item', floor, index });
       });
     }
-    if (subject.type === 'door') layout.openings.forEach((opening, index) => { if (opening.opening.type === 'door' && (subject.word !== 'entrance' || opening.opening.entrance)) found.push({ type: 'door', floor, index }); });
-    if (subject.type === 'stair') layout.stairs.forEach((stair, index) => { if (subject.word !== 'ramp' || layout.spaces[stair.spaceIndex]?.space.stairType === 'ramp') found.push({ type: 'stair', floor, index }); });
+    if (subject.type === 'door' || subject.type === 'window') {
+      const type = subject.type, inside = subject.inside;
+      layout.openings.forEach((opening, index) => {
+        const kind = opening.opening.type;
+        if (type === 'door' ? kind !== 'door' : kind !== 'window' && kind !== 'glass') return;
+        if (subject.only === 'entrance' && !opening.opening.entrance) return;
+        // Under a space: the openings of that space, its own or written on the room across.
+        const from = inside ? [opening.spaceIndex, spaceAcross(opening, layout.spaces)].filter((each): each is number => each !== null && spaceFits(layout.spaces[each], inside)) : [opening.spaceIndex];
+        for (const each of from) found.push({ type, floor, index, from: each });
+      });
+    }
+    if (subject.type === 'stair') layout.stairs.forEach((stair, index) => { if (subject.only !== 'ramp' || layout.spaces[stair.spaceIndex]?.space.stairType === 'ramp') found.push({ type: 'stair', floor, index }); });
     if (subject.type === 'floor') found.push({ type: 'floor', floor });
   });
   if (subject.type === 'building') world.document.buildings.forEach((_, building) => found.push({ type: 'building', building }));
@@ -450,7 +570,7 @@ function evaluate(world: World, rule: Rule, element: Element, covered: ReadonlyM
 function measure(world: World, condition: Condition, element: Element, covered: ReadonlyMap<string, ReadonlySet<string>> | null): Finding {
   const relation = RELATIONS[condition.relation];
   if (!relation) throw new Error(`Unknown relation ${condition.relation}`);
-  const finding = relation.measure(world, element, condition.words);
+  const finding = relation.measure(world, element, condition.words, condition.side);
   const allowed = covered?.get(condition.relation);
   if (!allowed || !finding.targets.length || condition.negated) return finding;
   const kept = finding.targets.map((target, index) => ({ target, about: finding.about[index] })).filter(({ target }) => !allowed.has(target));
@@ -459,7 +579,14 @@ function measure(world: World, condition: Condition, element: Element, covered: 
 }
 
 /** Rules about a kind win over those about every room, an `on` rule over one for every floor, the plan's over a built-in one. */
-const specificity = (rule: Rule): number => (rule.subject.roomKind || (rule.subject.itemKeyword && !rule.subject.inside) ? 2 : 0) + (rule.subject.inside?.roomKind ? 2 : 0) + (rule.scope ? 4 : 0) + (rule.line === null ? 0 : 8);
+const specificity = (rule: Rule): number => narrowness(rule.subject.space ?? rule.subject.item) + narrowness(rule.subject.inside) + (rule.scope ? 4 : 0) + (rule.line === null ? 0 : 8);
+/** A name is narrower than one kind, one kind than several, several than every. */
+const narrowness = (match: SpaceMatch | ItemMatch | null): number => {
+  if (!match) return 0;
+  if (match.name !== null) return 3;
+  const listed = 'kinds' in match ? match.kinds : match.keywords;
+  return listed === null ? 0 : listed.length === 1 ? 2 : 1;
+};
 
 /** What a rule is about apart from its subject: an `ok` or a more specific rule with the same situation replaces it. */
 const situationOf = (rule: Rule): string => `${rule.subject.inside ? `have ${rule.subject.word} ` : ''}${rule.situation}`;
@@ -477,6 +604,12 @@ export function checkRules(document: FloorplanDocument, floors: readonly FloorLa
     diagnostics.push({ severity: 'error', line: rule.line, message: problem });
     return false;
   });
+  for (const rule of checkable) {
+    const name = rule.subject.space?.name ?? rule.subject.item?.name ?? rule.subject.inside?.name ?? null;
+    if (name !== null && rule.line !== null && !elementsOf(world, { ...rule, scope: null }).length) {
+      diagnostics.push({ severity: 'warn', line: rule.line, message: `Nothing in the plan is named "${name}": this rule checks nothing.`, code: rule.id });
+    }
+  }
   // What `ok` rules allow: targets per relation, and elements per situation. A built-in `ok` does not silence
   // a rule the plan writes itself; the plan's own `ok` silences both.
   const everyOk = { targets: new Map<string, Set<string>>(), elements: new Map<string, Set<string>>() };
@@ -524,13 +657,18 @@ export function checkRules(document: FloorplanDocument, floors: readonly FloorLa
 const WORD_NAME: Readonly<Record<string, string>> = {
   any: 'any space', room: 'a private room', shared: 'a hall, living or dining room', wet: 'a bathroom, kitchen or laundry',
   open: 'open floor', outdoors: 'the outdoors', stair: 'a stair', balcony: 'a balcony',
+  wall: 'a wall', door: 'a door', window: 'a window', glass: 'glass', furniture: 'furniture', fixture: 'a fixture',
 };
 
 /** A rule in words: "opens into a bath", "does not open into any space". */
 function describe(rule: Rule): string {
   return rule.alternatives.map(group => group.map(condition => {
     const relation = RELATIONS[condition.relation];
-    const words = condition.words.map(word => WORD_NAME[word] ?? (roomKindOf(word) ? ROOM_KIND_NAME[roomKindOf(word) ?? 'other'] : word)).join(' or ');
-    return `${condition.negated ? 'does not ' : ''}${condition.negated ? (relation?.phrase ?? condition.relation).replace(/^is /, 'be ').replace(/^opens/, 'open').replace(/^rises/, 'rise').replace(/^stands/, 'stand').replace(/^swings/, 'swing').replace(/^has /, 'have ').replace(/^faces/, 'face') : relation?.phrase ?? condition.relation} ${words}`.trim();
+    const sided = relation?.sided === true;
+    const reach = sided ? condition.words.find(word => lengthWord(word) !== null) : undefined;
+    const named = condition.words.filter(word => word !== reach).map(word => (sided && word === 'any' ? 'anything' : WORD_NAME[word] ?? (isRoomKind(word) ? ROOM_KIND_NAME[word] : word))).join(' or ');
+    const side = !sided || !condition.side ? '' : condition.side === 'around' ? ', on any side' : condition.side === 'sides' ? ', on its left or right' : `, at its ${condition.side}`;
+    const phrase = condition.negated ? (relation?.phrase ?? condition.relation).replace(/^is /, 'be ').replace(/^opens/, 'open').replace(/^rises/, 'rise').replace(/^stands/, 'stand').replace(/^swings/, 'swing').replace(/^has /, 'have ').replace(/^faces/, 'face') : relation?.phrase ?? condition.relation;
+    return `${condition.negated ? 'does not ' : ''}${phrase} ${named}${reach ? ` within ${reach}` : ''}${side}`.trim();
   }).join(' and ')).join(', or ');
 }

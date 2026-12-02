@@ -226,7 +226,7 @@ const FLOOR_REUSE_PROPS: readonly PropSpec[] = [
 const GRAMMAR: readonly KeywordSpec[] = [
   { name: 'rules', group: 'document', label: 'optional', snippet: 'rules #{residential}',
     positional: [{ name: 'sets', kind: 'choice', choices: ['residential', 'commercial', 'feng-shui'], repeat: true }], props: [],
-    doc: 'Design rules the plan is checked by. With no name it picks the built-in sets (residential when none is picked; core always). With a name it writes a set: subjects (room, bedroom, bed, door, stair…) indented under it, each with rules such as  - open-in room error. A rule written again with another level overrides the built-in one; off removes it.',
+    doc: 'Design rules the plan is checked by. With no name it picks the built-in sets (residential when none is picked; core always). With a name it writes a set: subjects (space, space kind bedroom, space named "Study", furniture kind sofa, fixture kind fridge, door, window…) indented under it, each with rules such as  - open-in room error  or  - front faces any 2ft error. A rule written again with another level overrides the built-in one; off removes it.',
     children: [] },
   { name: 'units', group: 'document', doc: 'Unit of bare numbers and of dimension labels.', label: 'none', snippet: 'units #{ft}',
     positional: [{ name: 'units', kind: 'choice', choices: ['ft', 'm'] }], props: [], children: [] },

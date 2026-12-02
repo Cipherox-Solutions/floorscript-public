@@ -512,28 +512,43 @@ A plan is checked against design rules: a stair arrives in a space, not at a wal
 rules commercial feng-shui
 ```
 
-A set is a list of subjects, each with its rules under it. A rule describes a situation, and its last word says what that situation is: `error`, a warning when no word is given, `preferred` (wanted: the plan scores it, and a miss is a hint, not a problem), `ok` (allowed: other rules let it be) or `off` (turns a built-in rule off).
+A set is a list of subjects, each with its rules under it. A rule describes a situation, and its last word says what that situation is: `error`, a warning when no word is given, `preferred` (wanted: the plan scores it, and a miss is a hint, not a problem), `ok` (allowed: other rules let it be) or `off` (turns a built-in rule off). The level applies when the situation holds: "a window must look outside" is `- front not faces outdoors error`.
 
 ```
 rules "residential"              # the same name as a built-in set: these rules override its rules
-  bedroom
+  space kind bedroom
     - next-to bath off            # turn one off
-  kitchen
+  space kind kitchen
     - open-in room warn           # or change its level
 
 rules "this house"                # a set of your own
-  living
+  space kind living
     - not has sofa warn "A living room needs somewhere to sit"
+  space named "Study"             # one space, by the name the plan gives it
+    - has desk preferred
+  fixture kind fridge
+    - front faces any 2ft error   # nothing within 2ft of its door
+    - back not faces wall 2ft error "The back of the fridge shows"
+  furniture kind table
+    - around any 2ft error        # a side and no relation faces: around faces any 2ft
+  space
+    door                          # the doors of every space, seen from it
+      - front faces any 2ft error
+    window
+      - front not faces outdoors error
   on upper                        # only on some floors: ground, upper, basement, top, or "Floor name"
-    bedroom
+    space kind bedroom
       - has balcony preferred
 ```
 
-- **Subjects:** `room` (a bedroom, bath or closet), a room kind (`kitchen`, `living`…), `item` or an item (`bed`, `sofa`…), `door`, `entrance`, `stair`, `floor`, `building`. Under a room, `- have ITEM …` makes the rule about that item in those rooms: `- have wardrobe against wall preferred`.
-- **Relations:** `open-in`, `rises-to`, `next-to`, `against`, `faces`, `blocked`, `swing-into`, `has`, `floors over|under N`, `smaller W D`, `narrower LENGTH`. Join them with `and` / `or` (`and` first); `not` turns one round.
-- **Spaces after a relation:** a room kind, `room`, `shared` (hall, living, dining, open floor), `wet`, `open`, `outdoors`, `stair`, `balcony`, `any`.
-- A rule's id is its subject and words joined (`kitchen-open-in-room`): it names the rule in problems, and writing the same rule again replaces it.
-- In the playground the rules have their own tab beside the code; the tab shows how many preferences the plan meets. The file keeps them at its end. The example "Design rules" uses each part; the built-in sets are listed in the Rules tab.
+- **Subjects:** `space kind KIND…` (kitchen, bath, bedroom, living, dining, office, closet, hall, garage, laundry, store, retail, food, plant, lift, balcony; `stair` and `ramp` on their own), `space named "NAME"`, `space` (every space), `furniture kind ITEM…`, `fixture kind ITEM…` (fixtures, lights and outlets), `furniture|fixture named "NAME"`, `furniture`, `fixture`, `door`, `entrance`, `window`, `floor`, `building`. A space's kind is its `kind`, or read from its name when no kind is written. A name nothing in the plan has is a warning.
+- **Parts of a space:** a `door`, `entrance`, `window`, `furniture …` or `fixture …` block under a space subject is about those of that space; `- have ITEM …` is the short form for one item. A door between two spaces is checked from each.
+- **Sides:** `front`, `back`, `left`, `right`, `sides` (left or right), `around` (any side), before `faces` or `against`; `not` goes before or after the side. An item's front is where it is used from (a fridge's door, a sofa's seat); a table, rug, pool table and the like are alike all round and take only `around`. A door's or window's front looks away from its space, its back into it: a window's front is outside.
+- **Relations:** `open-in`, `rises-to`, `next-to`, `against`, `faces`, `blocked swing`, `swing-into`, `has`, `floors over|under N`, `smaller W D`, `narrower LENGTH`. Join them with `and` / `or` (`and` first); `not` turns one round. `faces WHAT [DISTANCE]` looks out from a side (the front when none is written) up to the wall, or as far as the distance; `against WHAT` is touching it (an item's back when no side is written).
+- **What faces and against look for:** `any`, `wall`, `door`, `window`, `glass`, `stair`, `furniture`, `fixture`, an item, or a space (for doors and windows: what is beyond).
+- **Spaces after a relation:** a space kind, `room` (a bedroom, bath or closet), `shared` (hall, living, dining, open floor), `wet`, `open`, `outdoors`, `stair`, `balcony`, `any`.
+- A rule's id is its subject and words joined (`kitchen-open-in-room`, `fridge-front-faces-any-2ft`): it names the rule in problems, and writing the same rule again replaces it.
+- In the playground the rules have their own tab beside the code, with colours, suggestions (Ctrl+Space), problems on their lines and a description of each word on hover; the tab shows how many preferences the plan meets. The file keeps them at its end. The example "Design rules" uses each part; the built-in sets are listed in the Rules tab.
 
 ## Checks (warnings unless noted)
 

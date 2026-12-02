@@ -8,47 +8,47 @@ export const RULE_SET_TEXT: Readonly<Record<string, string>> = {
   core: `rules "core"
   door
     - swing-into stair error "A door must not swing over a stair"
-  stair
+  space kind stair
     - not open-in any error "A stair must arrive in a space, not at a wall"
 `,
   residential: `rules "residential"
-  room
+  space kind bedroom bath closet
     - open-in room error "A private room must not be entered through another private room"
     - have fridge error "A fridge belongs in a kitchen, not a bedroom or bathroom"
-  bath
+  space kind bath
     - open-in bedroom closet bath ok
-  closet
+  space kind closet
     - open-in bedroom bath ok
-  bedroom
+  space kind bedroom
     - open-in shared preferred
     - next-to bath preferred
     - have wardrobe against wall preferred
-  office
+  space kind office
     - open-in shared preferred
-  kitchen
+  space kind kitchen
     - open-in room error "A kitchen must not open into a bedroom or bathroom"
-  bed
+  furniture kind bed
     - against wall preferred
-  living
+  space kind living
     - have sofa faces tv preferred
-  stair
+  space kind stair
     - rises-to shared preferred
 `,
   commercial: `rules "commercial"
-  bath
+  space kind bath
     - open-in food error "A toilet must not open straight into a dining or food area"
-  stair
+  space kind stair
     - narrower 3ft6in error "A stair in a public building is at least 3ft 6in wide"
   entrance
     - narrower 3ft "A public entrance door is at least 3ft wide"
 `,
   'feng-shui': `rules "feng-shui"
-  bed
+  furniture kind bed
     - not faces door preferred
     - not against window preferred
-  desk
+  furniture kind desk
     - faces door preferred
-  sofa
+  furniture kind sofa
     - against wall preferred
   entrance
     - not swing-into stair preferred
